@@ -1,7 +1,7 @@
 /** Where a participant receives gifted subs: on their own Twitch channel or on their partner's. */
 import type { WinParticipant, WinPayout, WinSubTarget } from "@/lib/winchallenge/types";
 
-type SubFields = Pick<WinParticipant, "id" | "teamId" | "twitchLogin" | "subTarget" | "wishChannel">;
+type SubFields = Pick<WinParticipant, "id" | "teamId" | "twitchLogin" | "subTarget" | "wishChannel" | "subChannelLogin">;
 
 export function partnerOf<T extends SubFields>(participant: SubFields, all: T[]): T | undefined {
 	if (!participant.teamId) return undefined;
@@ -18,7 +18,9 @@ export function subTargetOf(participant: SubFields, all: SubFields[]): WinSubTar
 
 /** Twitch channel for gifted subs. Falls back to the own channel without a partner, then to `fallback`. */
 export function subChannelOf(participant: SubFields, all: SubFields[], fallback: string): string {
-	const partner = subTargetOf(participant, all) === "partner" ? partnerOf(participant, all) : undefined;
+	const target = subTargetOf(participant, all);
+	if (target === "channel") return (participant.subChannelLogin || participant.twitchLogin || fallback).toLowerCase();
+	const partner = target === "partner" ? partnerOf(participant, all) : undefined;
 	return (partner?.twitchLogin || participant.twitchLogin || fallback).toLowerCase();
 }
 
@@ -48,4 +50,16 @@ export function matchGifts(
 		matched.push(payout.id);
 	}
 	return matched;
+}
+
+/**
+ * Final payout channel. A channel that cannot receive subs (not Affiliate or Partner, or unknown) moves to
+ * `fallback`; the payer then gifts to the winner there. Without Twitch data (`types` null) the choice stays.
+ */
+export function resolvePayoutChannel(channel: string, types: Map<string, string | null> | null, fallback: string): { channel: string; fallbackFrom?: string } {
+	const login = channel.toLowerCase();
+	if (!types || login === fallback || !types.has(login)) return { channel: login };
+	const type = types.get(login);
+	if (type === "affiliate" || type === "partner") return { channel: login };
+	return { channel: fallback, fallbackFrom: login };
 }

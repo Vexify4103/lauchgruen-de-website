@@ -39,3 +39,29 @@ test("matchGifts counts one gifted sub for one payout only", () => {
 test("matchGifts skips channels that were not read", () => {
 	assert.deepEqual(matchGifts([payout("a", "p1", "winner")], ids, new Map()), []);
 });
+
+import { resolvePayoutChannel, subChannelOf } from "../src/lib/winchallenge/subs.ts";
+
+test("subChannelOf uses a named channel for subTarget channel", () => {
+	const me = { id: "a", teamId: "t", twitchLogin: "me_tw", subTarget: "channel", subChannelLogin: "Friend_TV" };
+	assert.equal(subChannelOf(me, [me], "lauchgruen"), "friend_tv");
+	assert.equal(subChannelOf({ ...me, subChannelLogin: undefined }, [me], "lauchgruen"), "me_tw");
+});
+
+test("resolvePayoutChannel moves non-affiliate channels to the fallback", () => {
+	const types = new Map([
+		["aff", "affiliate"],
+		["part", "partner"],
+		["none", ""],
+		["ghost", null],
+	]);
+	assert.deepEqual(resolvePayoutChannel("Aff", types, "lauchgruen"), { channel: "aff" });
+	assert.deepEqual(resolvePayoutChannel("part", types, "lauchgruen"), { channel: "part" });
+	assert.deepEqual(resolvePayoutChannel("none", types, "lauchgruen"), { channel: "lauchgruen", fallbackFrom: "none" });
+	assert.deepEqual(resolvePayoutChannel("ghost", types, "lauchgruen"), { channel: "lauchgruen", fallbackFrom: "ghost" });
+	assert.deepEqual(resolvePayoutChannel("lauchgruen", types, "lauchgruen"), { channel: "lauchgruen" });
+});
+
+test("resolvePayoutChannel keeps the choice without Twitch data", () => {
+	assert.deepEqual(resolvePayoutChannel("none", null, "lauchgruen"), { channel: "none" });
+});

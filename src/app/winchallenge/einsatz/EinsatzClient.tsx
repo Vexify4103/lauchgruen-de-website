@@ -139,7 +139,8 @@ export function EinsatzClient() {
 								<span className="text-sm">
 									<span className="font-semibold text-[var(--text)]">{payout.otherName}</span>
 									<span className="block text-xs text-[var(--muted)]">
-										auf Kanal {payout.channel} · {STATUS[payout.status]}
+										auf Kanal {payout.channel}
+										{payout.fallbackFrom ? ` (statt ${payout.fallbackFrom}, kein Affiliate)` : ""} · {STATUS[payout.status]}
 										{payout.confirmedBy === "Twitch"
 											? " (per Twitch geprüft)"
 											: payout.status !== "confirmed" && payout.channelConnected
@@ -225,6 +226,11 @@ function GiveRow({ payout, busy, onPaid }: { payout: MyPayout; busy: boolean; on
 			<p className="text-base leading-7 text-[var(--text)]">
 				1 Sub für <span className="font-semibold">{payout.otherName}</span> auf dem Kanal <span className="font-semibold">{payout.channel}</span>
 			</p>
+			{payout.fallbackFrom ? (
+				<p className="text-sm text-[var(--muted)]">
+					Gewählt war twitch.tv/{payout.fallbackFrom}, aber der Kanal ist kein Affiliate. Deshalb geht der Sub auf {payout.channel}.
+				</p>
+			) : null}
 			<p className="text-sm text-[var(--muted)]">
 				{ownChannel ? (
 					<>
@@ -234,7 +240,8 @@ function GiveRow({ payout, busy, onPaid }: { payout: MyPayout; busy: boolean; on
 				) : (
 					<>
 						Öffne den Kanal, wähle „Sub verschenken“ und gib als Empfänger{" "}
-						<span className="font-mono text-[var(--text)]">{payout.otherTwitch || payout.otherName}</span> ein. Platz {payout.place}.
+						<span className="font-mono text-[var(--text)]">{payout.otherTwitch || payout.otherName}</span> ein. Hat {payout.otherName} dort schon einen Sub und Twitch
+						lässt es nicht zu, verschenke den Sub an einen beliebigen Zuschauer. Platz {payout.place}.
 					</>
 				)}
 			</p>

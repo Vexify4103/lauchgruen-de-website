@@ -429,3 +429,22 @@ export function selectHomepageClips(recent: TwitchClip[], popular: TwitchClip[],
 	const fallback = popular.filter((clip) => !seen.has(clip.id)).slice(0, count - recent.length);
 	return { clips: [...recent, ...fallback], usedPopularFallback: fallback.length > 0 };
 }
+
+/**
+ * Broadcaster type per login ("partner", "affiliate" or "" for neither). Unknown logins are missing
+ * from the map. Returns null when Twitch did not answer, so callers can tell "no" from "don't know".
+ */
+export async function getBroadcasterTypes(logins: string[]): Promise<Map<string, string> | null> {
+	const unique = [...new Set(logins.map((login) => login.toLowerCase()).filter(Boolean))];
+	const result = new Map<string, string>();
+	for (let index = 0; index < unique.length; index += 100) {
+		const query = unique
+			.slice(index, index + 100)
+			.map((login) => `login=${encodeURIComponent(login)}`)
+			.join("&");
+		const json = (await helix(`${USERS_URL}?${query}`)) as { data?: Array<{ login: string; broadcaster_type: string }> } | null;
+		if (!json) return null;
+		for (const user of json.data ?? []) result.set(user.login.toLowerCase(), user.broadcaster_type ?? "");
+	}
+	return result;
+}

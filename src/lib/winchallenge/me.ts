@@ -3,8 +3,9 @@ import { getTwitchLink } from "@/lib/tournament-storage";
 import { gamesDone } from "@/lib/winchallenge/actions";
 import { skipLiveCheck, teamLiveState, twitchIdentities, type LiveState } from "@/lib/winchallenge/live";
 import { getVisibleChallenge, getParticipantByDiscord, getTeam, listParticipants, listPayouts, syncParticipantTwitch } from "@/lib/winchallenge/store";
+import { canReceiveSubs, channelTypes, fallbackChannel } from "@/lib/winchallenge/affiliate";
 import { listSubChannels, type SubChannelInfo } from "@/lib/winchallenge/subcheck";
-import { subTargetOf } from "@/lib/winchallenge/subs";
+import { subChannelOf, subTargetOf } from "@/lib/winchallenge/subs";
 import { elapsedMs, clockRunning } from "@/lib/winchallenge/timer";
 import type { WinChallenge, WinParticipant, WinPayout, WinSubTarget, WinTeam } from "@/lib/winchallenge/types";
 
@@ -15,7 +16,13 @@ export type MyState = {
 	serverNow: number;
 	challenge: WinChallenge | null;
 	twitch: { login: string; displayName: string; profileImageUrl: string } | null;
-	participant: (Pick<WinParticipant, "id" | "discordName" | "twitchLogin" | "createdAt"> & { subTarget: WinSubTarget }) | null;
+	participant:
+		| (Pick<WinParticipant, "id" | "discordName" | "twitchLogin" | "createdAt" | "subChannelLogin"> & {
+				subTarget: WinSubTarget;
+				/** Channel this player's subs go to if they win; `receivesSubs` null when Twitch did not answer. */
+				subDestination: { login: string; receivesSubs: boolean | null; fallback: string };
+		  })
+		| null;
 	team:
 		| (Pick<WinTeam, "id" | "slug" | "name" | "joinCode" | "status" | "progress" | "currentGameId" | "finishedAt" | "finalMs" | "version"> & {
 				elapsedMs: number;
@@ -78,6 +85,8 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 				discordName: participant.discordName,
 				twitchLogin: participant.twitchLogin,
 				subTarget: subTargetOf(participant, all),
+				subChannelLogin: participant.subChannelLogin,
+				subDestination: await subDestinationOf(participant, all),
 				createdAt: participant.createdAt,
 			},
 			team: team
@@ -106,4 +115,11 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 			subChannel: ownChannelNeeded ? { login: ownLogin, connected } : null,
 		},
 	};
+}
+
+async function subDestinationOf(participant: WinParticipant, all: WinParticipant[]): Promise<{ login: string; receivesSubs: boolean | null; fallback: string }> {
+	const fallback = fallbackChannel();
+	const login = subChannelOf(participant, all, fallback);
+	const types = await channelTypes([login]).catch(() => null);
+	return { login, receivesSubs: types ? canReceiveSubs(types.get(login)) : null, fallback };
 }

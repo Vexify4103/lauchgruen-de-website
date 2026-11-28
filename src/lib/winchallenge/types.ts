@@ -75,8 +75,10 @@ export type WinParticipant = {
 	discordName: string;
 	twitchId: string;
 	twitchLogin: string;
-	/** Who gets this participant's gifted subs: their own channel or their partner's. Unset means "self". */
+	/** Where this participant's gifted subs go: own channel, partner's, or `subChannelLogin`. Unset means "self". */
 	subTarget?: WinSubTarget;
+	/** Twitch login for subTarget "channel". */
+	subChannelLogin?: string;
 	/** Legacy free-text channel from early sign-ups; read only through `subTargetOf`. */
 	wishChannel?: string;
 	teamId?: string;
@@ -84,7 +86,8 @@ export type WinParticipant = {
 	createdAt: string;
 };
 
-export type WinSubTarget = "self" | "partner";
+/** "channel": another Twitch channel the player named in `subChannelLogin` (e.g. when neither duo member is Affiliate). */
+export type WinSubTarget = "self" | "partner" | "channel";
 
 export type WinPayoutStatus = "open" | "paid" | "confirmed";
 
@@ -99,4 +102,6 @@ export type WinPayout = {
 	paidAt?: string;
 	confirmedAt?: string;
 	confirmedBy?: string;
+	/** Chosen channel that could not receive subs (not Affiliate) when the challenge ended; `channel` is the fallback. */
+	fallbackFrom?: string;
 };

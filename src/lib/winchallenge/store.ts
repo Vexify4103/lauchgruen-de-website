@@ -10,7 +10,8 @@ import { applyTeamAction, settleFinish, settleGameTime, WinActionError, type Win
 import { generateJoinCode, normalizeJoinCode } from "@/lib/winchallenge/join-code";
 import { assignPayouts } from "@/lib/winchallenge/payout";
 import { rankTeams } from "@/lib/winchallenge/ranking";
-import { subChannelOf } from "@/lib/winchallenge/subs";
+import { channelTypes } from "@/lib/winchallenge/affiliate";
+import { resolvePayoutChannel, subChannelOf } from "@/lib/winchallenge/subs";
 import type { WinChallenge, WinGame, WinParticipant, WinPayout, WinPayoutStatus, WinSubTarget, WinTeam, WinTeamStatus } from "@/lib/winchallenge/types";
 
 const CHALLENGES = "winchallenge_challenges";
@@ -189,8 +190,13 @@ export async function signUp(input: { challenge: WinChallenge; discordId: string
 }
 
 /** Stores the sub choice and drops the legacy free-text channel. */
-export async function setSubTarget(participantId: string, subTarget: WinSubTarget): Promise<void> {
-	await (await db()).collection<Doc<WinParticipant>>(PARTICIPANTS).updateOne({ _id: participantId }, { $set: { subTarget }, $unset: { wishChannel: "" } });
+export async function setSubTarget(participantId: string, subTarget: WinSubTarget, channel?: string): Promise<void> {
+	const collection = (await db()).collection<Doc<WinParticipant>>(PARTICIPANTS);
+	if (subTarget === "channel" && channel) {
+		await collection.updateOne({ _id: participantId }, { $set: { subTarget, subChannelLogin: channel.toLowerCase() }, $unset: { wishChannel: "" } });
+	} else {
+		await collection.updateOne({ _id: participantId }, { $set: { subTarget }, $unset: { wishChannel: "", subChannelLogin: "" } });
+	}
 }
 
 /** Keeps the stored Twitch login current, e.g. after a relink. */
@@ -517,15 +523,27 @@ export async function endChallenge(input: { challenge: WinChallenge; actor: stri
 	const places = ranked.filter((row) => row.team.status === "finished").map((row) => ({ teamId: row.team.id, memberIds: row.team.memberIds }));
 	const assignments = assignPayouts(payersFor(teams), places, input.challenge.split);
 	const byId = new Map(participants.map((participant) => [participant.id, participant]));
-	const docs: Doc<WinPayout>[] = assignments.map((assignment) => ({
-		_id: randomUUID(),
-		challengeId: input.challenge.id,
-		payerId: assignment.payerId,
-		recipientId: assignment.recipientId,
-		place: assignment.place,
-		channel: subChannelOf(byId.get(assignment.recipientId) ?? { id: assignment.recipientId, twitchLogin: "" }, participants, input.channelFallback),
-		status: "open",
-	}));
+	const chosen = new Map(
+		assignments.map((assignment) => [
+			assignment.recipientId,
+			subChannelOf(byId.get(assignment.recipientId) ?? { id: assignment.recipientId, twitchLogin: "" }, participants, input.channelFallback),
+		])
+	);
+	// Channels without a sub button (not Affiliate) move to the fallback channel. Twitch down: keep the choice.
+	const types = await channelTypes([...chosen.values()]).catch(() => null);
+	const docs: Doc<WinPayout>[] = assignments.map((assignment) => {
+		const { channel, fallbackFrom } = resolvePayoutChannel(chosen.get(assignment.recipientId) ?? input.channelFallback, types, input.channelFallback);
+		return {
+			_id: randomUUID(),
+			challengeId: input.challenge.id,
+			payerId: assignment.payerId,
+			recipientId: assignment.recipientId,
+			place: assignment.place,
+			channel,
+			...(fallbackFrom ? { fallbackFrom } : {}),
+			status: "open" as const,
+		};
+	});
 	if (docs.length)
 		await database
 			.collection<Doc<WinPayout>>(PAYOUTS)

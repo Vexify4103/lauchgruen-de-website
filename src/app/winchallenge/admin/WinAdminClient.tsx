@@ -13,7 +13,7 @@ type AdminState = {
 	serverNow: number;
 	challenge: WinChallenge | null;
 	teams: AdminTeam[];
-	participants: (WinParticipant & { subChannel: string })[];
+	participants: (WinParticipant & { subChannel: string; subChannelOk: boolean | null })[];
 	payouts: WinPayout[];
 	events: AdminEvent[];
 	subChannels: SubChannelInfo[];
@@ -671,7 +671,10 @@ function ParticipantsPanel({ state, run }: { state: AdminState; run: Run }) {
 							twitch.tv/{participant.twitchLogin}
 						</a>
 						<span className="text-[var(--muted)]">{participant.teamId ? (teams.get(participant.teamId) ?? "?") : "ohne Team"}</span>
-						<span className="text-[var(--muted)]">Sub auf: {participant.subChannel}</span>
+						<span className={participant.subChannelOk === false ? "text-[var(--danger)]" : "text-[var(--muted)]"}>
+							Sub auf: {participant.subChannel}
+							{participant.subChannelOk === false ? " (kein Affiliate)" : ""}
+						</span>
 						<div className="flex flex-wrap gap-2">
 							{participant.teamId && (teamStatus.get(participant.teamId) === "forming" || teamStatus.get(participant.teamId) === "ready") ? (
 								<button
@@ -747,6 +750,7 @@ function EndPanel({ state, run }: { state: AdminState; run: Run }) {
 								<span className="text-[var(--muted)]">Platz {payout.place}</span>
 								<span className="text-[var(--muted)]">
 									Kanal {payout.channel}
+									{payout.fallbackFrom ? <span className="block text-xs">statt {payout.fallbackFrom} (kein Affiliate)</span> : null}
 									{payout.confirmedBy === "Twitch" ? <span className="block text-xs text-[var(--accent)]">per Twitch geprüft</span> : null}
 								</span>
 								<ThemedSelect
@@ -814,11 +818,18 @@ function SubCheckBlock({ state, run }: { state: AdminState; run: Run }) {
 					})}
 				</ul>
 			)}
-			{channels.some((channel) => connected.has(channel)) ? (
-				<button type="button" className="button small mt-3" onClick={() => void run({ action: "subcheck" }, "Prüfung abgeschlossen.")}>
-					Jetzt alle prüfen
-				</button>
-			) : null}
+			<div className="mt-3 flex flex-wrap gap-3">
+				{channels.some((channel) => connected.has(channel)) ? (
+					<button type="button" className="button small" onClick={() => void run({ action: "subcheck" }, "Prüfung abgeschlossen.")}>
+						Jetzt alle prüfen
+					</button>
+				) : null}
+				{channels.includes(state.fallbackChannel) && !connected.has(state.fallbackChannel) ? (
+					<a href="/api/twitch/connect?purpose=subs" className="button small ghost">
+						Kanal {state.fallbackChannel} verbinden
+					</a>
+				) : null}
+			</div>
 		</div>
 	);
 }

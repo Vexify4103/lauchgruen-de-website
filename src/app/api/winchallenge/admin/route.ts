@@ -25,6 +25,7 @@ import {
 } from "@/lib/winchallenge/store";
 import { gamePlayMs } from "@/lib/winchallenge/actions";
 import { twitchIdentities } from "@/lib/winchallenge/live";
+import { canReceiveSubs, channelTypes, fallbackChannel } from "@/lib/winchallenge/affiliate";
 import { checkSubs, listSubChannels } from "@/lib/winchallenge/subcheck";
 import { subChannelOf } from "@/lib/winchallenge/subs";
 import { elapsedMs } from "@/lib/winchallenge/timer";
@@ -32,7 +33,7 @@ import { elapsedMs } from "@/lib/winchallenge/timer";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const FALLBACK_CHANNEL = (process.env.WINCHALLENGE_FALLBACK_CHANNEL ?? "lauchgruen").trim().toLowerCase();
+const FALLBACK_CHANNEL = fallbackChannel();
 
 async function requireOwner() {
 	const user = await currentUser();
@@ -56,6 +57,7 @@ export async function GET() {
 			listPayouts(challenge.id),
 			listEvents(challenge.id, { limit: 200 }),
 		]);
+		const types = await channelTypes(participants.map((participant) => subChannelOf(participant, participants, FALLBACK_CHANNEL))).catch(() => null);
 		const subChannels = await listSubChannels([...new Set(payouts.map((payout) => payout.channel))]).catch(() => []);
 		return winJson({
 			serverNow: now,
@@ -65,7 +67,10 @@ export async function GET() {
 				elapsedMs: elapsedMs(team, now, challenge),
 				playMs: Object.fromEntries(challenge.games.map((game) => [game.id, gamePlayMs(team, game.id, playNow)])),
 			})),
-			participants: participants.map((participant) => ({ ...participant, subChannel: subChannelOf(participant, participants, FALLBACK_CHANNEL) })),
+			participants: participants.map((participant) => {
+				const subChannel = subChannelOf(participant, participants, FALLBACK_CHANNEL);
+				return { ...participant, subChannel, subChannelOk: types ? canReceiveSubs(types.get(subChannel)) : null };
+			}),
 			payouts,
 			events,
 			subChannels,

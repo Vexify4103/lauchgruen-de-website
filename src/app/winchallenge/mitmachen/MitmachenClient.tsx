@@ -309,20 +309,30 @@ function TeamBox({ me, busy, closed, act }: { me: Extract<MeResponse, { loggedIn
 }
 
 function SubTarget({ me, busy, act }: { me: MyState; busy: boolean; act: Act }) {
-	const current = me.participant?.subTarget ?? "self";
-	const own = me.participant?.twitchLogin ?? "";
-	const partner = me.team?.members.find((member) => member.id !== me.participant?.id);
+	const participant = me.participant!;
+	const current = participant.subTarget;
+	const own = participant.twitchLogin;
+	const partner = me.team?.members.find((member) => member.id !== participant.id);
+	const [choice, setChoice] = useState<string>(current);
+	const [channel, setChannel] = useState(participant.subChannelLogin ?? "");
+	const destination = participant.subDestination;
 	function change(value: string) {
-		if (value !== "self" && value !== "partner") return;
-		void act("/api/winchallenge/me", { subTarget: value }, "Gespeichert.", "PATCH");
+		setChoice(value);
+		if (value === "self" || value === "partner") void act("/api/winchallenge/me", { subTarget: value }, "Gespeichert.", "PATCH");
+	}
+	function saveChannel(event: FormEvent) {
+		event.preventDefault();
+		void act("/api/winchallenge/me", { subTarget: "channel", channel }, "Kanal gespeichert.", "PATCH");
 	}
 	return (
 		<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
 			<h2 className="font-display text-lg font-semibold text-[var(--text)]">Subs bei Gewinn</h2>
-			<p className="mt-2 text-sm leading-6 text-[var(--muted)]">Falls ihr in die Top 3 kommt: auf wessen Kanal sollen deine geschenkten Subs gehen?</p>
+			<p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+				Falls ihr in die Top 3 kommt: auf welchem Kanal sollen deine geschenkten Subs landen? Nur Twitch-Affiliates und Partner können Subs bekommen.
+			</p>
 			<div className="mt-4 max-w-sm">
 				<ThemedSelect
-					value={current}
+					value={choice}
 					disabled={busy}
 					onChange={change}
 					ariaLabel="Empfänger der Subs"
@@ -334,9 +344,36 @@ function SubTarget({ me, busy, act }: { me: MyState; busy: boolean; act: Act }) 
 							description: partner ? `twitch.tv/${partner.twitch}` : "Noch kein Partner im Team",
 							disabled: !partner,
 						},
+						{ value: "channel", label: "Anderer Kanal", description: "Zum Beispiel ein Freund mit Affiliate. Die Subs werden dir dort geschenkt." },
 					]}
 				/>
 			</div>
+			{choice === "channel" ? (
+				<form className="mt-3 flex max-w-sm flex-wrap items-end gap-2" onSubmit={saveChannel}>
+					<label className="grid flex-1 gap-1 text-sm text-[var(--muted)]">
+						Twitch-Kanal
+						<input
+							className={input}
+							value={channel}
+							onChange={(event) => setChannel(event.target.value)}
+							placeholder="kanalname…"
+							autoComplete="off"
+							spellCheck={false}
+						/>
+					</label>
+					<button type="submit" className="button small primary" disabled={busy || !channel.trim()}>
+						Speichern
+					</button>
+				</form>
+			) : null}
+			{choice === current && destination.receivesSubs === false ? (
+				<p className="mt-3 rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">
+					twitch.tv/{destination.login} ist kein Affiliate, dort kann niemand Subs verschenken. Wähl einen anderen Kanal. Sonst werden dir deine Subs auf twitch.tv/
+					{destination.fallback} geschenkt.
+				</p>
+			) : choice === current && destination.receivesSubs ? (
+				<p className="mt-3 text-sm text-[var(--muted)]">Subs gehen auf twitch.tv/{destination.login}.</p>
+			) : null}
 		</section>
 	);
 }
