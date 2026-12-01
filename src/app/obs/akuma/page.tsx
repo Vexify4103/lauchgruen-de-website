@@ -1,3 +1,5 @@
+import { OniOverlay } from "@/components/obs/akuma/oni/OniOverlay";
+import { ONI_DEMOS, type OniDemo } from "@/components/obs/akuma/oni/oni-tracker";
 import { StreamerPerformanceOverlay } from "@/components/obs/StreamerPerformanceOverlay";
 import { getStreamerObsSnapshot, type LauchgruenObsResponse } from "@/lib/streamer-obs";
 
@@ -11,6 +13,24 @@ export default async function AkumaObsPage({ searchParams }: { searchParams: Pro
 		initial = await getStreamerObsSnapshot("akuma", { preview });
 	} catch (error) {
 		initial = fallbackSnapshot(error);
+	}
+
+	// ?style=classic shows the previous design. Test helpers with ?test: &ingame, &mode=full|compact, &streak=0-5, &demo=win|loss|rankup|rankdown|demon|all.
+	if (firstParam(params.style)?.toLowerCase() !== "classic") {
+		const mode = firstParam(params.mode);
+		const demo = firstParam(params.demo) as OniDemo | "all" | undefined;
+		const streak = Number(firstParam(params.streak) || Number.NaN);
+		return (
+			<OniOverlay
+				initial={initial}
+				endpoint={`/api/obs/akuma${preview ? "?test=1" : ""}`}
+				mode={mode === "full" || mode === "compact" ? mode : "auto"}
+				forceVisible={preview}
+				demo={preview && demo && (demo === "all" || ONI_DEMOS.includes(demo)) ? demo : null}
+				demoStreak={preview && Number.isInteger(streak) ? streak : null}
+				ingame={preview && params.ingame !== undefined}
+			/>
+		);
 	}
 
 	return <StreamerPerformanceOverlay initial={initial} endpoint={`/api/obs/akuma${preview ? "?test=1" : ""}`} layout="akuma" forceVisible={preview} />;

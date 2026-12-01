@@ -162,6 +162,8 @@ const STREAMERS: Record<StreamerConfig["slug"], StreamerConfig> = {
 		riotGameName: process.env.AKUMA_OBS_RIOT_GAME_NAME?.trim() || "Aoi Akuma",
 		riotTagLine: process.env.AKUMA_OBS_RIOT_TAG_LINE?.trim() || "EUW",
 		alternateAccounts: alternateAccounts("AKUMA", ["DarkinAkuma#420"]),
+		// His oni overlay switches to a compact bar in game, so check often.
+		liveCheckMs: 25_000,
 	},
 	n4cht4r4: {
 		slug: "n4cht4r4",

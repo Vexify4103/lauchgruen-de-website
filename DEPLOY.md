@@ -64,6 +64,12 @@ uses the same account and key as his A-Z overlay at `/obs/spaceffs-az`.
 
 The two lists must use the same order when PUUIDs are supplied.
 
+Akuma's overlay (`https://lauchgruen.de/obs/akuma`, oni theme, browser source
+780 x 264) shrinks to a small bar while a game runs, reacts to wins, losses and
+division changes, and enters demon mode after three wins in a row.
+`?style=classic` shows the previous design. Test helpers: `?test&ingame`,
+`?test&streak=3`, `?test&demo=win|loss|rankup|rankdown|demon|all`.
+
 ## A-Z challenge overlays
 
 | Streamer | OBS browser source | Theme |
