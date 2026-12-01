@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { LauchgruenObsResponse } from "@/lib/streamer-obs";
-import { averageCsPerMinute, csPerMinute } from "@/components/obs/xzairen/XzairenOverlay";
+import { averageCsPerMinute, csPerMinute } from "@/components/obs/shared/utils";
 import { brushScript, serifKr } from "@/components/obs/xzairen/ninja-fonts";
 
 type Game = LauchgruenObsResponse["lastGames"][number];

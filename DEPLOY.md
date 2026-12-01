@@ -59,6 +59,9 @@ Akuma's, it only shows while his stream is in the League category; add `?test`
 to keep it visible. `?style=ninja-ko` shows Korean labels, `?style=akali` the
 simpler first design.
 
+Spaceffs's rank overlay (`https://lauchgruen.de/obs/spaceffs`, marksman theme)
+uses the same account and key as his A-Z overlay at `/obs/spaceffs-az`.
+
 The two lists must use the same order when PUUIDs are supplied.
 
 ## A-Z challenge overlays
@@ -66,7 +69,7 @@ The two lists must use the same order when PUUIDs are supplied.
 | Streamer | OBS browser source | Theme |
 | --- | --- | --- |
 | TLG Fabi | `https://lauchgruen.de/obs/tlgfabi` | gold |
-| Spaceffs | `https://lauchgruen.de/obs/spaceffs` | ice |
+| Spaceffs | `https://lauchgruen.de/obs/spaceffs-az` | ice |
 | Lauchgruen | `https://lauchgruen.de/obs/lauchgruen-az` | lauch |
 
 Lauchgruen's rank overlay stays at `/obs/lauchgruen`; his A-Z overlay uses the

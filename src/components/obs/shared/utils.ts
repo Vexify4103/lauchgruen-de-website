@@ -72,3 +72,18 @@ export function overlaySignature(data: LauchgruenObsResponse) {
 		games: data.lastGames.map((game) => `${game.matchId}:${game.win}`).join("|"),
 	});
 }
+
+type CsGame = Pick<LauchgruenObsResponse["lastGames"][number], "creepScore" | "durationSeconds">;
+
+export function csPerMinute(game: CsGame): number | null {
+	if (!game.durationSeconds || game.durationSeconds < 60) return null;
+	return game.creepScore / (game.durationSeconds / 60);
+}
+
+/** Total CS over total minutes, so long games weigh more than remakes. */
+export function averageCsPerMinute(games: Array<CsGame>): number | null {
+	const counted = games.filter((game) => game.durationSeconds >= 300);
+	const seconds = counted.reduce((sum, game) => sum + game.durationSeconds, 0);
+	if (!seconds) return null;
+	return counted.reduce((sum, game) => sum + game.creepScore, 0) / (seconds / 60);
+}

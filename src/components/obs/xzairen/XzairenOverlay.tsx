@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { LauchgruenObsResponse } from "@/lib/streamer-obs";
+import { averageCsPerMinute, csPerMinute } from "@/components/obs/shared/utils";
 
 type Game = LauchgruenObsResponse["lastGames"][number];
 
@@ -352,19 +353,6 @@ function GameResult({ game }: { game: Game }) {
 			<div className={`font-mono text-[10px] font-black leading-[13px] ${cs === null ? "text-white/50" : csTone(cs)}`}>{cs === null ? "–" : cs.toFixed(1)}</div>
 		</div>
 	);
-}
-
-export function csPerMinute(game: Pick<Game, "creepScore" | "durationSeconds">): number | null {
-	if (!game.durationSeconds || game.durationSeconds < 60) return null;
-	return game.creepScore / (game.durationSeconds / 60);
-}
-
-/** Total CS over total minutes, so long games weigh more than remakes. */
-export function averageCsPerMinute(games: Array<Pick<Game, "creepScore" | "durationSeconds">>): number | null {
-	const counted = games.filter((game) => game.durationSeconds >= 300);
-	const seconds = counted.reduce((sum, game) => sum + game.durationSeconds, 0);
-	if (!seconds) return null;
-	return counted.reduce((sum, game) => sum + game.creepScore, 0) / (seconds / 60);
 }
 
 function csTone(value: number) {

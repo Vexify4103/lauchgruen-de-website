@@ -80,6 +80,7 @@ export const AZ_CHALLENGES: Record<
 		// losses that ended ~18:51 Berlin were before the challenge).
 		startAt: "2026-10-25T19:00:00+01:00",
 		theme: "ice",
+		path: "spaceffs-az",
 		excludedMatchIds: [],
 		// Moved to Flex to protect his Solo/Duo rank. Solo/Duo games up to the
 		// switch still count; from 27.10 only Flex counts.
