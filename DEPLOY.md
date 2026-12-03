@@ -59,6 +59,16 @@ Akuma's, it only shows while his stream is in the League category; add `?test`
 to keep it visible. `?style=ninja-ko` shows Korean labels, `?style=akali` the
 simpler first design.
 
+His HUD frame (`https://lauchgruen.de/obs/xzairen/hud`) is a full-screen
+1920 x 1080 browser source that draws purple Akali smoke around the League HUD
+and the minimap. The frames appear once his live game is detected (up to about
+90 seconds after loading in); `?always` shows them whenever the stream is in the
+League category. `?map=cover` hides the minimap behind a "Twilight Shroud"
+panel (shown whenever the stream is in the League category), so a second source
+with `?map=cover&hud=off` can be toggled with an OBS hotkey. If the frame does
+not line up, `?hudx=`, `?hudy=` (px), `?hudscale=` and `?mapsize=` (default
+345 px) adjust it. `?test` keeps everything visible.
+
 Spaceffs's rank overlay (`https://lauchgruen.de/obs/spaceffs`, marksman theme)
 uses the same account and key as his A-Z overlay at `/obs/spaceffs-az`.
 
