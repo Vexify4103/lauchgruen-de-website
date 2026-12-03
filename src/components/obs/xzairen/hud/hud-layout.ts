@@ -18,8 +18,8 @@ export type HudLayout = {
 	/** In-game HUD scale relative to the measured one. */
 	hudScale: number;
 	mapSize: number;
-	/** Show the frames whenever the stream is in the League category, not only during a game. */
-	always: boolean;
+	/** Continue the outline around his elo overlay in the bottom left corner. */
+	elo: boolean;
 };
 
 /** Outline that runs just outside the top edge of the HUD: stats, portrait, abilities, items, buttons. */
@@ -36,10 +36,22 @@ export const HUD_OUTLINE = [
 	[1281, 1080],
 ] as const;
 
+/**
+ * Outline around his elo overlay, a separate browser source that stays where it is:
+ * up the slanted left edge, along the top, down the right edge to the HUD stats panel.
+ */
+export const ELO_OUTLINE = [
+	[131, 1072],
+	[153, 907],
+	[521, 907],
+	[521, 966],
+	[528, 973],
+] as const;
+
 /** His elo overlay in the bottom left corner. Smoke never drifts over it. */
 export const ELO_PANEL = [
-	[0, 890],
-	[516, 890],
+	[0, 909],
+	[516, 909],
 	[516, 1080],
 	[0, 1080],
 ] as const;
@@ -56,6 +68,12 @@ export function hudPoints(layout: Pick<HudLayout, "hudX" | "hudY" | "hudScale">)
 		HUD_ANCHOR.x + (x - HUD_ANCHOR.x) * layout.hudScale + layout.hudX,
 		HUD_ANCHOR.y + (y - HUD_ANCHOR.y) * layout.hudScale + layout.hudY,
 	]);
+}
+
+/** The drawn line: around the elo overlay into the HUD, or starting at the HUD stats panel. */
+export function framePoints(hud: Array<[number, number]>, elo: boolean): Array<[number, number]> {
+	const lead: Array<[number, number]> = elo ? ELO_OUTLINE.map(([x, y]) => [x, y]) : [[hud[2][0] + 10, hud[2][1]]];
+	return [...lead, ...hud.slice(3)];
 }
 
 export function pointsToPath(points: Array<[number, number]>) {
@@ -77,7 +95,7 @@ export function parseHudLayout(params: Params): HudLayout {
 		hudY: clampNumber(value("hudy"), 0, -300, 300),
 		hudScale: clampNumber(value("hudscale"), 1, 0.5, 1.6),
 		mapSize: clampNumber(value("mapsize"), MAP_SIZE, 200, 600),
-		always: params.always !== undefined,
+		elo: value("elo") !== "off",
 	};
 }
 

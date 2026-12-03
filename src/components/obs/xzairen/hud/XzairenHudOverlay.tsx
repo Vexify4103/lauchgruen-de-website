@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { LauchgruenObsResponse } from "@/lib/streamer-obs";
 import { brushScript, serifKr } from "@/components/obs/xzairen/ninja-fonts";
 import { ShadowSmoke, type SmokeEmitter } from "@/components/obs/xzairen/hud/ShadowSmoke";
-import { ELO_PANEL, STAGE, hudPoints, mapBox, pointsToPath, type HudLayout } from "@/components/obs/xzairen/hud/hud-layout";
+import { ELO_OUTLINE, ELO_PANEL, STAGE, framePoints, hudPoints, mapBox, pointsToPath, type HudLayout } from "@/components/obs/xzairen/hud/hud-layout";
 
-const POLL_MS = 15_000;
 const SHROUD = "#a66bff";
 const LILAC = "#e2d0ff";
 const DEEP = "#4b1fa8";
@@ -31,44 +29,12 @@ const HUD_CSS = `
 .zh-rise { animation: zh-rise 700ms cubic-bezier(.16,.84,.2,1) 500ms both; }
 `;
 
-/** Full-screen browser source: Akali smoke frame around the HUD and the minimap, or a minimap cover. */
-export function XzairenHudOverlay({
-	initial,
-	endpoint,
-	layout,
-	forceVisible,
-}: {
-	initial: LauchgruenObsResponse;
-	endpoint: string;
-	layout: HudLayout;
-	forceVisible: boolean;
-}) {
-	const [data, setData] = useState(initial);
+/**
+ * Full-screen browser source: Akali smoke frame around the HUD and the minimap, or a minimap cover.
+ * It needs no game data: the streamer shows it by putting the source in his in-game scene.
+ */
+export function XzairenHudOverlay({ layout }: { layout: HudLayout }) {
 	const scale = useStageScale();
-
-	useEffect(() => {
-		let cancelled = false;
-		const refresh = async () => {
-			try {
-				const response = await fetch(endpoint, { cache: "no-store" });
-				if (!response.ok) return;
-				const next = (await response.json()) as LauchgruenObsResponse;
-				if (!cancelled && typeof next.leagueLive === "boolean") setData(next);
-			} catch {
-				// OBS keeps polling; a failed request keeps the last state.
-			}
-		};
-		const timer = window.setInterval(refresh, POLL_MS);
-		return () => {
-			cancelled = true;
-			window.clearInterval(timer);
-		};
-	}, [endpoint]);
-
-	// The frames belong to a running game. The cover follows the League category,
-	// because the live game is only detected a little after loading in.
-	const framesVisible = forceVisible || (layout.always ? data.leagueLive : data.leagueLive && data.liveQueueId !== null);
-	const coverVisible = forceVisible || data.leagueLive;
 
 	const hud = useMemo(() => hudPoints(layout), [layout]);
 	const map = useMemo(() => mapBox(layout.mapSize), [layout.mapSize]);
@@ -79,7 +45,8 @@ export function XzairenHudOverlay({
 		[STAGE.width, map.top - 4],
 	];
 	const showMapFrame = layout.map === "frame";
-	const smoke = useMemo(() => smokeEmitters(layout.showHud ? hud : null, showMapFrame ? map : null), [layout.showHud, hud, showMapFrame, map]);
+	const line = useMemo(() => framePoints(hud, layout.elo), [hud, layout.elo]);
+	const smoke = useMemo(() => smokeEmitters(layout.showHud ? hud : null, showMapFrame ? map : null, layout.showHud && layout.elo), [layout.showHud, hud, showMapFrame, map, layout.elo]);
 	const holes = useMemo(() => {
 		const list: Array<Array<[number, number]>> = [];
 		if (layout.showHud) list.push(hud);
@@ -102,19 +69,17 @@ export function XzairenHudOverlay({
 			</svg>
 			<div className="absolute left-0 top-0 origin-top-left" style={{ width: STAGE.width, height: STAGE.height, transform: `scale(${scale})` }}>
 				{(layout.showHud || showMapFrame) && (
-					<div className="absolute inset-0 transition-opacity duration-[1400ms]" style={{ opacity: framesVisible ? 1 : 0 }}>
-						<ShadowSmoke width={STAGE.width} height={STAGE.height} emitters={smoke} exclude={holes} visible={framesVisible} reach={1.3} className="absolute inset-0" />
-						{framesVisible && (
-							<svg className="absolute inset-0" width={STAGE.width} height={STAGE.height} viewBox={`0 0 ${STAGE.width} ${STAGE.height}`} aria-hidden>
-								{layout.showHud && <HudFrame points={hud} />}
-								{showMapFrame && <MapFrame corner={mapCorner} left={map.left} top={map.top} />}
-							</svg>
-						)}
+					<div className="absolute inset-0">
+						<ShadowSmoke width={STAGE.width} height={STAGE.height} emitters={smoke} exclude={holes} visible reach={1.3} className="absolute inset-0" />
+						<svg className="absolute inset-0" width={STAGE.width} height={STAGE.height} viewBox={`0 0 ${STAGE.width} ${STAGE.height}`} aria-hidden>
+							{layout.showHud && <HudFrame points={line} corner={layout.elo ? line[1] : line[0]} />}
+							{showMapFrame && <MapFrame corner={mapCorner} left={map.left} top={map.top} />}
+						</svg>
 					</div>
 				)}
 				{layout.map === "cover" && (
-					<div className="absolute transition-opacity duration-700" style={{ left: map.left, top: map.top, width: map.size, height: map.size, opacity: coverVisible ? 1 : 0 }}>
-						<MapCover size={map.size} visible={coverVisible} />
+					<div className="absolute" style={{ left: map.left, top: map.top, width: map.size, height: map.size }}>
+						<MapCover size={map.size} />
 					</div>
 				)}
 			</div>
@@ -134,8 +99,12 @@ function useStageScale() {
 	return scale;
 }
 
-function smokeEmitters(hud: Array<[number, number]> | null, map: { left: number; top: number; size: number } | null): SmokeEmitter[] {
+function smokeEmitters(hud: Array<[number, number]> | null, map: { left: number; top: number; size: number } | null, elo: boolean): SmokeEmitter[] {
 	const list: SmokeEmitter[] = [];
+	if (elo) {
+		const [, [x1, y1], [x2, y2]] = ELO_OUTLINE;
+		list.push({ x1, y1, x2, y2, nx: 0, ny: -0.4, rate: (x2 - x1) / 26 });
+	}
 	if (hud) {
 		for (let index = 1; index < hud.length - 2; index += 1) {
 			const [x1, y1] = hud[index];
@@ -187,10 +156,10 @@ function FrameDefs() {
 	);
 }
 
-function HudFrame({ points }: { points: Array<[number, number]> }) {
-	// His elo overlay ends right where the HUD starts, so the left side gets no line or blade.
-	const [leftX, leftY] = [points[2][0] + 10, points[2][1]];
-	const path = pointsToPath([[leftX, leftY], ...points.slice(3)]);
+/** Line from the elo overlay (or the HUD stats panel) to the end of the HUD, with a shuriken on `corner`. */
+function HudFrame({ points, corner }: { points: Array<[number, number]>; corner: [number, number] }) {
+	const path = pointsToPath(points);
+	const [leftX, leftY] = corner;
 	const [rightX, rightY] = points[points.length - 2];
 	return (
 		<g>
@@ -284,7 +253,7 @@ function Kunai() {
 }
 
 /** Hides the minimap behind Akali's twilight shroud. */
-function MapCover({ size, visible }: { size: number; visible: boolean }) {
+function MapCover({ size }: { size: number }) {
 	const center = size / 2;
 	const emitters: SmokeEmitter[] = [
 		{ x1: 0, y1: size + 20, x2: size, y2: size + 20, nx: 0, ny: -0.6, rate: 16, rise: 1.6 },
@@ -299,7 +268,7 @@ function MapCover({ size, visible }: { size: number; visible: boolean }) {
 	];
 	return (
 		<div className="zh-unveil absolute inset-0 overflow-hidden" style={{ background: `radial-gradient(circle at 50% 58%, #2a1150 0%, #14072a 55%, #07020f 100%)` }}>
-			<ShadowSmoke width={size} height={size} emitters={emitters} include={area} visible={visible} density={1.4} reach={2.6} className="absolute inset-0" />
+			<ShadowSmoke width={size} height={size} emitters={emitters} include={area} visible density={1.4} reach={2.6} className="absolute inset-0" />
 			<svg className="absolute inset-0" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
 				<rect x="1.5" y="1.5" width={size - 3} height={size - 3} fill="none" stroke={SHROUD} strokeWidth="3" strokeOpacity=".55" />
 				<rect x="8" y="8" width={size - 16} height={size - 16} fill="none" stroke={LILAC} strokeWidth="1" strokeOpacity=".25" strokeDasharray="3 7" />
