@@ -67,7 +67,9 @@ elo overlay (the `/obs/xzairen` source, which stays in the bottom left corner);
 `?elo=off` drops that part. `?map=cover` hides the minimap behind a
 "Twilight Shroud" panel, so a second source with `?map=cover&hud=off` can be
 toggled with an OBS hotkey. If the frame does not line up, `?hudx=`, `?hudy=`
-(px), `?hudscale=` and `?mapsize=` (default 345 px) adjust it.
+(px), `?hudscale=` and `?mapsize=` (default 283 px) adjust it. Positions match
+his smaller HUD and minimap from December 2026; the minimap frame and its
+smoke stay below the champion portraits above the minimap.
 
 Spaceffs's rank overlay (`https://lauchgruen.de/obs/spaceffs`, marksman theme)
 uses the same account and key as his A-Z overlay at `/obs/spaceffs-az`.

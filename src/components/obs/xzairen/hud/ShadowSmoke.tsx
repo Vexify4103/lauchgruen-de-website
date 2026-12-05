@@ -135,19 +135,25 @@ export function ShadowSmoke({
 			});
 		};
 
-		const clip = () => {
+		const trace = (points: Array<[number, number]>) => {
 			context.beginPath();
-			if (area) {
-				area.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
-				context.closePath();
-			} else {
-				context.rect(0, 0, width, height);
-			}
+			points.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
+			context.closePath();
+		};
+		const clip = () => {
+			if (!area) return;
+			trace(area);
+			context.clip();
+		};
+		/** Erases each hole on its own, so overlapping holes stay clear too. */
+		const eraseHoles = () => {
+			context.globalCompositeOperation = "destination-out";
+			context.globalAlpha = 1;
+			context.fillStyle = "#000";
 			for (const hole of holes) {
-				hole.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
-				context.closePath();
+				trace(hole);
+				context.fill();
 			}
-			context.clip("evenodd");
 		};
 
 		const draw = (now: number) => {
@@ -186,6 +192,7 @@ export function ShadowSmoke({
 				context.setTransform(1, 0, 0, 1, 0, 0);
 				return true;
 			});
+			eraseHoles();
 			context.restore();
 
 			if (!visibleRef.current && !puffs.length) {

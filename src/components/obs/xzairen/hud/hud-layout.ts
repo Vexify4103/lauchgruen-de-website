@@ -1,11 +1,12 @@
 /**
  * Positions of xZairen's League HUD on a 1920 x 1080 stream, measured from his
- * stream. The ability bar sits left of the screen center on his capture.
+ * stream after he made the HUD and minimap smaller (2026-12-05). The ability bar
+ * sits left of the screen center on his capture.
  */
 export const STAGE = { width: 1920, height: 1080 } as const;
 
 /** Default minimap edge length, frame included. */
-export const MAP_SIZE = 345;
+export const MAP_SIZE = 283;
 
 export type MapMode = "frame" | "cover" | "off";
 
@@ -24,28 +25,26 @@ export type HudLayout = {
 
 /** Outline that runs just outside the top edge of the HUD: stats, portrait, abilities, items, buttons. */
 export const HUD_OUTLINE = [
-	[517, 1080],
-	[517, 981],
-	[524, 973],
-	[662, 973],
-	[694, 966],
-	[1228, 966],
-	[1234, 972],
-	[1234, 989],
-	[1281, 989],
-	[1281, 1080],
+	[536, 1080],
+	[536, 987],
+	[543, 980],
+	[668, 980],
+	[698, 970],
+	[1213, 970],
+	[1219, 976],
+	[1219, 992],
+	[1266, 992],
+	[1266, 1080],
 ] as const;
 
 /**
  * Outline around his elo overlay, a separate browser source that stays where it is:
- * up the slanted left edge, along the top, down the right edge to the HUD stats panel.
+ * up the slanted left edge, along the top and down the right edge. `framePoints` joins it to the HUD.
  */
 export const ELO_OUTLINE = [
 	[131, 1072],
 	[153, 907],
 	[521, 907],
-	[521, 966],
-	[528, 973],
 ] as const;
 
 /** His elo overlay in the bottom left corner. Smoke never drifts over it. */
@@ -56,8 +55,15 @@ export const ELO_PANEL = [
 	[0, 1080],
 ] as const;
 
+/**
+ * Champion portraits above the minimap (team and enemy heads with death timers).
+ * The minimap frame and its smoke stay below this area.
+ */
+export const PORTRAIT_TOP = 630;
+export const PORTRAIT_LEFT = 1575;
+
 /** Point where the HUD is scaled from: the bottom center of the measured HUD. */
-export const HUD_ANCHOR = { x: 899, y: 1080 } as const;
+export const HUD_ANCHOR = { x: 901, y: 1080 } as const;
 
 export function mapBox(size: number) {
 	return { left: STAGE.width - size, top: STAGE.height - size, size };
@@ -72,7 +78,10 @@ export function hudPoints(layout: Pick<HudLayout, "hudX" | "hudY" | "hudScale">)
 
 /** The drawn line: around the elo overlay into the HUD, or starting at the HUD stats panel. */
 export function framePoints(hud: Array<[number, number]>, elo: boolean): Array<[number, number]> {
-	const lead: Array<[number, number]> = elo ? ELO_OUTLINE.map(([x, y]) => [x, y]) : [[hud[2][0] + 10, hud[2][1]]];
+	const [cornerX, cornerY] = hud[2];
+	const lead: Array<[number, number]> = elo
+		? [...ELO_OUTLINE.map(([x, y]): [number, number] => [x, y]), [521, cornerY - 7], [528, cornerY]]
+		: [[cornerX + 10, cornerY]];
 	return [...lead, ...hud.slice(3)];
 }
 

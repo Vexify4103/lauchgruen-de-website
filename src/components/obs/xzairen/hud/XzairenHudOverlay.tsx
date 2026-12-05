@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { brushScript, serifKr } from "@/components/obs/xzairen/ninja-fonts";
 import { ShadowSmoke, type SmokeEmitter } from "@/components/obs/xzairen/hud/ShadowSmoke";
-import { ELO_OUTLINE, ELO_PANEL, STAGE, framePoints, hudPoints, mapBox, pointsToPath, type HudLayout } from "@/components/obs/xzairen/hud/hud-layout";
+import { ELO_OUTLINE, ELO_PANEL, PORTRAIT_LEFT, PORTRAIT_TOP, STAGE, framePoints, hudPoints, mapBox, pointsToPath, type HudLayout } from "@/components/obs/xzairen/hud/hud-layout";
 
 const SHROUD = "#a66bff";
 const LILAC = "#e2d0ff";
@@ -46,11 +46,22 @@ export function XzairenHudOverlay({ layout }: { layout: HudLayout }) {
 	];
 	const showMapFrame = layout.map === "frame";
 	const line = useMemo(() => framePoints(hud, layout.elo), [hud, layout.elo]);
-	const smoke = useMemo(() => smokeEmitters(layout.showHud ? hud : null, showMapFrame ? map : null, layout.showHud && layout.elo), [layout.showHud, hud, showMapFrame, map, layout.elo]);
+	const smoke = useMemo(
+		() => smokeEmitters(layout.showHud ? hud : null, showMapFrame ? map : null, layout.showHud && layout.elo),
+		[layout.showHud, hud, showMapFrame, map, layout.elo]
+	);
 	const holes = useMemo(() => {
 		const list: Array<Array<[number, number]>> = [];
 		if (layout.showHud) list.push(hud);
 		list.push(ELO_PANEL.map(([x, y]) => [x, y]));
+		// Champion portraits and death timers above the minimap stay clear.
+		if (map.top - 5 > PORTRAIT_TOP)
+			list.push([
+				[PORTRAIT_LEFT, PORTRAIT_TOP],
+				[STAGE.width, PORTRAIT_TOP],
+				[STAGE.width, map.top - 5],
+				[PORTRAIT_LEFT, map.top - 5],
+			]);
 		list.push([
 			[map.left, map.top],
 			[STAGE.width, map.top],
@@ -121,7 +132,6 @@ function smokeEmitters(hud: Array<[number, number]> | null, map: { left: number;
 		if (map) list.push({ x1: rightX + 10, y1: 1086, x2: map.left - 10, y2: 1086, nx: 0, ny: -0.2, rate: 7, rise: 0.5 });
 	}
 	if (map) {
-		list.push({ x1: map.left + 6, y1: map.top - 2, x2: 1920, y2: map.top - 2, nx: 0, ny: -0.6, rate: map.size / 24 });
 		list.push({ x1: map.left - 2, y1: map.top + 6, x2: map.left - 2, y2: 1080, nx: -0.7, ny: 0, rate: map.size / 30, rise: 0.8 });
 	}
 	return list;
@@ -188,21 +198,33 @@ function MapFrame({ corner, left, top }: { corner: Array<[number, number]>; left
 	const path = pointsToPath(corner);
 	return (
 		<g>
-			<path d={path} fill="none" stroke="#0a0214" strokeWidth="22" strokeOpacity=".35" filter="url(#zh-glow)" />
-			<path d={path} fill="none" stroke={SHROUD} strokeWidth="12" filter="url(#zh-glow)" className="zh-breathe" />
-			<path d={path} fill="none" stroke="#12051f" strokeWidth="5" strokeOpacity=".75" pathLength={1000} className="zh-draw" />
-			<path d={path} fill="none" stroke="url(#zh-line)" strokeWidth="2" pathLength={1000} className="zh-draw" filter="url(#zh-soft)" />
-			<path d={path} fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" pathLength={1000} className="zh-glint" filter="url(#zh-soft)" style={{ animationDelay: "3.4s" }} />
+			{/* The glow must not reach the champion portraits right above the minimap. */}
+			<clipPath id="zh-map-clip">
+				<rect x="0" y="0" width={PORTRAIT_LEFT} height={STAGE.height} />
+				<rect x={PORTRAIT_LEFT} y={top - 7} width={STAGE.width - PORTRAIT_LEFT} height={STAGE.height} />
+			</clipPath>
+			<g clipPath="url(#zh-map-clip)">
+				<path d={path} fill="none" stroke="#0a0214" strokeWidth="22" strokeOpacity=".35" filter="url(#zh-glow)" />
+				<path d={path} fill="none" stroke={SHROUD} strokeWidth="12" filter="url(#zh-glow)" className="zh-breathe" />
+				<path d={path} fill="none" stroke="#12051f" strokeWidth="5" strokeOpacity=".75" pathLength={1000} className="zh-draw" />
+				<path d={path} fill="none" stroke="url(#zh-line)" strokeWidth="2" pathLength={1000} className="zh-draw" filter="url(#zh-soft)" />
+				<path
+					d={path}
+					fill="none"
+					stroke="#fff"
+					strokeWidth="2.6"
+					strokeLinecap="round"
+					pathLength={1000}
+					className="zh-glint"
+					filter="url(#zh-soft)"
+					style={{ animationDelay: "3.4s" }}
+				/>
+			</g>
 			<g transform={`translate(${left + 2} ${top + 1})`}>
 				<g className="zh-pop">
 					<g className="zh-spin">
-						<Shuriken size={22} />
+						<Shuriken size={12} />
 					</g>
-				</g>
-			</g>
-			<g transform={`translate(${left + 150} ${top - 4})`}>
-				<g className="zh-pop" style={{ animationDelay: "1.2s" }}>
-					<Kunai />
 				</g>
 			</g>
 		</g>
@@ -236,18 +258,6 @@ function Shuriken({ size }: { size: number }) {
 				strokeOpacity=".8"
 			/>
 			<circle r={s * 0.08} fill={JADE} />
-		</g>
-	);
-}
-
-/** Kunai stuck in the frame edge, pointing left. */
-function Kunai() {
-	return (
-		<g filter="url(#zh-soft)">
-			<path d="M-34 0 L-14 -5 L0 0 L-14 5 Z" fill="url(#zh-blade)" stroke={LILAC} strokeWidth=".8" strokeOpacity=".7" />
-			<path d="M0 0 H16" stroke="#1b0a33" strokeWidth="5" strokeLinecap="round" />
-			<path d="M0 0 H16" stroke={SHROUD} strokeWidth="1.6" strokeDasharray="2 2" />
-			<circle cx="21" cy="0" r="4" fill="none" stroke={JADE} strokeWidth="1.6" />
 		</g>
 	);
 }
