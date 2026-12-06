@@ -55,8 +55,9 @@ XZAIREN_OBS_ALT_RIOT_PUUIDS=
 
 xZairen's overlay (`https://lauchgruen.de/obs/xzairen`, Akali ninja theme with
 CS/min) uses `RIOT_API_KEY_OBS_XZAIREN` and follows `Zairen#LeBla`. Like
-Akuma's, it only shows while his stream is in the League category; add `?test`
-to keep it visible. `?style=ninja-ko` shows Korean labels, `?style=akali` the
+every streamer overlay, it stays visible while he is offline and hides only while
+his stream runs in another category than League of Legends; `?test` keeps it
+visible. `?style=ninja-ko` shows Korean labels, `?style=akali` the
 simpler first design.
 
 His HUD frame (`https://lauchgruen.de/obs/xzairen/hud`) is a full-screen
@@ -73,6 +74,10 @@ smoke stay below the champion portraits above the minimap.
 
 Spaceffs's rank overlay (`https://lauchgruen.de/obs/spaceffs`, marksman theme)
 uses the same account and key as his A-Z overlay at `/obs/spaceffs-az`.
+
+All streamer overlays stay visible while the streamer is offline and hide only
+while the stream runs in another Twitch category than League of Legends.
+Nachtdienst's overlay additionally needs a Solo/Duo or Flex game while he is live.
 
 The two lists must use the same order when PUUIDs are supplied.
 
@@ -95,7 +100,7 @@ same `RIOT_API_KEY_OBS_LAUCHGRUEN` and starts `2026-11-03T18:30:00+01:00`
 (Solo/Duo). Overrides use the `LAUCHGRUEN_AZ_*` prefix.
 
 Size 720 x 300 on a 1080p canvas; add `?scale=0.8` to shrink, `?test` to keep
-it visible offline, `?theme=gold|ice` to switch colors. While a counted game
+it visible in other categories, `?theme=gold|ice` to switch colors. While a counted game
 runs it shrinks to a compact bar (`?mode=full` or `?mode=compact` pins one
 layout). Test helpers: `?test&ingame` (live game on the target),
 `?test&ingame=Viktor` (off-pick), `?test&demo=win|loss|letter|milestone|streak|all`.

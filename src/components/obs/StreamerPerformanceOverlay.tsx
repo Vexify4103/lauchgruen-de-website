@@ -12,6 +12,7 @@ import { XzairenNinjaOverlay } from "@/components/obs/xzairen/XzairenNinjaOverla
 import { XzairenOverlay } from "@/components/obs/xzairen/XzairenOverlay";
 import { SpaceffsRankOverlay } from "@/components/obs/spaceffs/SpaceffsRankOverlay";
 import { germanTierName, lpTone, overlaySignature } from "@/components/obs/shared/utils";
+import { hiddenOutsideLeague } from "@/components/obs/shared/visibility";
 
 const POLL_INTERVAL_MS = 20_000;
 
@@ -82,30 +83,31 @@ export function StreamerPerformanceOverlay({
 
 	if (layout === "nachtdienst") {
 		const rankedQueueLive = data.liveQueueId === 420 || data.liveQueueId === 440;
-		if (!forceVisible && (!data.leagueLive || !rankedQueueLive)) return null;
+		// Offline it stays visible; online it shows only during Solo/Duo or Flex.
+		if (!forceVisible && data.online && (!data.leagueLive || !rankedQueueLive)) return null;
 		return <NachtdienstOverlay key={pulseKey} data={data} />;
 	}
 	if (layout === "akuma") {
-		if (!forceVisible && !data.leagueLive) return null;
+		if (!forceVisible && hiddenOutsideLeague(data)) return null;
 		return <AkumaOverlay key={pulseKey} data={data} />;
 	}
 	if (layout === "xzairen-ninja" || layout === "xzairen-ninja-en") {
-		if (!forceVisible && !data.leagueLive) return null;
+		if (!forceVisible && hiddenOutsideLeague(data)) return null;
 		return <XzairenNinjaOverlay key={pulseKey} data={data} lang={layout === "xzairen-ninja-en" ? "en" : "ko"} />;
 	}
 	if (layout === "xzairen") {
-		if (!forceVisible && !data.leagueLive) return null;
+		if (!forceVisible && hiddenOutsideLeague(data)) return null;
 		return <XzairenOverlay key={pulseKey} data={data} />;
 	}
 	if (layout === "spaceffs") {
-		if (!forceVisible && !data.leagueLive) return null;
+		if (!forceVisible && hiddenOutsideLeague(data)) return null;
 		return <SpaceffsRankOverlay key={pulseKey} data={data} />;
 	}
 	if (layout === "n4cht4r4") {
-		if (!forceVisible && !data.leagueLive) return null;
+		if (!forceVisible && hiddenOutsideLeague(data)) return null;
 		return <N4cht4r4Overlay key={pulseKey} data={data} />;
 	}
-	if (!forceVisible && data.online && !data.leagueLive) return null;
+	if (!forceVisible && hiddenOutsideLeague(data)) return null;
 	if (layout === "hippokrate") return <HippokrateOverlay data={data} lpTone={tone} />;
 	if (variant === "small") return <LauchgruenSmallOverlay data={data} pulseKey={pulseKey} title={title} rankProgress={rankProgress} lpTone={tone} />;
 	return <LauchgruenOverlay data={data} pulseKey={pulseKey} displayDurationSeconds={displayDurationSeconds} title={title} rankProgress={rankProgress} lpTone={tone} />;

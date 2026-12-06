@@ -7,6 +7,7 @@ import { CompactBar, LastGameScene, ReactionScene, SessionScene } from "@/compon
 import { ONI_CSS } from "@/components/obs/akuma/oni/oni-css";
 import { narrow } from "@/components/obs/akuma/oni/oni-fonts";
 import { advanceOniTracker, demoOniReactions, startOniTracker, winStreak, type OniDemo, type OniReaction } from "@/components/obs/akuma/oni/oni-tracker";
+import { hiddenOutsideLeague } from "@/components/obs/shared/visibility";
 
 const POLL_MS = 15_000;
 const SESSION_MS = 30_000;
@@ -95,7 +96,7 @@ export function OniOverlay({
 		return () => window.clearTimeout(timer);
 	}, [hasLastGame, reacting, showLastGame]);
 
-	if (!forceVisible && !data.leagueLive) return null;
+	if (!forceVisible && hiddenOutsideLeague(data)) return null;
 
 	const gameName = data.riotId.split("#")[0]?.trim() || "Aoi Akuma";
 	const tier = data.rank?.tier.toUpperCase();

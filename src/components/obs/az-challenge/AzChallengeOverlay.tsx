@@ -8,6 +8,7 @@ import { ReactionScene } from "./AzReactionScenes";
 import { AlphabetScene, Header, HuntScene, LastScene, NumbersScene, RoadScene } from "./AzScenes";
 import { LEAVE_MS, OVERLAY_CSS, type AzTheme } from "./az-overlay-css";
 import { REACTION_MS, demoAzReactions, detectAzReactions, type AzReaction, type AzReactionDemo } from "./az-reactions";
+import { hiddenOutsideLeague } from "@/components/obs/shared/visibility";
 
 export type { AzReactionDemo } from "./az-reactions";
 export type AzOverlayMode = "auto" | "full" | "compact";
@@ -144,7 +145,7 @@ export function AzChallengeOverlay({
 	}, [wantedLayout, shownLayout]);
 
 	if (!data) return null;
-	if (!forceVisible && !data.leagueLive) return null;
+	if (!forceVisible && hiddenOutsideLeague(data)) return null;
 
 	const currentLetter = data.current?.champion.letter ?? "Z";
 	const dots = rotation(hasLast);
