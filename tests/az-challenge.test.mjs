@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { computeAzProgress } from "../src/lib/az-challenge.ts";
+import { compareChampionNames, computeAzProgress } from "../src/lib/az-challenge.ts";
 
 const roster = ["Aatrox", "Ahri", "Akali", "Akshan", "Alistar", "Ambessa", "Amumu", "Anivia", "Bard", "Zyra"].map((name, index) => ({
 	id: index + 1,
@@ -208,4 +208,9 @@ test("builds letter progress for the alphabet bar", () => {
 	assert.deepEqual([a.total, a.done, a.current], [8, 1, true]);
 	assert.deepEqual([b.total, b.done, b.current], [1, 0, false]);
 	assert.equal(progress.letters.length, 26);
+});
+
+test("champion order matches the tracking sheets: punctuation and spaces are ignored", () => {
+	const names = ["Dr. Mundo", "K'Sante", "Draven", "Kog'Maw", "Kai'Sa", "Kalista", "Diana", "Ekko"];
+	assert.deepEqual([...names].sort(compareChampionNames), ["Diana", "Draven", "Dr. Mundo", "Ekko", "Kai'Sa", "Kalista", "Kog'Maw", "K'Sante"]);
 });

@@ -342,7 +342,16 @@ function letterOf(name: string): string {
 	return name.normalize("NFD").replace(/[^A-Za-z]/g, "").charAt(0).toUpperCase() || "#";
 }
 
-/** Every released champion, sorted like the League client (A-Z by display name). */
+/**
+ * A-Z order of the streamers' tracking sheets: display names without spaces,
+ * dots and apostrophes (Draven before Dr. Mundo, Kog'Maw before K'Sante). The
+ * order decides which champion is "next", so it must match the sheets.
+ */
+export function compareChampionNames(a: string, b: string): number {
+	return normalizeName(a).localeCompare(normalizeName(b), "en");
+}
+
+/** Every released champion in the order of the tracking sheets. */
 export async function getAzRoster(): Promise<AzChampion[]> {
 	if (g.__azRoster && g.__azRoster.expiresAt > Date.now()) return g.__azRoster.data;
 	if (g.__azRosterRequest) return g.__azRosterRequest;
@@ -361,7 +370,7 @@ export async function getAzRoster(): Promise<AzChampion[]> {
 				splashUrl: `${DATA_DRAGON_BASE}/cdn/img/champion/centered/${champion.id}_0.jpg`,
 			}))
 			.filter((champion) => Number.isInteger(champion.id) && champion.id > 0)
-			.sort((a, b) => a.name.localeCompare(b.name, "en"));
+			.sort((a, b) => compareChampionNames(a.name, b.name));
 		g.__azRoster = { data: roster, expiresAt: Date.now() + ROSTER_CACHE_MS };
 		return roster;
 	})()
