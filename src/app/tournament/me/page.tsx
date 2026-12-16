@@ -15,6 +15,8 @@ import { TwitchLinkCard } from "./TwitchLinkCard";
 import { DiscordSignInButton } from "../DiscordSignInButton";
 import { AccountLogoutButton } from "./AccountLogoutButton";
 import { TournamentDmPreferenceCard } from "./TournamentDmPreferenceCard";
+import { LolTrackingToggle } from "./LolTrackingToggle";
+import { isLolTrackingOptedOut } from "@/lib/lol-tracking";
 import { getSiteUrls } from "@/lib/site-urls";
 import { isTournamentHost } from "@/lib/tournament-url";
 import {
@@ -92,7 +94,7 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 		);
 	}
 
-	const [verified, applications, member, ctx, preferenceGroup, twitchLink, settings] = await Promise.all([
+	const [verified, applications, member, ctx, preferenceGroup, twitchLink, settings, lolTrackingOptedOut] = await Promise.all([
 		getVerifiedAccount(discordId),
 		listApplications(),
 		isDiscordGuildMember(discordId),
@@ -100,6 +102,7 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 		getPreferenceGroupForDiscordId(discordId),
 		getTwitchLink(discordId),
 		getTournamentSettings(),
+		isLolTrackingOptedOut(discordId).catch(() => null),
 	]);
 	const isUltimateBravery = usesUltimateBravery(settings.activeTournament);
 	const discordAvatarUrl = session.user.discordAvatar ?? "https://cdn.discordapp.com/embed/avatars/0.png";
@@ -200,6 +203,7 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 					/>
 					<TwitchLinkCard initialLink={twitchLink} status={params.twitch} isOwner={isOwner} verifiedRiotId={verified?.riotId ?? null} returnSource={source} />
 				</div>
+				{verified && lolTrackingOptedOut !== null ? <LolTrackingToggle initialTracked={!lolTrackingOptedOut} /> : null}
 				<p className="account-note">
 					Die Riot-Verknüpfung prüfst du über ein League-Profilicon; wir fragen nie nach deinem Riot-Passwort. Twitch kannst du jederzeit wieder trennen.
 				</p>

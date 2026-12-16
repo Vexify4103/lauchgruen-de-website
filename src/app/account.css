@@ -150,6 +150,18 @@
 		line-height: 1.5;
 		text-align: right;
 	}
+	.lol-tracking-row {
+		margin: 14px 2px 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 14px;
+	}
+	.lol-tracking-row small {
+		color: var(--muted);
+		font-size: 12px;
+		line-height: 1.5;
+	}
 	.account-note {
 		margin: 14px 2px 0;
 		color: var(--muted);
