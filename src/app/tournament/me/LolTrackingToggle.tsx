@@ -39,8 +39,8 @@ export function LolTrackingToggle({ initialTracked }: { initialTracked: boolean 
 			</label>
 			<small>
 				{tracked
-					? "Der LauchManager-Bot postet nach Ranked-Games deine LP, zeigt dich im Infopanel und vergibt deine Rang-Rolle."
-					: "Aus: keine LP-Posts, kein Infopanel, keine Rang-Rolle. Gespeicherte LP-Verläufe löscht der Bot in den nächsten Minuten."}
+					? "Der LauchManager-Bot zeigt dich im Infopanel, in den Bestenlisten und im Wochenrückblick und postet deine Highlights (Aufstiege, Serien, Pentakills)."
+					: "Aus: kein Infopanel, keine Bestenlisten, kein Rückblick, keine Highlight-Posts. Gespeicherte LP-Verläufe löscht der Bot in den nächsten Minuten."}
 			</small>
 			{error ? (
 				<span role="alert" className="queue-note text-[var(--danger)]">
