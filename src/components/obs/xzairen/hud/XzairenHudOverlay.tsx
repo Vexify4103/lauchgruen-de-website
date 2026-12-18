@@ -12,7 +12,7 @@ const JADE = "#3ee6a8";
 
 const HUD_CSS = `
 @keyframes zh-draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
-@keyframes zh-glint { 0% { stroke-dashoffset: 1060; } 70%, 100% { stroke-dashoffset: -60; } }
+@keyframes zh-glint { 0% { stroke-dashoffset: 70; } 70%, 100% { stroke-dashoffset: -1010; } }
 @keyframes zh-breathe { 0%, 100% { opacity: .45; } 50% { opacity: .85; } }
 @keyframes zh-spin { to { transform: rotate(360deg); } }
 @keyframes zh-pop { from { opacity: 0; transform: scale(.2) rotate(-90deg); } to { opacity: 1; transform: none; } }
@@ -20,7 +20,8 @@ const HUD_CSS = `
 @keyframes zh-unveil { from { clip-path: circle(0% at 50% 55%); filter: blur(10px); } to { clip-path: circle(80% at 50% 55%); filter: blur(0); } }
 @keyframes zh-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .zh-draw { stroke-dasharray: 1000; animation: zh-draw 1.5s cubic-bezier(.6,0,.2,1) both; }
-.zh-glint { stroke-dasharray: 60 1000; animation: zh-glint 6.5s cubic-bezier(.45,0,.3,1) 1.6s infinite; }
+/* One 60-unit dash per 2060: it starts just before the line and ends just past it, so it never reappears or parks between runs. */
+.zh-glint { stroke-dasharray: 60 2000; animation: zh-glint 6.5s cubic-bezier(.45,0,.3,1) 1.6s infinite; }
 .zh-breathe { animation: zh-breathe 4.2s ease-in-out infinite; }
 .zh-spin { animation: zh-spin 9s linear infinite; transform-box: fill-box; transform-origin: center; }
 .zh-pop { animation: zh-pop 700ms cubic-bezier(.2,.9,.2,1.2) 900ms both; transform-box: fill-box; transform-origin: center; }
