@@ -70,6 +70,8 @@ export const AZ_CHALLENGES: Record<
 	tlgfabi: {
 		startAt: "2026-10-15T00:00:00Z",
 		theme: "gold",
+		// /obs/tlgfabi is his rank overlay.
+		path: "tlgfabi-az",
 		// Fallback when his sheet is unreachable: Viktor win on 2026-10-18.
 		excludedMatchIds: ["EUW1_8017912568"],
 		sheetId: "1fwaiPJj0icOSk2v19q2dISyluVjL2G1uYcYJE1ylCFo",

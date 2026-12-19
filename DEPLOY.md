@@ -87,11 +87,18 @@ division changes, and enters demon mode after three wins in a row.
 `?style=classic` shows the previous design. Test helpers: `?test&ingame`,
 `?test&streak=3`, `?test&demo=win|loss|rankup|rankdown|demon|all`.
 
+TLG Fabi's rank overlay (`https://lauchgruen.de/obs/tlgfabi`, browser source
+780 x 264, Divine Architect Porcelain Aurelion Sol theme) behaves like Akuma's and has the same test helpers.
+Three stars orbit the portrait, one lights up per win in a row, and the third
+starts the supernova (`demo=demon`). It uses `RIOT_API_KEY_OBS_TLGFABI`. Until
+December 2026 this URL showed his A-Z overlay, which is now at
+`/obs/tlgfabi-az` (720 x 300).
+
 ## A-Z challenge overlays
 
 | Streamer | OBS browser source | Theme |
 | --- | --- | --- |
-| TLG Fabi | `https://lauchgruen.de/obs/tlgfabi` | gold |
+| TLG Fabi | `https://lauchgruen.de/obs/tlgfabi-az` | gold |
 | Spaceffs | `https://lauchgruen.de/obs/spaceffs-az` | ice |
 | Lauchgruen | `https://lauchgruen.de/obs/lauchgruen-az` | lauch |
 
