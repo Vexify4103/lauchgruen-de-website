@@ -13,13 +13,13 @@ test("champion ids from match data become display names", () => {
 	assert.equal(championLabel("Ahri"), "Ahri");
 });
 
-test("the mood line counts burning stars up to the supernova", () => {
+test("the mood line collects stardust up to the third win", () => {
 	assert.equal(starMood([]).label, "Noch kein Spiel");
-	assert.equal(starMood(games(true, false)).label, "1 von 3 Sternen");
-	assert.equal(starMood(games(true, true, false)).label, "2 von 3 Sternen");
-	assert.equal(starMood(games(true, true, true, false)).label, "Supernova ×3");
-	assert.equal(starMood(games(true, true, true, true, true)).label, "Supernova ×5+");
-	assert.equal(starMood(games(false, true)).label, "Sterne erloschen");
+	assert.equal(starMood(games(true, false)).label, "Sternenstaub 1/3");
+	assert.equal(starMood(games(true, true, false)).label, "Sternenstaub 2/3");
+	assert.equal(starMood(games(true, true, true, false)).label, "3 Siege in Folge");
+	assert.equal(starMood(games(true, true, true, true, true)).label, "5+ Siege in Folge");
+	assert.equal(starMood(games(false, true)).label, "Sternenstaub 0/3");
 	assert.equal(starMood(games(false, false, true)).label, "2 Niederlagen in Folge");
 });
 

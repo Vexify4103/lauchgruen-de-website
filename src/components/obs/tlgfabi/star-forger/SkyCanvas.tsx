@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { flare, makeStarSprites, stamp, type StarSprites } from "@/components/obs/tlgfabi/star-forger/star-sprites";
+import { flare, starSprites, stamp, type StarSprites } from "@/components/obs/tlgfabi/star-forger/star-sprites";
 
 const WIDTH = 532;
 const HEIGHT = 212;
 const MAX_MOTES = 420;
-const HOLE_SECONDS = 2.9;
 
-type Effect = "comet" | "starfall" | "hole";
+type Effect = "comet" | "starfall";
 type Sprite = keyof StarSprites;
 type Comet = { x: number; y: number; endX: number; endY: number; start: number; duration: number; size: number; sprite: Sprite };
 type Mote = { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; sprite: Sprite };
-type Spiral = { angle: number; distance: number; size: number; delay: number; sprite: Sprite };
 
 function cometFlight(): Comet[] {
 	return [
@@ -40,28 +38,16 @@ function starfall(): Comet[] {
 	});
 }
 
-function spiralDust(): Spiral[] {
-	const colors: Sprite[] = ["gold", "ember", "dim", "white"];
-	return Array.from({ length: 190 }, (_, index) => ({
-		angle: Math.random() * Math.PI * 2,
-		distance: 70 + Math.random() * 330,
-		size: 3 + Math.random() * 6,
-		delay: Math.random() * 0.9,
-		sprite: colors[index % colors.length],
-	}));
-}
-
-/** One-time sky effect on the panel: comets after a win, a starfall on promotion, a black hole after a loss. */
-export function SkyCanvas({ effect, holeX = 490, holeY = 162 }: { effect: Effect; holeX?: number; holeY?: number }) {
+/** One-time sky effect on the panel: comets after a win or a starfall on promotion. */
+export function SkyCanvas({ effect }: { effect: Effect }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
 		const context = canvasRef.current?.getContext("2d");
 		if (!context) return;
-		const sprites = makeStarSprites();
-		const comets = effect === "comet" ? cometFlight() : effect === "starfall" ? starfall() : [];
-		const spirals = effect === "hole" ? spiralDust() : [];
-		const end = effect === "hole" ? HOLE_SECONDS : Math.max(...comets.map((comet) => comet.start + comet.duration));
+		const sprites = starSprites();
+		const comets = effect === "comet" ? cometFlight() : starfall();
+		const end = Math.max(...comets.map((comet) => comet.start + comet.duration));
 		let motes: Mote[] = [];
 		let elapsed = 0;
 		let last = performance.now();
@@ -109,41 +95,6 @@ export function SkyCanvas({ effect, holeX = 490, holeY = 162 }: { effect: Effect
 			});
 		};
 
-		const drawHole = (delta: number) => {
-			const grow = Math.min(1, elapsed / 0.7);
-			const shrink = Math.min(1, Math.max(0, (HOLE_SECONDS - elapsed) / 0.5));
-			const size = (1 - Math.pow(1 - grow, 3)) * shrink;
-			const radius = 30 * size;
-			for (const spiral of spirals) {
-				if (elapsed < spiral.delay || spiral.distance < radius * 0.8) continue;
-				// The closer the dust, the stronger the pull and the faster the turn.
-				spiral.distance -= (60 + 8200 / (spiral.distance + 30)) * delta;
-				spiral.angle += (0.5 + 150 / (spiral.distance + 20)) * delta;
-				const fade = Math.min(1, (elapsed - spiral.delay) * 3) * shrink;
-				for (let step = 0; step < 4; step += 1) {
-					const angle = spiral.angle - step * 0.05;
-					const distance = spiral.distance + step * 3;
-					stamp(context, sprites[spiral.sprite], holeX + Math.cos(angle) * distance, holeY + Math.sin(angle) * distance * 0.5, spiral.size * (1 - step * 0.2), fade * (0.75 - step * 0.17));
-				}
-			}
-			// Bright disc, then the hole itself in front of it.
-			context.save();
-			context.translate(holeX, holeY);
-			context.scale(1, 0.4);
-			stamp(context, sprites.ember, 0, 0, radius * 5.4, 0.9 * size);
-			stamp(context, sprites.gold, 0, 0, radius * 3.9, 0.85 * size);
-			context.restore();
-			context.globalCompositeOperation = "source-over";
-			context.globalAlpha = size;
-			context.fillStyle = "#050302";
-			context.beginPath();
-			context.arc(holeX, holeY, radius * 0.72, 0, Math.PI * 2);
-			context.fill();
-			context.strokeStyle = "#ffe0a3";
-			context.lineWidth = 1.6;
-			context.stroke();
-		};
-
 		const draw = (now: number) => {
 			// The first frame can carry a timestamp from before this effect ran.
 			const delta = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -152,13 +103,12 @@ export function SkyCanvas({ effect, holeX = 490, holeY = 162 }: { effect: Effect
 			context.clearRect(0, 0, WIDTH, HEIGHT);
 			if (elapsed > end && !motes.length) return;
 			context.globalCompositeOperation = "lighter";
-			if (effect === "hole") drawHole(delta);
-			else drawComets(delta);
+			drawComets(delta);
 			frame = window.requestAnimationFrame(draw);
 		};
 		frame = window.requestAnimationFrame(draw);
 		return () => window.cancelAnimationFrame(frame);
-	}, [effect, holeX, holeY]);
+	}, [effect]);
 
 	return <canvas ref={canvasRef} aria-hidden width={WIDTH} height={HEIGHT} className="absolute left-0 top-0" />;
 }

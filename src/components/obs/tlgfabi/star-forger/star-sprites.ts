@@ -16,14 +16,30 @@ function glow(red: number, green: number, blue: number) {
 	return sprite;
 }
 
-export function makeStarSprites(): StarSprites {
-	return { white: glow(255, 250, 238), jade: glow(74, 214, 150), ember: glow(255, 128, 48), gold: glow(255, 194, 84), dim: glow(158, 146, 128) };
+let sprites: StarSprites | null = null;
+
+/** Shared by all canvases, so an effect does not draw its own set when it starts. */
+export function starSprites(): StarSprites {
+	sprites ??= { white: glow(255, 250, 238), jade: glow(74, 214, 150), ember: glow(255, 128, 48), gold: glow(255, 194, 84), dim: glow(158, 146, 128) };
+	return sprites;
 }
 
 export function stamp(context: CanvasRenderingContext2D, sprite: HTMLCanvasElement, x: number, y: number, size: number, alpha: number) {
 	if (alpha <= 0.01 || size <= 0) return;
 	context.globalAlpha = Math.min(1, alpha);
 	context.drawImage(sprite, x - size / 2, y - size / 2, size, size);
+}
+
+/** Long soft cross of light for an explosion. */
+export function burst(context: CanvasRenderingContext2D, sprite: HTMLCanvasElement, x: number, y: number, length: number, alpha: number) {
+	for (const [width, height] of [
+		[length * 2, length * 0.16],
+		[length * 0.12, length],
+	]) {
+		if (alpha <= 0.01 || length <= 0) return;
+		context.globalAlpha = Math.min(1, alpha);
+		context.drawImage(sprite, x - width / 2, y - height / 2, width, height);
+	}
 }
 
 /** Four thin rays, the sparkle of a bright star. */

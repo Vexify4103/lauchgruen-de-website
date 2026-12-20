@@ -1,10 +1,12 @@
 import type { LauchgruenObsResponse } from "@/lib/streamer-obs";
 import { averageCsPerMinute, csPerMinute, tierName } from "@/components/obs/shared/utils";
 import { divisionProgress, winStreak, type OniGame, type OniRank, type OniReaction } from "@/components/obs/akuma/oni/oni-tracker";
+import { SWALLOW_MS } from "@/components/obs/tlgfabi/star-forger/infall";
 import { SkyCanvas } from "@/components/obs/tlgfabi/star-forger/SkyCanvas";
-import { CARVED, IconImage, NovaStar, StarPortrait } from "@/components/obs/tlgfabi/star-forger/StarArt";
+import { IMPACT_MS } from "@/components/obs/tlgfabi/star-forger/SkyfallCanvas";
+import { CARVED, FallenStar, IconImage, StarPortrait, StreakStars } from "@/components/obs/tlgfabi/star-forger/StarArt";
 import { ASH, GOLD, JADE, ROSE } from "@/components/obs/tlgfabi/star-forger/star-css";
-import { championLabel, starMood, streakLabel, SUPERNOVA_STREAK, VISIBLE_GAMES } from "@/components/obs/tlgfabi/star-forger/star-labels";
+import { championLabel, SKYFALL_STREAK, starMood, streakLabel, VISIBLE_GAMES } from "@/components/obs/tlgfabi/star-forger/star-labels";
 
 const APEX_TIERS = new Set(["MASTER", "GRANDMASTER", "CHALLENGER"]);
 const MOOD_COLORS = { gold: GOLD, star: JADE, dusk: ASH, plain: "#fff" } as const;
@@ -67,9 +69,13 @@ export function SessionScene({ data, gameName, games }: { data: LauchgruenObsRes
 						<span className="sf-ivory text-[14px]">CS/Min</span>
 						<span className="text-[28px] font-bold tabular-nums">{averageCs === null ? "–" : averageCs.toFixed(1)}</span>
 					</div>
-					<div className="mt-1.5 whitespace-nowrap text-[16px] leading-none" style={{ color: MOOD_COLORS[mood.tone] }}>
-						{mood.label}
-					</div>
+					{mood.tone === "gold" ? (
+						<div data-sf-piece className="sf-badge mt-1.5 whitespace-nowrap px-2.5 py-[5px] text-[17px] font-bold leading-none">{mood.label}</div>
+					) : (
+						<div className="mt-1.5 whitespace-nowrap text-[16px] leading-none" style={{ color: MOOD_COLORS[mood.tone] }}>
+							{mood.label}
+						</div>
+					)}
 				</div>
 			</div>
 		</>
@@ -82,7 +88,7 @@ function RankBar({ rank }: { rank: OniRank }) {
 	if (!next) return null;
 	return (
 		<div className="mt-3 flex items-center gap-3.5">
-			<div className="relative h-[5px] flex-1 rounded-full bg-black/55">
+			<div data-sf-piece className="relative h-[5px] flex-1 rounded-full bg-black/55">
 				<div className="sf-bar h-full rounded-full" style={{ width: `${next.percent}%` }} />
 				<svg aria-hidden viewBox="-12 -12 24 24" className="sf-bar-star absolute top-1/2 size-[24px] overflow-visible" style={{ left: `${next.percent}%` }}>
 					<circle r="6" fill={GOLD} opacity=".8" style={{ filter: "blur(3px)" }} />
@@ -117,6 +123,7 @@ function Planet({ game, size }: { game: OniGame; size: number }) {
 	const shade = Math.round(size * 0.22);
 	return (
 		<div
+			data-sf-piece
 			className="relative shrink-0 overflow-hidden rounded-full"
 			style={{ width: size, height: size, boxShadow: game.win ? `0 0 0 2px ${GOLD}, 0 0 ${size / 3}px 2px rgba(255,166,66,.8)` : "0 0 0 1.5px #9a8f80" }}
 		>
@@ -147,7 +154,7 @@ export function LastGameScene({ game }: { game: OniGame }) {
 				<GameMetrics game={game} />
 				<div className="mt-3 flex min-h-[30px] gap-1.5">
 					{game.items.map((item, index) => (
-						<div key={`${item.id}-${index}`} className="size-[30px] overflow-hidden rounded-[6px] border border-[#ffcf7d]/45 bg-black/40">
+						<div key={`${item.id}-${index}`} data-sf-piece className="size-[30px] overflow-hidden rounded-[6px] border border-[#ffcf7d]/45 bg-black/40">
 							{/* eslint-disable-next-line @next/next/no-img-element */}
 							<img src={item.iconUrl} alt={`Item ${item.id}`} className="size-full object-cover" />
 						</div>
@@ -182,25 +189,25 @@ function GameMetrics({ game }: { game: OniGame }) {
 export function ReactionScene({ reaction }: { reaction: OniReaction }) {
 	if (reaction.kind === "result") return <ResultReaction reaction={reaction} />;
 	if (reaction.kind === "demon") {
+		// Everything lands together with the giant star of SkyfallCanvas.
+		const impact = IMPACT_MS - SWALLOW_MS;
 		return (
-			<>
-				<div className="flex h-full items-center gap-7">
-					<NovaStar size={128} />
-					<div className="sf-scene">
-						<div className="text-[40px] leading-[1.1]" style={{ ...CARVED, textShadow: `0 0 24px ${GOLD}, 0 3px 8px #000` }}>
-							Supernova
-						</div>
-						<div className="sf-gold mt-1.5 text-[20px] leading-none">{streakLabel(reaction.streak)} Siege in Folge</div>
-					</div>
+			<div className="flex h-full items-center gap-6">
+				<div data-sf-piece className="sf-impact" style={{ animationDelay: `${impact}ms` }}>
+					<FallenStar size={142} label={streakLabel(reaction.streak)} />
 				</div>
-				<SkyCanvas effect="starfall" />
-			</>
+				<div className="sf-impact" style={{ animationDelay: `${impact + 120}ms` }}>
+					<div className="text-[40px] leading-[1.1]" style={{ ...CARVED, textShadow: "0 0 24px #ff9a35, 0 3px 8px #000" }}>
+						Siege in Folge
+					</div>
+					<div className="sf-gold mt-2 text-[20px] leading-none">Einsturz des Himmels</div>
+				</div>
+			</div>
 		);
 	}
 	const up = reaction.kind === "rankUp";
 	return (
 		<>
-			{up ? null : <SkyCanvas effect="hole" holeX={462} holeY={74} />}
 			<div className="relative flex h-full flex-col justify-center">
 				<div className="sf-scene text-[21px] leading-none" style={{ color: up ? JADE : ASH }}>
 					{up ? "Aufstieg" : "Abstieg"}
@@ -222,8 +229,7 @@ function ResultReaction({ reaction }: { reaction: Extract<OniReaction, { kind: "
 	const { game, lpChange, endedStreak } = reaction;
 	return (
 		<>
-			{game.win ? null : <SkyCanvas effect="hole" />}
-			<div className={`relative flex h-full items-center gap-5 ${game.win ? "" : "sf-pull"}`}>
+			<div className="relative flex h-full items-center gap-5">
 				<Planet game={game} size={98} />
 				<div className="min-w-0 flex-1">
 					<div className="flex items-baseline justify-between gap-4">
@@ -237,8 +243,8 @@ function ResultReaction({ reaction }: { reaction: Extract<OniReaction, { kind: "
 						)}
 					</div>
 					<GameMetrics game={game} />
-					{endedStreak >= SUPERNOVA_STREAK ? (
-						<div className="mt-3 text-[16px] leading-none" style={{ color: ASH }}>{`Supernova erloschen nach ${streakLabel(endedStreak)} Siegen`}</div>
+					{endedStreak >= SKYFALL_STREAK ? (
+						<div className="mt-3 text-[16px] leading-none" style={{ color: ASH }}>{`Serie von ${streakLabel(endedStreak)} Siegen beendet`}</div>
 					) : null}
 				</div>
 			</div>
@@ -265,13 +271,17 @@ export function CompactBar({
 }) {
 	const averageCs = averageCsPerMinute(games);
 	const streak = winStreak(games);
+	const burning = streak >= SKYFALL_STREAK;
 	const next = divisionProgress(data.rank);
 	return (
 		<div className="relative h-[112px] w-[476px]">
 			<div className="absolute left-[52px] top-[22px] h-[68px] w-[424px]">
+				{burning ? <div className="sf-blaze sf-halo absolute inset-0 rounded-r-[14px] bg-[#ff9a35]" /> : null}
 				<div
-					className="absolute inset-0 overflow-hidden rounded-r-[14px] border border-l-0 border-[#ffcf7d]/50"
-					style={{ background: "linear-gradient(90deg, rgba(15,12,11,.8), rgba(36,25,17,.68))" }}
+					className={`absolute inset-0 overflow-hidden rounded-r-[14px] ${burning ? "border-2 border-l-0 border-[#ffe09a]" : "border border-l-0 border-[#ffcf7d]/50"}`}
+					style={{
+						background: burning ? "linear-gradient(90deg, rgba(30,17,8,.94), rgba(92,46,12,.9))" : "linear-gradient(90deg, rgba(15,12,11,.8), rgba(36,25,17,.68))",
+					}}
 				>
 					{next ? (
 						// Starts right of the portrait, so a low LP value stays visible.
@@ -286,13 +296,14 @@ export function CompactBar({
 							<span className="sf-gold text-[19px]">{rankName(data.rank)}</span>
 							{data.rank ? <span className="ml-2 text-[17px] tabular-nums">{data.rank.leaguePoints} LP</span> : null}
 						</div>
-						<div className="mt-1.5 whitespace-nowrap text-[15px]">
-							{streak >= SUPERNOVA_STREAK ? (
-								<span style={{ color: GOLD }}>Supernova ×{streakLabel(streak)}</span>
-							) : (
-								<span>{averageCs === null ? queueName(data.rank) : `${averageCs.toFixed(1)} CS/Min`}</span>
-							)}
-						</div>
+						{burning ? (
+							<div className="sf-badge mt-1 w-fit whitespace-nowrap px-2 py-1 text-[15px] font-bold">{streakLabel(streak)} Siege in Folge</div>
+						) : (
+							<div className="mt-1.5 flex items-center gap-2.5 whitespace-nowrap text-[15px]">
+								{averageCs === null ? queueName(data.rank) : `${averageCs.toFixed(1)} CS/Min`}
+								<StreakStars streak={streak} />
+							</div>
+						)}
 					</div>
 					<div className="text-right leading-none">
 						<div className="text-[21px] font-bold tabular-nums" style={{ color: lpColor(data.lpDelta) }}>

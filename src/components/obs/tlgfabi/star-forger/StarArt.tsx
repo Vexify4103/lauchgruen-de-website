@@ -1,10 +1,10 @@
 import type { CSSProperties } from "react";
-import { OrbitCanvas } from "@/components/obs/tlgfabi/star-forger/OrbitCanvas";
 import { carved } from "@/components/obs/tlgfabi/star-forger/star-fonts";
+import { StardustCanvas } from "@/components/obs/tlgfabi/star-forger/StardustCanvas";
 
 export const CARVED: CSSProperties = { fontFamily: carved.style.fontFamily, fontWeight: 400 };
 /** Divine Architect Porcelain Aurelion Sol, the skin he picked. */
-const SPLASH_URL = "https://ddragon.leagueoflegends.com/cdn/img/champion/centered/AurelionSol_38.jpg";
+export const SPLASH_URL = "https://ddragon.leagueoflegends.com/cdn/img/champion/centered/AurelionSol_38.jpg";
 const SKIN_TILE_URL = "https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/AurelionSol_38.jpg";
 
 /** Round champion or profile picture. Aurelion Sol's icon is shown in the skin, zoomed in on the face. */
@@ -21,7 +21,7 @@ export function IconImage({ src, alt, className = "" }: { src: string; alt: stri
 	);
 }
 
-/** Portrait in the rank frame with golden horns and crown, orbited by three stars. */
+/** Portrait in the rank frame with golden horns and crown, with stardust flowing in. Three wins in a row light a sun behind it. */
 export function StarPortrait({
 	name,
 	imageUrl,
@@ -37,7 +37,8 @@ export function StarPortrait({
 }) {
 	return (
 		<div className="absolute left-0 top-0 h-[232px] w-[216px]">
-			<OrbitCanvas heat={out ? -1 : heat}>
+			{heat >= 3 && !out ? <Corona /> : null}
+			<StardustCanvas heat={out ? -1 : heat}>
 				<svg aria-hidden viewBox="0 0 216 232" className="absolute inset-0 overflow-visible">
 					<defs>
 						<linearGradient id="sf-horn" x1="1" y1="1" x2="0" y2="0">
@@ -80,8 +81,31 @@ export function StarPortrait({
 					</svg>
 				)}
 				<Crown heat={out ? 0 : heat} />
-			</OrbitCanvas>
+			</StardustCanvas>
 		</div>
+	);
+}
+
+const CORONA_RAYS = Array.from({ length: 16 }, (_, index) => index * 22.5);
+
+/** Burning sun behind the portrait while the streak holds. */
+function Corona() {
+	return (
+		<svg aria-hidden viewBox="-130 -130 260 260" className="sf-blaze absolute left-[-22px] top-[-19px] size-[260px] overflow-visible">
+			<circle r="84" fill="#ff9a35" opacity=".5" style={{ filter: "blur(18px)" }} />
+			<g className="sf-rays">
+				{CORONA_RAYS.map((angle, index) => (
+					<path
+						key={angle}
+						d={index % 2 ? "M-7 -60 L0 -100 L7 -60 Z" : "M-9 -60 L0 -122 L9 -60 Z"}
+						fill="#ffd27a"
+						opacity={index % 2 ? 0.55 : 0.8}
+						transform={`rotate(${angle})`}
+					/>
+				))}
+			</g>
+			<circle r="72" fill="none" stroke="#fff0c9" strokeWidth="2.5" opacity=".8" />
+		</svg>
 	);
 }
 
@@ -105,9 +129,16 @@ function Crown({ heat }: { heat: number }) {
 	);
 }
 
-// The left edge follows the star orbit around the portrait.
+// The left edge follows the circle around the portrait.
 export const PANEL = "M5 3 H517 Q529 3 529 15 V197 Q529 209 517 209 H-6 A138 138 0 0 0 5 3 Z";
 const INNER_ORBIT = "M-2 22 A128 128 0 0 1 -11 190";
+/** The three streak stars sit on the dotted arc left of the panel. */
+const STREAK_STARS = [
+	[16, 52],
+	[25, 103],
+	[14, 154],
+];
+const STREAK_STAR = "M0 -11 Q1.4 -1.4 11 0 Q1.4 1.4 0 11 Q-1.4 1.4 -11 0 Q-1.4 -1.4 0 -11 Z";
 const SKY: Array<[x: number, y: number, radius: number, delay: number]> = [
 	[132, 14, 1, 0],
 	[214, 18, 1.1, 1.4],
@@ -123,7 +154,9 @@ const SKY: Array<[x: number, y: number, radius: number, delay: number]> = [
 	[520, 14, 1, 0.2],
 ];
 
-export function StarPanel() {
+/** `streak` is 0 to 3 burning stars; with all three the panel itself catches fire. */
+export function StarPanel({ streak }: { streak: number }) {
+	const burning = streak >= STREAK_STARS.length;
 	return (
 		<svg aria-hidden viewBox="0 0 532 212" className="absolute inset-0 overflow-visible">
 			<defs>
@@ -141,21 +174,61 @@ export function StarPanel() {
 				<mask id="sf-splash-mask">
 					<rect width="532" height="212" fill="url(#sf-splash-fade)" />
 				</mask>
+				<radialGradient id="sf-panel-fire" cx=".5" cy="1.1" r=".9">
+					<stop offset="0" stopColor="#ff8a2a" stopOpacity=".5" />
+					<stop offset="1" stopColor="#ff8a2a" stopOpacity="0" />
+				</radialGradient>
 				<clipPath id="sf-panel-clip">
 					<path d={PANEL} />
 				</clipPath>
 			</defs>
+			{burning ? <path d={PANEL} fill="none" stroke="#ff9a35" strokeWidth="10" className="sf-blaze sf-halo" /> : null}
 			<path d={PANEL} fill="url(#sf-panel)" />
 			<g clipPath="url(#sf-panel-clip)">
 				<g mask="url(#sf-splash-mask)">
-					<image href={SPLASH_URL} x="36" y="-6" width="576" height="324" opacity=".6" />
+					<image href={SPLASH_URL} x="36" y="-6" width="576" height="324" opacity={burning ? 0.78 : 0.6} />
 				</g>
+				{burning ? <rect width="532" height="212" fill="url(#sf-panel-fire)" className="sf-blaze" /> : null}
 				{SKY.map(([x, y, radius, delay]) => (
 					<circle key={`${x}-${y}`} cx={x} cy={y} r={radius} fill="#ffe2a6" className="sf-twinkle" style={{ animationDelay: `${-delay}s` }} />
 				))}
 			</g>
-			<path d={PANEL} fill="none" className="sf-rim" strokeOpacity=".5" strokeWidth="1.2" />
+			<path d={PANEL} fill="none" className="sf-rim" strokeOpacity={burning ? 1 : 0.5} strokeWidth={burning ? 2.2 : 1.2} />
+			{burning ? (
+				<path d={PANEL} pathLength="100" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray="9 41" className="sf-runner" />
+			) : null}
 			<path d={INNER_ORBIT} fill="none" className="sf-rim" strokeOpacity=".55" strokeWidth="1.2" strokeDasharray="1 7" strokeLinecap="round" />
+			{STREAK_STARS.map(([x, y], index) => (
+				<g key={y} transform={`translate(${x} ${y})`}>
+					<StreakStar lit={index < streak} burning={burning} />
+				</g>
+			))}
+		</svg>
+	);
+}
+
+/** One star of the streak, an empty outline until its win is there. Drawn around 0,0 in an SVG. */
+function StreakStar({ lit, burning = false }: { lit: boolean; burning?: boolean }) {
+	return (
+		<>
+			<path d={STREAK_STAR} fill="#14110f" fillOpacity=".75" stroke="#c6bcab" strokeWidth="1.2" />
+			<g className="sf-streak-star" style={{ opacity: lit ? 1 : 0, transform: lit ? "none" : "scale(.2)" }}>
+				<circle r="11" fill={burning ? "#ffb84d" : "#4ad696"} opacity=".85" style={{ filter: "blur(6px)" }} />
+				<path d={STREAK_STAR} fill="#fff" transform="scale(1.15)" />
+			</g>
+		</>
+	);
+}
+
+/** The three streak stars in a row, for the small bar. */
+export function StreakStars({ streak }: { streak: number }) {
+	return (
+		<svg aria-hidden viewBox="-12 -12 76 24" className="h-[16px] w-[51px] shrink-0 overflow-visible">
+			{STREAK_STARS.map((_, index) => (
+				<g key={index} transform={`translate(${index * 26} 0)`}>
+					<StreakStar lit={index < streak} />
+				</g>
+			))}
 		</svg>
 	);
 }
@@ -163,18 +236,21 @@ export function StarPanel() {
 const LONG_RAY = "M0 -58 Q3 -3 7 0 Q3 3 0 58 Q-3 3 -7 0 Q-3 -3 0 -58 Z";
 const SHORT_RAY = "M0 -34 Q2 -2 4 0 Q2 2 0 34 Q-2 2 -4 0 Q-2 -2 0 -34 Z";
 
-/** Big star with slow rays for the supernova scene. */
-export function NovaStar({ size }: { size: number }) {
+/** The fallen star with slow rays and the number of wins in it. */
+export function FallenStar({ size, label }: { size: number; label: string }) {
 	return (
-		<svg aria-hidden viewBox="-60 -60 120 120" width={size} height={size} className="sf-slam shrink-0 overflow-visible">
+		<svg aria-hidden viewBox="-60 -60 120 120" width={size} height={size} className="shrink-0 overflow-visible">
 			<circle r="40" fill="#ffb84d" opacity=".75" style={{ filter: "blur(16px)" }} />
 			<g className="sf-rays">
 				{[0, 45, 90, 135].map((angle) => (
 					<path key={angle} d={angle % 90 ? SHORT_RAY : LONG_RAY} fill="#ffe9b5" transform={`rotate(${angle})`} />
 				))}
 			</g>
-			<circle r="20" fill="#fff" opacity=".6" style={{ filter: "blur(6px)" }} />
-			<circle r="13" fill="#fff" />
+			<circle r="31" fill="#ffe2a0" opacity=".8" style={{ filter: "blur(5px)" }} />
+			<circle r="27" fill="#fff6e0" />
+			<text y="13" textAnchor="middle" fontSize={label.length > 1 ? 32 : 40} fill="#3a1d08" style={{ ...CARVED, textShadow: "none" }}>
+				{label}
+			</text>
 		</svg>
 	);
 }

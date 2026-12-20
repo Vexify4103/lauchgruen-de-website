@@ -89,8 +89,9 @@ division changes, and enters demon mode after three wins in a row.
 
 TLG Fabi's rank overlay (`https://lauchgruen.de/obs/tlgfabi`, browser source
 780 x 264, Divine Architect Porcelain Aurelion Sol theme) behaves like Akuma's and has the same test helpers.
-Three stars orbit the portrait, one lights up per win in a row, and the third
-starts the supernova (`demo=demon`). It uses `RIOT_API_KEY_OBS_TLGFABI`. Until
+The effects follow his current kit: a black hole (Singularity) swaps the scenes,
+wins in a row collect stardust and light up to three stars, and the third win
+brings down a giant star (`demo=demon`) and sets the overlay on fire until a loss. It uses `RIOT_API_KEY_OBS_TLGFABI`. Until
 December 2026 this URL showed his A-Z overlay, which is now at
 `/obs/tlgfabi-az` (720 x 300).
 
