@@ -308,7 +308,7 @@ export function ChampSelectClient({
 	return (
 		<div className="draft-room">
 			<header className="draft-head">
-				<TeamHeader side="teamA" name={blueTeamLabel} detail={laneDetail("teamA", fearless, fearlessLocks, match)} ready={Boolean(state.readyBy.teamA)} />
+				<TeamHeader side="teamA" name={blueTeamLabel} detail={laneDetail("teamA", fearless, fearlessLocks, match)} ready={ready ? null : Boolean(state.readyBy.teamA)} />
 				<PhaseHeader
 					closedReason={closedReason}
 					ready={ready}
@@ -319,7 +319,7 @@ export function ChampSelectClient({
 					sequence={sequence}
 					done={state.actions.length}
 				/>
-				<TeamHeader side="teamB" name={redTeamLabel} detail={laneDetail("teamB", fearless, fearlessLocks, match)} ready={Boolean(state.readyBy.teamB)} />
+				<TeamHeader side="teamB" name={redTeamLabel} detail={laneDetail("teamB", fearless, fearlessLocks, match)} ready={ready ? null : Boolean(state.readyBy.teamB)} />
 			</header>
 
 			{closedReason ? <p className="draft-notice">{closedReason}</p> : null}
@@ -406,7 +406,7 @@ export function ChampSelectClient({
 								>
 									<div className="draft-tile-art">
 										<Image src={champion.imageUrl} alt="" fill sizes="5rem" />
-										{lock ? <i className="draft-tile-lock">{banTurn ? "Gegner gesperrt" : fearlessLockBadge(lock)}</i> : null}
+										{lock ? <i className="draft-tile-lock">{banTurn ? "Gesperrt" : fearlessLockBadge(lock)}</i> : null}
 									</div>
 									<span>{champion.name}</span>
 								</button>
@@ -495,16 +495,19 @@ export function ChampSelectClient({
 	);
 }
 
-function TeamHeader({ side, name, detail, ready }: { side: DraftSide; name: string; detail: string; ready: boolean }) {
+/** `ready` is null once both captains are ready: the draft runs, so the state says nothing new. */
+function TeamHeader({ side, name, detail, ready }: { side: DraftSide; name: string; detail: string; ready: boolean | null }) {
 	return (
 		<div className="draft-team" data-side={side}>
 			<h2>{name}</h2>
 			<p>
 				{SIDE_LABEL[side]} · {detail}
 			</p>
-			<span className="draft-ready" data-ready={ready}>
-				{ready ? "Ready" : "Wartet"}
-			</span>
+			{ready === null ? null : (
+				<span className="draft-ready" data-ready={ready}>
+					{ready ? "Ready" : "Noch nicht ready"}
+				</span>
+			)}
 		</div>
 	);
 }
@@ -541,16 +544,17 @@ function PhaseHeader({
 						: "";
 	const showTimer = !closedReason && ready && !finished;
 	return (
-		<div className="draft-phase" aria-live="polite">
-			<div className="draft-phase-bar" data-side={showTimer && !rolePhase ? turn?.side : undefined} aria-hidden="true">
-				<span />
-				<span />
-			</div>
+		<div className="draft-phase" data-side={showTimer && !rolePhase ? turn?.side : undefined} aria-live="polite">
 			<strong>{label}</strong>
 			{showTimer ? (
 				<span className="draft-timer" data-urgent={timer.remainingMs > 0 && timer.remainingMs <= 5000} aria-label={`${timer.label} Sekunden`}>
 					{timer.label}
 				</span>
+			) : null}
+			{showTimer ? (
+				<div className="draft-phase-bar" aria-hidden="true">
+					<span style={{ transform: `scaleX(${Math.min(1, timer.remainingMs / ((rolePhase ? DRAFT_ROLE_SECONDS : DRAFT_TURN_SECONDS) * 1000))})` }} />
+				</div>
 			) : null}
 			<div className="draft-steps" aria-label={`${Math.min(done, sequence.length)} von ${sequence.length} Draft-Schritten`}>
 				{sequence.map((step, index) => (

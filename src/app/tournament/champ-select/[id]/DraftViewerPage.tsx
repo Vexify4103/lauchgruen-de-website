@@ -14,20 +14,18 @@ export async function DraftViewerPage({ id, perspective }: { id: string; perspec
 	const match = ctx.matches.find((entry) => entry.id === id);
 	if (!match) {
 		return (
-			<div className="px-5 py-10 sm:py-14">
-				<section className="mx-auto max-w-3xl rounded-[2rem] border border-amber-200/18 bg-amber-200/8 p-6 text-amber-50">Match nicht gefunden.</section>
-			</div>
+			<section className="draft-gate">
+				<h1>Match nicht gefunden</h1>
+				<p>Der Link ist falsch, oder das Match wurde gelöscht.</p>
+			</section>
 		);
 	}
 	if (!settings.draftEnabled) {
 		return (
-			<div className="px-5 py-10 sm:py-14">
-				<section className="mx-auto max-w-3xl rounded-[2rem] border border-amber-200/18 bg-amber-200/8 p-6 text-amber-50">
-					<div className="text-xs font-bold text-amber-100/70">Draft-Ansicht pausiert</div>
-					<h1 className="mt-3 text-3xl font-bold">Champ Select ist aktuell deaktiviert.</h1>
-					<p className="mt-3 text-sm leading-7 text-amber-50/72">Die Ansicht ist wieder erreichbar, sobald der Draft-Schalter aktiv ist.</p>
-				</section>
-			</div>
+			<section className="draft-gate">
+				<h1>Champ Select ist aktuell deaktiviert</h1>
+				<p>Die Ansicht ist wieder erreichbar, sobald der Draft-Schalter aktiv ist.</p>
+			</section>
 		);
 	}
 

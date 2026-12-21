@@ -1,9 +1,22 @@
 @layer components {
-	/* Champ select board, laid out like drafter.lol in Lauchgruen colours. */
+	/*
+	 * Champ select board, laid out like drafter.lol: neutral near-black, so the champion art and the two
+	 * team colours carry the screen. Lime only marks the own choice and the lock button.
+	 */
+	.min-h-screen:has(.draft-room) {
+		--bg: #0b0c0d;
+		--bg-soft: #16181a;
+		--panel: #121415;
+		--panel-solid: #121415;
+		--line: rgba(255, 255, 255, 0.08);
+		--line-strong: rgba(255, 255, 255, 0.2);
+		--text: #f3f4f4;
+		--muted: #9a9fa2;
+	}
 	.draft-room {
 		--draft-blue: #6cb6ff;
 		--draft-red: #ff6b7a;
-		--draft-tile: 4.6rem;
+		--draft-tile: 4.75rem;
 		display: grid;
 		gap: 14px;
 		color: var(--text);
@@ -12,15 +25,21 @@
 	.draft-head {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(220px, auto) minmax(0, 1fr);
-		align-items: end;
-		gap: 16px;
+		align-items: center;
+		gap: 24px;
 	}
 	.draft-team {
 		min-width: 0;
+		transition: opacity 0.25s ease;
+	}
+	/* The team that waits steps back. */
+	.draft-head:has(.draft-phase[data-side="teamA"]) .draft-team[data-side="teamB"],
+	.draft-head:has(.draft-phase[data-side="teamB"]) .draft-team[data-side="teamA"] {
+		opacity: 0.45;
 	}
 	.draft-team h2 {
 		font:
-			700 clamp(22px, 2.4vw, 34px)/1.1 var(--font-display),
+			700 clamp(24px, 2.7vw, 42px)/1.05 var(--font-display),
 			sans-serif;
 		letter-spacing: -0.03em;
 		overflow-wrap: anywhere;
@@ -36,73 +55,69 @@
 	}
 	.draft-team p {
 		margin-top: 4px;
-		font-size: 13px;
+		font-size: 14px;
 		color: var(--muted);
 	}
 	.draft-team .draft-ready {
 		display: inline-block;
 		margin-top: 8px;
-		padding: 3px 9px;
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		font-size: 10px;
-		font-weight: 800;
+		font-size: 14px;
+		font-weight: 700;
 		color: var(--muted);
 	}
 	.draft-team .draft-ready[data-ready="true"] {
-		border-color: var(--line-strong);
-		background: color-mix(in srgb, var(--accent) 12%, transparent);
 		color: var(--accent);
 	}
 
 	.draft-phase {
+		--turn: var(--text);
 		display: grid;
 		justify-items: center;
-		gap: 6px;
+		gap: 8px;
 		text-align: center;
 	}
+	.draft-phase[data-side="teamA"] {
+		--turn: var(--draft-blue);
+	}
+	.draft-phase[data-side="teamB"] {
+		--turn: var(--draft-red);
+	}
 	.draft-phase-bar {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		width: 160px;
+		width: 240px;
+		max-width: 100%;
 		height: 4px;
-		border-radius: 999px;
 		overflow: hidden;
 		background: var(--line);
 	}
 	.draft-phase-bar span {
-		transition: opacity 0.2s ease;
-	}
-	.draft-phase-bar span:first-child {
-		background: var(--draft-blue);
-	}
-	.draft-phase-bar span:last-child {
-		background: var(--draft-red);
-	}
-	.draft-phase-bar[data-side="teamA"] span:last-child,
-	.draft-phase-bar[data-side="teamB"] span:first-child {
-		opacity: 0.18;
+		display: block;
+		width: 100%;
+		height: 100%;
+		background: var(--turn);
+		transform-origin: center;
+		transition: transform 0.25s linear;
 	}
 	.draft-phase strong {
 		font:
-			700 13px/1.2 var(--font-display),
+			700 16px/1.2 var(--font-display),
 			sans-serif;
 	}
 	.draft-timer {
 		font:
-			700 30px/1 var(--font-display),
+			700 clamp(44px, 4vw, 60px)/0.95 var(--font-display),
 			sans-serif;
+		color: var(--turn);
 		font-variant-numeric: tabular-nums;
 	}
 	.draft-timer[data-urgent="true"] {
-		color: var(--danger);
+		color: var(--amber);
 	}
 	.draft-steps {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: 3px;
-		max-width: 260px;
+		max-width: 280px;
 	}
 	.draft-steps i {
 		width: 8px;
@@ -122,38 +137,42 @@
 		border-color: var(--draft-red);
 	}
 	.draft-steps i[data-state="now"] {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+		border-color: var(--text);
+		background: var(--text);
 	}
 
 	.draft-board {
 		display: grid;
-		grid-template-columns: minmax(170px, 15rem) minmax(0, 1fr) minmax(170px, 15rem);
-		gap: 14px;
-		align-items: start;
+		grid-template-columns: minmax(180px, 17vw) minmax(0, 1fr) minmax(180px, 17vw);
+		gap: 12px;
+		align-items: stretch;
 	}
 	.draft-lane {
+		min-height: 0;
 		display: grid;
-		gap: 8px;
+		grid-auto-rows: minmax(0, 1fr);
+		gap: 6px;
 	}
 
 	.draft-pick {
 		position: relative;
 		display: block;
 		width: 100%;
-		height: clamp(84px, 11.5vh, 118px);
+		height: 100%;
 		overflow: hidden;
-		border: 1px solid var(--line);
-		border-radius: 14px;
+		border: 1px solid transparent;
+		border-radius: 6px;
 		background: var(--bg-soft);
 		text-align: left;
 		color: inherit;
 	}
 	.draft-lane[data-side="teamA"] .draft-pick {
-		box-shadow: inset 3px 0 0 color-mix(in srgb, var(--draft-blue) 70%, transparent);
+		--side: var(--draft-blue);
+		--edge: left;
 	}
 	.draft-lane[data-side="teamB"] .draft-pick {
-		box-shadow: inset -3px 0 0 color-mix(in srgb, var(--draft-red) 70%, transparent);
+		--side: var(--draft-red);
+		--edge: right;
 	}
 	.draft-pick img {
 		object-fit: cover;
@@ -163,28 +182,50 @@
 		content: "";
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(0deg, rgba(4, 12, 8, 0.86), transparent 62%);
+		background: linear-gradient(0deg, rgba(8, 9, 10, 0.85), transparent 58%);
 		pointer-events: none;
 	}
-	.draft-pick[data-state="active"] {
-		border-color: var(--accent);
+	/* Straight team edge on the outer side of each card. */
+	.draft-pick::before {
+		content: "";
+		position: absolute;
+		z-index: 1;
+		top: 0;
+		bottom: 0;
+		width: 3px;
+		background: var(--side);
+		opacity: 0.35;
+	}
+	.draft-lane[data-side="teamA"] .draft-pick::before {
+		left: 0;
+	}
+	.draft-lane[data-side="teamB"] .draft-pick::before {
+		right: 0;
+	}
+	.draft-pick:is([data-state="locked"], [data-state="active"], [data-state="preview"], [data-swappable="true"])::before {
+		opacity: 1;
+	}
+	.draft-pick[data-state="active"],
+	.draft-pick[data-state="preview"] {
+		border-color: var(--side);
+		background: color-mix(in srgb, var(--side) 14%, var(--bg-soft));
 		animation: draft-pulse 1.4s ease-in-out infinite;
 	}
 	.draft-pick[data-state="preview"] img {
-		opacity: 0.55;
-		filter: saturate(0.6);
+		opacity: 0.6;
+		filter: saturate(0.7);
 	}
 	.draft-pick-name {
 		position: absolute;
-		left: 12px;
-		right: 12px;
-		bottom: 9px;
+		left: 16px;
+		right: 16px;
+		bottom: 12px;
 		z-index: 1;
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
 		font:
-			700 14px/1.2 var(--font-display),
+			700 clamp(15px, 1.3vw, 20px)/1.2 var(--font-display),
 			sans-serif;
 	}
 	.draft-lane[data-side="teamB"] .draft-pick-name {
@@ -195,9 +236,9 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
-		font-size: 10px;
-		font-weight: 800;
-		color: color-mix(in srgb, var(--muted) 55%, transparent);
+		font-size: 15px;
+		font-weight: 700;
+		color: var(--side);
 	}
 	.draft-role-chip {
 		position: absolute;
@@ -205,10 +246,10 @@
 		z-index: 1;
 		padding: 3px 8px;
 		border: 1px solid var(--line-strong);
-		border-radius: 8px;
-		background: rgba(4, 12, 8, 0.78);
-		font-size: 10px;
-		font-weight: 800;
+		border-radius: 6px;
+		background: rgba(8, 9, 10, 0.8);
+		font-size: 12px;
+		font-weight: 700;
 	}
 	.draft-role-chip {
 		display: inline-flex;
@@ -228,10 +269,10 @@
 		gap: 5px;
 		padding: 4px 9px;
 		border: 1px solid var(--line-strong);
-		border-radius: 8px;
-		background: rgba(4, 12, 8, 0.82);
-		font-size: 10px;
-		font-weight: 800;
+		border-radius: 6px;
+		background: rgba(8, 9, 10, 0.84);
+		font-size: 12px;
+		font-weight: 700;
 		color: var(--text);
 		pointer-events: none;
 		transition:
@@ -256,13 +297,13 @@
 		top: 50%;
 		left: 50%;
 		padding: 6px 12px;
-		font-size: 11px;
+		font-size: 12px;
 		transform: translate(-50%, -50%);
 	}
 	button.draft-pick:hover .draft-swap-chip,
 	button.draft-pick:focus-visible .draft-swap-chip {
 		border-color: var(--accent);
-		background: color-mix(in srgb, var(--accent) 22%, rgba(4, 12, 8, 0.86));
+		background: color-mix(in srgb, var(--accent) 22%, rgba(8, 9, 10, 0.86));
 	}
 	/* The chip replaces the auto-pick badge corner while roles can be swapped. */
 	button.draft-pick[data-swappable="true"] .draft-auto-chip {
@@ -279,11 +320,11 @@
 		top: 8px;
 		z-index: 1;
 		padding: 2px 7px;
-		border-radius: 8px;
+		border-radius: 6px;
 		background: color-mix(in srgb, var(--amber) 85%, black);
 		color: #1a1205;
-		font-size: 9px;
-		font-weight: 800;
+		font-size: 12px;
+		font-weight: 700;
 	}
 	.draft-lane[data-side="teamA"] .draft-auto-chip {
 		right: 10px;
@@ -308,11 +349,11 @@
 
 	.draft-center {
 		display: grid;
-		gap: 10px;
+		grid-template-rows: auto minmax(0, 1fr);
+		gap: 12px;
 		min-width: 0;
 		padding: 12px;
-		border: 1px solid var(--line);
-		border-radius: 20px;
+		border-radius: 8px;
 		background: var(--panel);
 	}
 	.draft-toolbar {
@@ -324,13 +365,13 @@
 	.draft-role-filter {
 		display: inline-flex;
 		align-items: center;
-		min-height: 34px;
+		min-height: 40px;
 		padding: 0 12px;
-		border: 1px solid var(--line);
-		border-radius: 10px;
+		border: 1px solid transparent;
+		border-radius: 6px;
 		background: var(--bg-soft);
-		font-size: 11px;
-		font-weight: 800;
+		font-size: 14px;
+		font-weight: 700;
 		color: var(--muted);
 	}
 	.draft-role-icon {
@@ -343,32 +384,28 @@
 		border-color: var(--line-strong);
 	}
 	.draft-role-filter[aria-pressed="true"] {
-		border-color: var(--accent);
-		background: color-mix(in srgb, var(--accent) 14%, var(--bg-soft));
-		color: var(--accent);
+		border-color: var(--line-strong);
+		background: #2a2d30;
+		color: var(--text);
 	}
 	.draft-role-count {
-		margin-left: 6px;
-		padding: 1px 6px;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--accent) 12%, transparent);
-		font-size: 10px;
+		margin-left: 8px;
+		font-size: 13px;
 		font-variant-numeric: tabular-nums;
-		color: var(--accent);
+		color: var(--muted);
 	}
 	.draft-role-count[data-low="true"] {
-		background: color-mix(in srgb, var(--danger) 16%, transparent);
-		color: var(--danger);
+		color: var(--amber);
 	}
 	.draft-search {
-		flex: 1 1 160px;
+		flex: 1 1 190px;
 		min-width: 0;
-		min-height: 34px;
-		padding: 0 12px;
-		border: 1px solid var(--line);
-		border-radius: 10px;
+		min-height: 40px;
+		padding: 0 14px;
+		border: 1px solid transparent;
+		border-radius: 6px;
 		background: var(--bg-soft);
-		font-size: 13px;
+		font-size: 15px;
 		color: var(--text);
 	}
 	.draft-search::placeholder {
@@ -378,8 +415,9 @@
 	.draft-toggle {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		font-size: 11px;
+		gap: 8px;
+		padding-inline: 8px;
+		font-size: 14px;
 		font-weight: 700;
 		color: var(--muted);
 		cursor: pointer;
@@ -393,7 +431,8 @@
 		grid-template-columns: repeat(auto-fill, minmax(var(--draft-tile), 1fr));
 		gap: 8px;
 		/* Fixed height: a short filter must not change the page height (and with it the page scrollbar). */
-		height: min(56vh, 620px);
+		height: 100%;
+		min-height: 380px;
 		align-content: start;
 		overflow-y: auto;
 		/* Keep the scrollbar space when a short filter (e.g. Bot) needs no scrollbar, so tiles keep their size. */
@@ -412,14 +451,14 @@
 		color: inherit;
 		text-align: center;
 		content-visibility: auto;
-		contain-intrinsic-size: auto 6rem;
+		contain-intrinsic-size: auto 6.2rem;
 	}
 	.draft-tile-art {
 		position: relative;
 		aspect-ratio: 1;
 		overflow: hidden;
 		border: 1px solid var(--line);
-		border-radius: 10px;
+		border-radius: 6px;
 		background: var(--bg-soft);
 		transition:
 			border-color 0.15s ease,
@@ -432,18 +471,17 @@
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-		font-size: 11px;
+		font-size: 12px;
 		font-weight: 700;
 		color: var(--muted);
 	}
 	.draft-tile:not(:disabled):hover .draft-tile-art {
 		border-color: var(--line-strong);
-		transform: translateY(-2px);
 	}
 	.draft-tile[aria-pressed="true"] .draft-tile-art,
 	.draft-tile[data-hover="true"] .draft-tile-art {
 		border-color: var(--accent);
-		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 32%, transparent);
+		box-shadow: 0 0 0 1px var(--accent);
 	}
 	.draft-tile[aria-pressed="true"] span,
 	.draft-tile[data-hover="true"] span {
@@ -451,21 +489,20 @@
 	}
 	.draft-tile[data-used="true"] .draft-tile-art {
 		filter: grayscale(1);
-		opacity: 0.38;
+		opacity: 0.3;
 	}
 	.draft-tile:disabled {
 		cursor: default;
 	}
 	.draft-tile-lock {
 		position: absolute;
-		left: 3px;
-		top: 3px;
-		padding: 1px 5px;
-		border-radius: 6px;
-		background: rgba(0, 0, 0, 0.82);
-		font-size: 8px;
-		font-weight: 800;
-		color: var(--amber);
+		inset: auto 0 0;
+		padding: 2px 4px;
+		background: rgba(0, 0, 0, 0.85);
+		font-size: 11px;
+		font-style: normal;
+		font-weight: 700;
+		color: var(--text);
 	}
 	.draft-none-art {
 		display: grid;
@@ -482,15 +519,17 @@
 
 	.draft-foot {
 		display: grid;
-		grid-template-columns: minmax(170px, 15rem) minmax(0, 1fr) minmax(170px, 15rem);
-		gap: 14px;
+		grid-template-columns: minmax(180px, 1fr) minmax(0, 420px) minmax(180px, 1fr);
+		gap: 16px;
 		align-items: center;
 	}
 	.draft-bans {
+		--side: var(--draft-blue);
 		display: flex;
 		gap: 12px;
 	}
 	.draft-bans[data-side="teamB"] {
+		--side: var(--draft-red);
 		flex-direction: row-reverse;
 	}
 	.draft-ban-group {
@@ -502,17 +541,17 @@
 	}
 	.draft-ban {
 		position: relative;
-		width: clamp(30px, 2.6vw, 40px);
+		width: clamp(32px, 3.6vw, 56px);
 		aspect-ratio: 1;
 		overflow: hidden;
 		border: 1px solid var(--line);
-		border-radius: 8px;
+		border-radius: 6px;
 		background: var(--bg-soft);
 	}
 	.draft-ban img {
 		object-fit: cover;
-		filter: grayscale(0.85);
-		opacity: 0.8;
+		filter: grayscale(0.7);
+		opacity: 0.85;
 	}
 	.draft-ban::after {
 		content: "";
@@ -521,7 +560,7 @@
 		right: -20%;
 		top: 50%;
 		height: 2px;
-		background: color-mix(in srgb, var(--danger) 80%, transparent);
+		background: var(--draft-red);
 		transform: rotate(-45deg);
 		opacity: 0;
 	}
@@ -529,7 +568,8 @@
 		opacity: 1;
 	}
 	.draft-ban[data-state="active"] {
-		border-color: var(--accent);
+		border-color: var(--side);
+		background: color-mix(in srgb, var(--side) 18%, var(--bg-soft));
 		animation: draft-pulse 1.4s ease-in-out infinite;
 	}
 	.draft-ban[data-state="preview"] img {
@@ -542,7 +582,7 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
-		font-weight: 800;
+		font-weight: 700;
 		color: var(--muted);
 	}
 
@@ -556,15 +596,15 @@
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		width: min(100%, 300px);
-		min-height: 52px;
+		width: 100%;
+		min-height: 60px;
 		padding: 0 22px;
-		border: 1px solid var(--accent-strong);
-		border-radius: 14px;
+		border: 1px solid transparent;
+		border-radius: 8px;
 		background: var(--accent);
 		color: var(--on-accent);
 		font:
-			800 14px/1.1 var(--font-display),
+			700 18px/1.1 var(--font-display),
 			sans-serif;
 		text-align: center;
 		transition:
@@ -573,21 +613,18 @@
 	}
 	.draft-action-button:not(:disabled):hover {
 		background: var(--accent-strong);
-		transform: translateY(-1px);
 	}
 	.draft-action-button[data-kind="ban"] {
-		border-color: color-mix(in srgb, var(--danger) 80%, white);
-		background: var(--danger);
-		color: #2a0606;
+		background: var(--draft-red);
+		color: #24060a;
 	}
 	.draft-action-button:disabled {
-		border-color: var(--line-strong);
 		background: var(--bg-soft);
 		color: var(--muted);
 		cursor: not-allowed;
 	}
 	.draft-action small {
-		font-size: 12px;
+		font-size: 14px;
 		color: var(--muted);
 		text-align: center;
 	}
@@ -595,13 +632,14 @@
 	.draft-message {
 		padding: 10px 14px;
 		border: 1px solid var(--line-strong);
-		border-radius: 12px;
+		border-radius: 6px;
 		background: color-mix(in srgb, var(--accent) 6%, var(--bg-soft));
 		font-size: 13px;
 		font-weight: 600;
 	}
 	.draft-pick-slot {
 		position: relative;
+		min-height: 0;
 	}
 	.draft-swap-request-button {
 		position: absolute;
@@ -612,7 +650,7 @@
 		width: 26px;
 		height: 26px;
 		border: 1px solid var(--line-strong);
-		border-radius: 8px;
+		border-radius: 6px;
 		background: rgba(0, 0, 0, 0.72);
 		color: var(--muted);
 		opacity: 0.75;
@@ -646,7 +684,7 @@
 		gap: 8px 12px;
 		padding: 8px 12px;
 		border: 1px solid var(--line-strong);
-		border-radius: 12px;
+		border-radius: 6px;
 		background: var(--panel);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 		font-size: 12px;
@@ -694,7 +732,7 @@
 		max-height: min(80vh, 760px);
 		padding: 18px;
 		border: 1px solid var(--line-strong);
-		border-radius: 18px;
+		border-radius: 8px;
 		background: var(--panel);
 		color: var(--text);
 	}
@@ -731,7 +769,7 @@
 	.draft-notice {
 		padding: 12px 16px;
 		border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
-		border-radius: 14px;
+		border-radius: 8px;
 		background: color-mix(in srgb, var(--amber) 8%, transparent);
 		color: var(--amber);
 		font-size: 13px;
@@ -745,12 +783,12 @@
 		gap: 8px;
 		padding: 12px 14px;
 		border: 1px dashed color-mix(in srgb, var(--amber) 40%, transparent);
-		border-radius: 14px;
+		border-radius: 8px;
 	}
 	.draft-admin > span {
 		margin-right: auto;
-		font-size: 11px;
-		font-weight: 800;
+		font-size: 12px;
+		font-weight: 700;
 		color: var(--amber);
 	}
 
@@ -762,13 +800,52 @@
 	@keyframes draft-pulse {
 		0%,
 		100% {
-			box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+			box-shadow: 0 0 0 0 color-mix(in srgb, var(--side, var(--accent)) 0%, transparent);
 		}
 		50% {
-			box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+			box-shadow: 0 0 0 3px color-mix(in srgb, var(--side, var(--accent)) 28%, transparent);
 		}
 	}
 
+	.draft-gate {
+		max-width: 640px;
+		margin: 12vh auto;
+		padding-inline: 24px;
+	}
+	.draft-gate h1 {
+		font:
+			700 clamp(32px, 4vw, 52px)/1.05 var(--font-display),
+			sans-serif;
+		letter-spacing: -0.04em;
+		text-wrap: balance;
+	}
+	.draft-gate p {
+		margin-top: 16px;
+		color: var(--muted);
+		font-size: 17px;
+		line-height: 1.6;
+	}
+
+	/*
+	 * Desktop: the room fills the window and the board takes what is left, so the lock button stays visible
+	 * even with swap requests, hints or the admin bar below it. The champion list scrolls inside.
+	 */
+	@media (min-width: 1101px) {
+		.draft-room {
+			display: flex;
+			flex-direction: column;
+			min-height: calc(100dvh - 72px);
+		}
+		.draft-board {
+			flex: 1 1 340px;
+			grid-template-rows: minmax(0, 1fr);
+			min-height: 0;
+		}
+		.draft-center,
+		.draft-grid:not(.draft-swap-grid) {
+			min-height: 0;
+		}
+	}
 	@media (max-width: 1100px) {
 		.draft-board,
 		.draft-foot {
@@ -783,10 +860,14 @@
 			grid-row: 1;
 		}
 		.draft-pick {
-			height: 64px;
+			height: 72px;
+			min-height: 0;
 		}
 		.draft-pick-name {
-			font-size: 12px;
+			font-size: 15px;
+		}
+		.draft-grid:not(.draft-swap-grid) {
+			height: min(56vh, 620px);
 		}
 	}
 	@media (max-width: 640px) {
@@ -807,17 +888,16 @@
 			gap: 8px;
 		}
 		.draft-pick {
-			height: 52px;
-			border-radius: 10px;
+			height: 60px;
 		}
 		.draft-role-chip {
 			top: 4px;
 			padding: 1px 5px;
-			font-size: 8px;
+			font-size: 12px;
 		}
 		.draft-swap-chip {
 			padding: 2px 6px;
-			font-size: 8px;
+			font-size: 12px;
 		}
 		.draft-bans {
 			gap: 6px;

@@ -117,7 +117,7 @@ export function SwapPicker({
 				<button type="button" className="button ghost" onClick={onClose}>
 					Abbrechen
 				</button>
-				<button type="button" className="button" disabled={!selected || pending} onClick={() => onSubmit(selected)}>
+				<button type="button" className="button primary" disabled={!selected || pending} onClick={() => onSubmit(selected)}>
 					{selected ? `${selected} anfragen` : "Champion wählen"}
 				</button>
 			</footer>
@@ -162,7 +162,7 @@ export function SwapPrompts({
 									<button type="button" className="button ghost small" disabled={pending} onClick={() => onAnswer(side, false)}>
 										Ablehnen
 									</button>
-									<button type="button" className="button small" disabled={pending} onClick={() => onAnswer(side, true)}>
+									<button type="button" className="button primary small" disabled={pending} onClick={() => onAnswer(side, true)}>
 										Annehmen
 									</button>
 								</>

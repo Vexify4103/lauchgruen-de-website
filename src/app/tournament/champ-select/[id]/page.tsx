@@ -17,24 +17,20 @@ export default async function ChampSelectPage({ params }: { params: Promise<{ id
 	const match = ctx.matches.find((entry) => entry.id === id);
 	if (!match) {
 		return (
-			<div className="px-5 py-10 sm:py-14">
-				<section className="mx-auto max-w-3xl rounded-[2rem] border border-amber-200/18 bg-amber-200/8 p-6 text-amber-50">Match nicht gefunden.</section>
-			</div>
+			<section className="draft-gate">
+				<h1>Match nicht gefunden</h1>
+				<p>Der Link ist falsch, oder das Match wurde gelöscht.</p>
+			</section>
 		);
 	}
 	const discordId = session?.user?.discordId;
 	const isOwner = Boolean(discordId && TOURNAMENT_OWNER_DISCORD_IDS.has(discordId));
 	if (!settings.draftEnabled && !isOwner) {
 		return (
-			<div className="px-5 py-10 sm:py-14">
-				<section className="mx-auto max-w-3xl rounded-[2rem] border border-amber-200/18 bg-amber-200/8 p-6 text-amber-50">
-					<div className="text-xs font-bold text-amber-100/70">Champ Select pausiert</div>
-					<h1 className="mt-3 text-3xl font-bold">Draft ist aktuell deaktiviert.</h1>
-					<p className="mt-3 text-sm leading-7 text-amber-50/72">
-						Das Orga-Team hat Champ Select im Admin-Dashboard pausiert. Sobald er wieder aktiv ist, funktioniert diese Seite normal weiter.
-					</p>
-				</section>
-			</div>
+			<section className="draft-gate">
+				<h1>Draft ist aktuell deaktiviert</h1>
+				<p>Das Orga-Team hat Champ Select im Admin-Dashboard pausiert. Sobald er wieder aktiv ist, funktioniert diese Seite normal weiter.</p>
+			</section>
 		);
 	}
 
