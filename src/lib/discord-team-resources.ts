@@ -80,6 +80,7 @@ async function request<T>(path: string, init: Omit<RequestInit, "headers"> & { b
 				...init,
 				headers: { authorization: `Bot ${token()}`, "content-type": "application/json" },
 				cache: "no-store",
+				signal: AbortSignal.timeout(30_000),
 			});
 		} catch {
 			if (attempt === MAX_ATTEMPTS) throw new Error("Discord-Netzwerkfehler nach mehreren Versuchen.");
@@ -246,13 +247,21 @@ export async function repairDiscordTeamChannels(input: { teamKey: string; textCh
 	}
 }
 
+/** Already deleted channels and roles count as done. A failure on one never keeps the others alive. */
 export async function deleteDiscordTeamResources(input: { roleId?: string; voiceChannelId?: string; textChannelId?: string }): Promise<OperationResult> {
-	try {
-		if (input.textChannelId) await request(`/channels/${input.textChannelId}`, { method: "DELETE" });
-		if (input.voiceChannelId) await request(`/channels/${input.voiceChannelId}`, { method: "DELETE" });
-		if (input.roleId) await request(`/guilds/${guildId()}/roles/${input.roleId}`, { method: "DELETE" });
-		return { ok: true };
-	} catch (error) {
-		return { ok: false, message: error instanceof Error ? error.message : "Discord-Teamressourcen konnten nicht gelöscht werden." };
+	if (input.roleId && (input.roleId === guildId() || input.roleId === staffRoleId())) return { ok: false, message: "Diese Rolle gehört keinem Team und wird nicht gelöscht." };
+	const errors: string[] = [];
+	for (const [label, path] of [
+		["Textchannel", input.textChannelId && `/channels/${input.textChannelId}`],
+		["Voicechannel", input.voiceChannelId && `/channels/${input.voiceChannelId}`],
+		["Rolle", input.roleId && `/guilds/${guildId()}/roles/${input.roleId}`],
+	]) {
+		if (!path) continue;
+		try {
+			await request(path, { method: "DELETE" });
+		} catch (error) {
+			errors.push(`${label}: ${error instanceof Error ? error.message : "konnte nicht gelöscht werden"}`);
+		}
 	}
+	return errors.length ? { ok: false, message: errors.join(" ") } : { ok: true };
 }

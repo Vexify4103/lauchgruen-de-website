@@ -7,6 +7,7 @@ import {
 	setDiscordNickname,
 	type DiscordDirectMessagePayload,
 	type DiscordMessagePayload,
+	type DiscordOperationResult,
 } from "@/lib/discord";
 import { deleteDiscordTeamResources, provisionDiscordTeamResources, renameDiscordTeamResources, repairDiscordTeamChannels } from "@/lib/discord-team-resources";
 import { getDb } from "@/lib/mongo";
@@ -91,6 +92,9 @@ export type DiscordJob = {
 	total: number;
 	completed: number;
 	failed: number;
+	/** Nothing to do, e.g. because the person left the server. Counts as completed. */
+	skipped?: number;
+	skippedNotes?: string[];
 	current?: string;
 	warnings: string[];
 	createdAt: string;
@@ -114,6 +118,7 @@ const MESSAGE_RECEIPT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const LOCK_COLLECTION = "discord_job_locks";
 const LOCK_ID = "runner";
 const LOCK_LEASE_MS = 2 * 60 * 1000;
+const STALE_JOB_MS = 10 * 60 * 1000;
 let runnerActive = false;
 let indexesReady: Promise<void> | null = null;
 
@@ -168,7 +173,7 @@ export async function enqueueDiscordJob(input: { type: string; title: string; op
 	await ensureDiscordJobIndexes();
 	await removeSupersededQueuedOperations(db, operations);
 	await db.collection<DiscordJobDoc>(COLLECTION).insertOne(doc);
-	void startDiscordJobRunner();
+	wakeDiscordJobRunner();
 	return publicJob(doc);
 }
 
@@ -234,7 +239,9 @@ export async function listDiscordJobs(limit = 8): Promise<DiscordJob[]> {
 		.sort({ createdAt: -1 })
 		.limit(Math.max(1, Math.min(limit, 25)))
 		.toArray();
-	if (docs.some((job) => job.status === "queued")) void startDiscordJobRunner();
+	// Also picks up a job that a server restart left behind as "running".
+	const staleSince = new Date(Date.now() - STALE_JOB_MS).toISOString();
+	if (docs.some((job) => job.status === "queued" || (job.status === "running" && job.updatedAt < staleSince))) wakeDiscordJobRunner();
 	return docs.map(publicJob);
 }
 
@@ -296,6 +303,10 @@ async function releaseRunnerLease(owner: string) {
 	await db.collection<{ _id: string; owner: string; expiresAt: Date }>(LOCK_COLLECTION).deleteOne({ _id: LOCK_ID, owner });
 }
 
+function wakeDiscordJobRunner() {
+	startDiscordJobRunner().catch((error) => console.error("[discord-jobs] Runner abgebrochen, der Job wird später fortgesetzt.", error));
+}
+
 async function startDiscordJobRunner() {
 	if (runnerActive) return;
 	runnerActive = true;
@@ -304,7 +315,7 @@ async function startDiscordJobRunner() {
 		if (!(await acquireRunnerLease(owner))) return;
 		const db = await getDb();
 		await ensureDiscordJobIndexes();
-		const staleSince = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+		const staleSince = new Date(Date.now() - STALE_JOB_MS).toISOString();
 		await db
 			.collection<DiscordJobDoc>(COLLECTION)
 			.updateMany(
@@ -330,18 +341,26 @@ async function runDiscordJob(job: DiscordJobDoc, leaseOwner: string) {
 	let completed = job.completed;
 	let failed = job.failed;
 	const warnings = [...job.warnings];
+	const skippedNotes = [...(job.skippedNotes ?? [])];
+	let skipped = job.skipped ?? 0;
 	const failedOperations: DiscordOperation[] = [...(job.failedOperations ?? [])];
 
 	for (const operation of job.operations.slice(job.completed)) {
 		const current = operation.label ?? operationSubject(operation);
 		await db.collection<DiscordJobDoc>(COLLECTION).updateOne({ _id: job._id }, { $set: { current, updatedAt: new Date().toISOString() } });
 
-		const result = await runDiscordOperation(operation);
+		// One broken operation must never stop the ones after it.
+		const result = await runDiscordOperation(operation).catch(
+			(error: unknown): DiscordOperationResult => ({ ok: false, message: error instanceof Error ? error.message : "Unbekannter Fehler." })
+		);
 		completed += 1;
 		if (!result.ok) {
 			failed += 1;
 			warnings.push(`${current}: ${result.message}`);
 			failedOperations.push(operation);
+		} else if (result.skipped) {
+			skipped += 1;
+			skippedNotes.push(`${current}: ${result.skipped}`);
 		}
 
 		await db.collection<DiscordJobDoc>(COLLECTION).updateOne(
@@ -350,6 +369,8 @@ async function runDiscordJob(job: DiscordJobDoc, leaseOwner: string) {
 				$set: {
 					completed,
 					failed,
+					skipped,
+					skippedNotes: skippedNotes.slice(-100),
 					warnings: warnings.slice(-20),
 					failedOperations,
 					updatedAt: new Date().toISOString(),
@@ -379,7 +400,7 @@ async function runDiscordJob(job: DiscordJobDoc, leaseOwner: string) {
 	);
 }
 
-async function runDiscordOperation(operation: DiscordOperation): Promise<{ ok: true } | { ok: false; message: string }> {
+async function runDiscordOperation(operation: DiscordOperation): Promise<DiscordOperationResult> {
 	if (operation.kind === "role") {
 		return setDiscordMemberRole({
 			discordId: operation.discordId,
@@ -394,12 +415,12 @@ async function runDiscordOperation(operation: DiscordOperation): Promise<{ ok: t
 			displayName: operation.displayName,
 			riotId: operation.riotId,
 		});
-		return result.ok ? { ok: true } : result;
+		return result.ok ? { ok: true, skipped: result.skipped } : result;
 	}
 
 	if (operation.kind === "nickname-clear") {
 		const result = await clearDiscordNickname(operation.discordId);
-		return result.ok ? { ok: true } : result;
+		return result.ok ? { ok: true, skipped: result.skipped } : result;
 	}
 	if (operation.kind === "direct-message") return sendDiscordDirectMessage(operation);
 	if (operation.kind === "channel-message") {
@@ -443,7 +464,13 @@ async function runDiscordOperation(operation: DiscordOperation): Promise<{ ok: t
 			const sentAt = new Date();
 			await receipts.updateOne(
 				{ _id: receiptId },
-				{ $set: { sentAt: sentAt.toISOString(), expiresAt: new Date(sentAt.getTime() + MESSAGE_RECEIPT_RETENTION_MS), ...(result.messageId ? { messageId: result.messageId } : {}) } },
+				{
+					$set: {
+						sentAt: sentAt.toISOString(),
+						expiresAt: new Date(sentAt.getTime() + MESSAGE_RECEIPT_RETENTION_MS),
+						...(result.messageId ? { messageId: result.messageId } : {}),
+					},
+				},
 				{ upsert: true }
 			);
 		}

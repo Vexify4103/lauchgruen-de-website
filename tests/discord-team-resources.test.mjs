@@ -144,3 +144,25 @@ test("repair refuses channels from another guild or the wrong channel type", asy
 		assert.equal(calls.filter((call) => call.method !== "GET").length, 0);
 	}
 });
+
+test("deleting a team tries every resource, even if one fails or is already gone", async () => {
+	const paths = [];
+	const exports = {};
+	new Function("require", "exports", "fetch", "process", "setTimeout", compiled)(
+		() => ({}),
+		exports,
+		async (url) => {
+			paths.push(url.split("/v10")[1]);
+			if (url.endsWith("/text")) return Response.json({ message: "Missing Permissions" }, { status: 403 });
+			return new Response(null, { status: url.endsWith("/voice") ? 404 : 204 });
+		},
+		{ env: { DISCORD_TOKEN: "test-only", DISCORD_GUILD_ID: "guild" } },
+		(callback) => queueMicrotask(callback)
+	);
+	const result = await exports.deleteDiscordTeamResources({ roleId: "role", voiceChannelId: "voice", textChannelId: "text" });
+	assert.deepEqual(paths, ["/channels/text", "/channels/voice", "/guilds/guild/roles/role"]);
+	assert.equal(result.ok, false);
+	assert.match(result.message, /^Textchannel: /);
+	assert.equal((await exports.deleteDiscordTeamResources({ roleId: "guild" })).ok, false);
+	assert.equal(paths.length, 3, "the @everyone role is never deleted");
+});

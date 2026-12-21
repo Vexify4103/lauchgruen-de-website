@@ -8,22 +8,23 @@ const require = createRequire(import.meta.url);
 const source = readFileSync(new URL("../src/app/api/tournament/discord-control/route.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
 
-function fixture(discordId = "owner") {
+function fixture(discordId = "owner", { players = [], members = [] } = {}) {
 	const jobs = [];
 	const mocks = {
 		"next/server": { NextResponse: { json: (body, init) => Response.json(body, init) } },
 		"@/lib/auth": { auth: async () => ({ user: { discordId } }) },
-		"@/lib/discord": { listDiscordGuildMembers: async () => ({ ok: true, members: [] }) },
+		"@/lib/discord": { listDiscordGuildMembers: async () => ({ ok: true, members }) },
 		"@/lib/discord-job-queue": {
 			enqueueDiscordJob: async (job) => {
 				jobs.push(job);
 				return { id: "job" };
 			},
 		},
+		"@/lib/discord-cleanup": { listDiscordCleanups: async () => [] },
 		"@/lib/mongo": {
 			getDb: async () => ({
 				collection: () => ({
-					findOne: async () => ({ teams: { alpha: { name: "Alpha", roleId: "alpha-role", textChannelId: "alpha-text", voiceChannelId: "alpha-voice", players: [] } } }),
+					findOne: async () => ({ teams: { alpha: { name: "Alpha", roleId: "alpha-role", textChannelId: "alpha-text", voiceChannelId: "alpha-voice", players } } }),
 				}),
 			}),
 		},
@@ -52,4 +53,15 @@ test("non-owners cannot queue channel permission repairs", async () => {
 	const response = await api.POST(new Request("https://example.test/api/tournament/discord-control", { method: "POST", body: JSON.stringify({ action: "repair" }) }));
 	assert.equal(response.status, 403);
 	assert.equal(jobs.length, 0);
+});
+
+test("players who left the server are counted but get no role operations", async () => {
+	const { api, jobs } = fixture("owner", { players: [{ discordId: "here" }, { discordId: "gone" }], members: [{ id: "here", roles: [] }] });
+	const status = await (await api.GET()).json();
+	assert.equal(status.counts.leftServer, 1);
+	for (const action of ["sync", "repair"]) {
+		await api.POST(new Request("https://example.test/", { method: "POST", body: JSON.stringify({ action }) }));
+		const touched = jobs.at(-1).operations.flatMap((operation) => operation.discordId ?? []);
+		assert.deepEqual([...new Set(touched)], ["here"]);
+	}
 });

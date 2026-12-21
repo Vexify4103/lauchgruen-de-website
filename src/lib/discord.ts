@@ -3,6 +3,15 @@ const DISCORD_ROLE_MAX_ATTEMPTS = 5;
 const DISCORD_NICKNAME_MAX_ATTEMPTS = 5;
 const DISCORD_MEMBER_MAX_ATTEMPTS = 5;
 const DISCORD_DM_MAX_ATTEMPTS = 5;
+// A connection that never answers must not stop the whole job queue.
+const DISCORD_TIMEOUT_MS = 20_000;
+const UNKNOWN_MEMBER = 10007;
+const UNKNOWN_ROLE = 10011;
+const UNKNOWN_USER = 10013;
+
+export const LEFT_SERVER = "nicht mehr auf dem Server";
+/** `skipped`: nothing to do, for example because the person left the server. Never counts as an error. */
+export type DiscordOperationResult = { ok: true; skipped?: string } | { ok: false; message: string };
 
 let discordRoleMutationQueue: Promise<void> = Promise.resolve();
 let discordNicknameMutationQueue: Promise<void> = Promise.resolve();
@@ -47,7 +56,7 @@ type DiscordMember = {
 	roles?: string[];
 };
 
-export type DiscordGuildMemberSummary = { id: string; roles: string[] };
+export type DiscordGuildMemberSummary = { id: string; roles: string[]; nick?: string | null };
 
 export type DiscordRoleCheck =
 	| { status: "missing-config"; message: string }
@@ -90,6 +99,7 @@ export async function listDiscordGuildMembers(): Promise<{ ok: true; members: Di
 				response = await fetch(`${DISCORD_API}/guilds/${guildId}/members?limit=1000&after=${after}`, {
 					headers: { authorization: `Bot ${token}` },
 					cache: "no-store",
+					signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
 				});
 			} catch {
 				if (attempt === DISCORD_MEMBER_MAX_ATTEMPTS) return { ok: false, message: "Discord-Mitglieder konnten wegen eines Netzwerkfehlers nicht geladen werden." };
@@ -110,7 +120,7 @@ export async function listDiscordGuildMembers(): Promise<{ ok: true; members: Di
 			return { ok: false, message: `Discord-Mitglieder konnten nicht geladen werden (HTTP ${response?.status ?? "Netzwerkfehler"}). Prüfe den Server-Members-Intent.` };
 		const pageMembers = (await response.json()) as DiscordMember[];
 		for (const member of pageMembers) {
-			if (member.user?.id) members.push({ id: member.user.id, roles: member.roles ?? [] });
+			if (member.user?.id) members.push({ id: member.user.id, roles: member.roles ?? [], nick: member.nick ?? null });
 		}
 		if (pageMembers.length < 1000) break;
 		after = pageMembers.at(-1)?.user?.id ?? after;
@@ -138,6 +148,7 @@ async function fetchDiscordGuildMemberResponse(discordId: string, token: string,
 			response = await fetch(`${DISCORD_API}/guilds/${guildId}/members/${discordId}`, {
 				headers: { authorization: `Bot ${token}` },
 				cache: "no-store",
+				signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
 			});
 		} catch {
 			if (attempt === DISCORD_MEMBER_MAX_ATTEMPTS) return null;
@@ -202,7 +213,7 @@ export async function checkDiscordMemberRole(input: { discordId: string; roleId?
 	};
 }
 
-type DiscordNicknameResult = { ok: true; changed: boolean } | { ok: false; message: string };
+type DiscordNicknameResult = { ok: true; changed: boolean; skipped?: string } | { ok: false; message: string };
 
 export async function setDiscordNickname(input: { discordId: string; displayName: string; riotId: string }): Promise<DiscordNicknameResult> {
 	const run = discordNicknameMutationQueue.then(
@@ -241,7 +252,7 @@ async function clearDiscordNicknameWithRetry(discordId: string): Promise<Discord
 	}
 	// Left the server: there is no nickname to remove.
 	if (member === "missing-member") {
-		return { ok: true, changed: false };
+		return { ok: true, changed: false, skipped: LEFT_SERVER };
 	}
 	if (member === "error" || !member) {
 		return { ok: false, message: "Discord-Mitglied konnte vor dem Nickname-Reset nicht gelesen werden." };
@@ -260,6 +271,7 @@ async function clearDiscordNicknameWithRetry(discordId: string): Promise<Discord
 					"content-type": "application/json",
 				},
 				body: JSON.stringify({ nick: null }),
+				signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
 			});
 		} catch {
 			if (attempt === DISCORD_NICKNAME_MAX_ATTEMPTS) {
@@ -316,7 +328,7 @@ async function setDiscordNicknameWithRetry(input: { discordId: string; displayNa
 		return { ok: false, message: "Discord-Nickname-Sync übersprungen: Bot-Token oder Guild-ID fehlt." };
 	}
 	if (member === "missing-member") {
-		return { ok: false, message: "Discord-Mitglied wurde auf dem Server nicht gefunden." };
+		return { ok: true, changed: false, skipped: LEFT_SERVER };
 	}
 	if (member === "error" || !member) {
 		return { ok: false, message: "Discord-Mitglied konnte vor dem Nickname-Sync nicht gelesen werden." };
@@ -335,6 +347,7 @@ async function setDiscordNicknameWithRetry(input: { discordId: string; displayNa
 					"content-type": "application/json",
 				},
 				body: JSON.stringify({ nick: nickname }),
+				signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
 			});
 		} catch {
 			if (attempt === DISCORD_NICKNAME_MAX_ATTEMPTS) {
@@ -358,7 +371,7 @@ async function setDiscordNicknameWithRetry(input: { discordId: string; displayNa
 		}
 
 		if (response.status === 404) {
-			return { ok: false, message: "Discord-Mitglied wurde auf dem Server nicht gefunden." };
+			return { ok: true, changed: false, skipped: LEFT_SERVER };
 		}
 
 		if (response.status === 403) {
@@ -378,7 +391,7 @@ async function setDiscordNicknameWithRetry(input: { discordId: string; displayNa
 	return { ok: false, message: "Discord-Nickname konnte nach mehreren Versuchen nicht geändert werden." };
 }
 
-export async function setDiscordMemberRole(input: { discordId: string; roleId: string; enabled: boolean }): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function setDiscordMemberRole(input: { discordId: string; roleId: string; enabled: boolean }): Promise<DiscordOperationResult> {
 	const run = discordRoleMutationQueue.then(
 		() => setDiscordMemberRoleWithRetry(input),
 		() => setDiscordMemberRoleWithRetry(input)
@@ -390,11 +403,12 @@ export async function setDiscordMemberRole(input: { discordId: string; roleId: s
 	return run;
 }
 
-export async function sendDiscordDirectMessage(input: {
-	discordId: string;
-	message?: string;
-	payload?: DiscordDirectMessagePayload;
-}): Promise<{ ok: true } | { ok: false; message: string }> {
+/** Discord refuses a DM the same way for closed DMs and for people without a shared server, so look the person up. */
+async function hasLeftServer(discordId: string, response: Response | null) {
+	return Boolean(response && [400, 403, 404].includes(response.status)) && (await isDiscordGuildMember(discordId)) === false;
+}
+
+export async function sendDiscordDirectMessage(input: { discordId: string; message?: string; payload?: DiscordDirectMessagePayload }): Promise<DiscordOperationResult> {
 	const token = discordBotToken();
 	if (!token) return { ok: false, message: "Discord-DM übersprungen: Bot-Token fehlt." };
 	if (!input.message && !input.payload) return { ok: false, message: "Discord-DM übersprungen: Nachricht fehlt." };
@@ -405,6 +419,7 @@ export async function sendDiscordDirectMessage(input: {
 		body: JSON.stringify({ recipient_id: input.discordId }),
 	});
 	if (!channelResponse?.ok) {
+		if (await hasLeftServer(input.discordId, channelResponse)) return { ok: true, skipped: LEFT_SERVER };
 		return {
 			ok: false,
 			message:
@@ -426,6 +441,7 @@ export async function sendDiscordDirectMessage(input: {
 		}),
 	});
 	if (messageResponse?.ok) return { ok: true };
+	if (await hasLeftServer(input.discordId, messageResponse)) return { ok: true, skipped: LEFT_SERVER };
 	return {
 		ok: false,
 		message:
@@ -535,7 +551,7 @@ async function discordRequestWithRetry(url: string, init: RequestInit): Promise<
 	for (let attempt = 1; attempt <= DISCORD_DM_MAX_ATTEMPTS; attempt += 1) {
 		let response: Response;
 		try {
-			response = await fetch(url, { ...init, cache: "no-store" });
+			response = await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS) });
 		} catch {
 			if (attempt === DISCORD_DM_MAX_ATTEMPTS) return null;
 			await wait(300 * attempt);
@@ -553,7 +569,7 @@ async function discordRequestWithRetry(url: string, init: RequestInit): Promise<
 	return null;
 }
 
-async function setDiscordMemberRoleWithRetry(input: { discordId: string; roleId: string; enabled: boolean }): Promise<{ ok: true } | { ok: false; message: string }> {
+async function setDiscordMemberRoleWithRetry(input: { discordId: string; roleId: string; enabled: boolean }): Promise<DiscordOperationResult> {
 	const token = discordBotToken();
 	const guildId = discordGuildId();
 	if (!token || !guildId) {
@@ -567,6 +583,7 @@ async function setDiscordMemberRoleWithRetry(input: { discordId: string; roleId:
 				method: input.enabled ? "PUT" : "DELETE",
 				headers: { authorization: `Bot ${token}` },
 				cache: "no-store",
+				signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
 			});
 		} catch {
 			if (attempt === DISCORD_ROLE_MAX_ATTEMPTS) {
@@ -590,6 +607,14 @@ async function setDiscordMemberRoleWithRetry(input: { discordId: string; roleId:
 				body?.retry_after ?? parseRetryAfter(response.headers.get("retry-after")) ?? parseRetryAfter(response.headers.get("x-ratelimit-reset-after")) ?? 1;
 			await wait(Math.ceil(retryAfterSeconds * 1000) + 100);
 			continue;
+		}
+
+		if (response.status === 404) {
+			const { code } = ((await response.json().catch(() => null)) ?? {}) as { code?: number };
+			if (code === UNKNOWN_MEMBER || code === UNKNOWN_USER) return { ok: true, skipped: LEFT_SERVER };
+			if (code === UNKNOWN_ROLE) {
+				return input.enabled ? { ok: false, message: "Die Rolle gibt es auf Discord nicht mehr." } : { ok: true, skipped: "Rolle gibt es nicht mehr" };
+			}
 		}
 
 		return {

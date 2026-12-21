@@ -62,10 +62,10 @@ export async function POST(request: Request) {
 			summary: `${result.archive.title} archiviert; nächstes Turnier: ${parsed.data.next.name}.`,
 			actorDiscordId: discordId,
 			actorLabel: actor,
-			metadata: { next: parsed.data.next, discordJobId: result.discordJobId, cleanupOperationCount: result.cleanupOperationCount },
+			metadata: { next: parsed.data.next },
 		});
 		await writeTournamentEvent({ type: "tournament.archived", targetType: "settings", targetId: result.archive.id, createdBy: actor });
-		return NextResponse.json({ archiveId: result.archive.id, discordJobId: result.discordJobId, cleanupOperationCount: result.cleanupOperationCount });
+		return NextResponse.json({ archiveId: result.archive.id });
 	} catch (error) {
 		return NextResponse.json({ message: error instanceof Error ? error.message : "Archivierung fehlgeschlagen." }, { status: 409 });
 	}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { listDiscordGuildMembers, type DiscordGuildMemberSummary } from "@/lib/discord";
+import { listDiscordCleanups } from "@/lib/discord-cleanup";
 import { enqueueDiscordJob, type DiscordOperation } from "@/lib/discord-job-queue";
 import { getDb } from "@/lib/mongo";
 import { writeAuditLog } from "@/lib/tournament-audit";
@@ -22,8 +23,8 @@ type StoredTeam = {
 
 type BotStateDoc = { _id: string; teams?: Record<string, StoredTeam> };
 type TeamEntry = StoredTeam & { key: string };
-type Action = "sync" | "repair" | "end-phase" | "remove-access";
-const bodySchema = z.object({ action: z.enum(["sync", "repair", "end-phase", "remove-access"]), confirmation: z.string().optional() });
+type Action = "sync" | "repair";
+const bodySchema = z.object({ action: z.enum(["sync", "repair"]) });
 
 async function ownerSession() {
 	const session = await auth();
@@ -41,8 +42,10 @@ async function loadControlState() {
 	const teams: TeamEntry[] = Object.entries(botDoc?.teams ?? {}).map(([key, team]) => ({ ...team, key }));
 	const tournamentRoleId = process.env.DISCORD_TOURNAMENT_ROLE_ID?.trim();
 	const captainRoleId = process.env.DISCORD_CAPTAINS_ROLE_ID?.trim() || process.env.CAPTAIN_ROLE_ID?.trim();
-	const cleanupDate = settings.structure.dayTwoStartAt ? new Date(new Date(settings.structure.dayTwoStartAt).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString() : null;
-	return { teams, members: guildResult.members, tournamentRoleId, captainRoleId, cleanupDate } as const;
+	const onServer = new Set(guildResult.members.map((member) => member.id));
+	const rosterIds = new Set(teams.flatMap((team) => (team.players ?? []).flatMap((player) => (player.discordId ? [player.discordId] : []))));
+	const leftServer = [...rosterIds].filter((id) => !onServer.has(id)).length;
+	return { teams, storedTeams: botDoc?.teams ?? {}, settings, members: guildResult.members, onServer, leftServer, tournamentRoleId, captainRoleId } as const;
 }
 
 function roleHolders(members: DiscordGuildMemberSummary[], roleId?: string) {
@@ -59,12 +62,14 @@ function buildOperations(state: Exclude<Awaited<ReturnType<typeof loadControlSta
 	);
 	const expectedCaptains = new Set(state.teams.map((team) => team.meta?.captain?.discordId).filter((id): id is string => Boolean(id)));
 	const force = action === "repair";
+	// Nobody can give a role to someone who left the server.
+	const needsRole = (discordId: string, holders: Set<string>) => state.onServer.has(discordId) && (force || !holders.has(discordId));
 
 	if (action === "sync" || action === "repair") {
 		if (state.tournamentRoleId) {
 			const holders = roleHolders(state.members, state.tournamentRoleId);
 			for (const discordId of currentPlayers) {
-				if (force || !holders.has(discordId))
+				if (needsRole(discordId, holders))
 					operations.push({ kind: "role", discordId, roleId: state.tournamentRoleId, enabled: true, label: `${discordId}: Turnierrolle vergeben` });
 			}
 		}
@@ -73,7 +78,7 @@ function buildOperations(state: Exclude<Awaited<ReturnType<typeof loadControlSta
 			const expected = new Set((team.players ?? []).map((player) => player.discordId).filter((id): id is string => Boolean(id)));
 			const holders = roleHolders(state.members, team.roleId);
 			for (const discordId of expected)
-				if (force || !holders.has(discordId))
+				if (needsRole(discordId, holders))
 					operations.push({ kind: "role", discordId, roleId: team.roleId, enabled: true, label: `${discordId}: Teamrolle ${team.name} vergeben` });
 			for (const discordId of holders)
 				if (!expected.has(discordId))
@@ -95,28 +100,12 @@ function buildOperations(state: Exclude<Awaited<ReturnType<typeof loadControlSta
 		if (state.captainRoleId) {
 			const holders = roleHolders(state.members, state.captainRoleId);
 			for (const discordId of expectedCaptains)
-				if (force || !holders.has(discordId))
+				if (needsRole(discordId, holders))
 					operations.push({ kind: "role", discordId, roleId: state.captainRoleId, enabled: true, label: `${discordId}: Captain-Rolle vergeben` });
 			for (const discordId of holders)
 				if (!expectedCaptains.has(discordId))
 					operations.push({ kind: "role", discordId, roleId: state.captainRoleId, enabled: false, label: `${discordId}: veraltete Captain-Rolle entfernen` });
 		}
-	}
-
-	if (action === "end-phase") {
-		for (const team of state.teams) {
-			if (!team.roleId) continue;
-			for (const discordId of roleHolders(state.members, team.roleId))
-				operations.push({ kind: "role", discordId, roleId: team.roleId, enabled: false, label: `${discordId}: Teamrolle ${team.name} entfernen` });
-		}
-		if (state.captainRoleId)
-			for (const discordId of roleHolders(state.members, state.captainRoleId))
-				operations.push({ kind: "role", discordId, roleId: state.captainRoleId, enabled: false, label: `${discordId}: Captain-Rolle entfernen` });
-	}
-
-	if (action === "remove-access" && state.tournamentRoleId) {
-		for (const discordId of roleHolders(state.members, state.tournamentRoleId))
-			operations.push({ kind: "role", discordId, roleId: state.tournamentRoleId, enabled: false, label: `${discordId}: Turnierzugang entfernen` });
 	}
 
 	return operations;
@@ -144,10 +133,9 @@ export async function GET() {
 			tournamentAccess: roleHolders(state.members, state.tournamentRoleId).size,
 			sync: buildOperations(state, "sync").length,
 			repair: buildOperations(state, "repair").length,
-			endPhase: buildOperations(state, "end-phase").length,
-			removeAccess: buildOperations(state, "remove-access").length,
+			leftServer: state.leftServer,
 		},
-		cleanupRecommendedAt: state.cleanupDate,
+		cleanups: await listDiscordCleanups(state.settings, state.storedTeams),
 	});
 }
 
@@ -156,17 +144,12 @@ export async function POST(request: Request) {
 	if (!owner) return NextResponse.json({ message: "Nicht berechtigt." }, { status: 403 });
 	const parsed = bodySchema.safeParse(await request.json().catch(() => null));
 	if (!parsed.success) return NextResponse.json({ message: "Ungültige Discord-Aktion." }, { status: 400 });
-	if (parsed.data.action === "remove-access" && parsed.data.confirmation !== "TURNIERZUGANG ENTFERNEN")
-		return NextResponse.json({ message: "Bestätigung stimmt nicht überein." }, { status: 400 });
 	const state = await loadControlState();
 	if ("error" in state) return NextResponse.json({ message: state.error }, { status: 502 });
-	if (!state.tournamentRoleId && (parsed.data.action === "sync" || parsed.data.action === "repair" || parsed.data.action === "remove-access"))
-		return NextResponse.json({ message: "DISCORD_TOURNAMENT_ROLE_ID fehlt." }, { status: 400 });
+	if (!state.tournamentRoleId) return NextResponse.json({ message: "DISCORD_TOURNAMENT_ROLE_ID fehlt." }, { status: 400 });
 	const labels: Record<Action, string> = {
 		sync: "Roster-Rollen synchronisieren",
 		repair: "Discord-Rollen und Channels reparieren",
-		"end-phase": "Aktive Turnierphase beenden",
-		"remove-access": "Turnierzugang entfernen",
 	};
 	const operations = buildOperations(state, parsed.data.action);
 	const job = await enqueueDiscordJob({

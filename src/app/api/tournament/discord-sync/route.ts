@@ -55,7 +55,7 @@ export async function POST() {
 	const operations: DiscordOperation[] = [];
 	for (const captainId of captains) {
 		const before = await checkDiscordMemberRole({ discordId: captainId, roleId });
-		if (before.status === "synced") {
+		if (before.status === "synced" || before.status === "missing-member") {
 			results.push({ discordId: captainId, before, queued: false });
 			continue;
 		}

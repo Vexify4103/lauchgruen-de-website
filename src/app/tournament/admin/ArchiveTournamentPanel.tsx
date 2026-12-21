@@ -25,7 +25,7 @@ export function ArchiveTournamentPanel({ activeName, championTeam }: Props) {
 	const [vodUrl, setVodUrl] = useState("");
 	const [confirmation, setConfirmation] = useState("");
 	const [error, setError] = useState("");
-	const [result, setResult] = useState<{ archiveId: string; cleanupOperationCount: number } | null>(null);
+	const [result, setResult] = useState<{ archiveId: string } | null>(null);
 	const [isPending, startTransition] = useTransition();
 	const canSubmit = Boolean(championTeam) && confirmation === ARCHIVE_CONFIRMATION && !isPending;
 
@@ -39,12 +39,12 @@ export function ArchiveTournamentPanel({ activeName, championTeam }: Props) {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ confirmation, note, vodUrl, next: { id, name, season, kind } }),
 			});
-			const json = (await response.json().catch(() => null)) as { message?: string; archiveId?: string; cleanupOperationCount?: number } | null;
+			const json = (await response.json().catch(() => null)) as { message?: string; archiveId?: string } | null;
 			if (!response.ok || !json?.archiveId) {
 				setError(json?.message ?? "Archivierung fehlgeschlagen.");
 				return;
 			}
-			setResult({ archiveId: json.archiveId, cleanupOperationCount: json.cleanupOperationCount ?? 0 });
+			setResult({ archiveId: json.archiveId });
 		});
 	}
 
@@ -54,13 +54,10 @@ export function ArchiveTournamentPanel({ activeName, championTeam }: Props) {
 				<div className="text-xs font-semibold text-[var(--accent)]">Archiviert</div>
 				<h2 className="mt-2 text-2xl font-semibold text-[var(--text)]">{activeName} ist jetzt im Archiv</h2>
 				<p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-					{name} läuft ab sofort im Ankündigungsmodus. {result.cleanupOperationCount} Discord-Rollen werden im Hintergrund entfernt.
+					{name} läuft ab sofort im Ankündigungsmodus. Teamchannels und Rollen bleiben auf Discord. Du räumst sie später in der Discord-Steuerung auf.
 				</p>
 				<div className="mt-5 flex flex-wrap gap-3">
-					<a
-						href={`/tournament/archive/${result.archiveId}`}
-						className="rounded-xl bg-[var(--accent)] px-4 py-3 text-xs font-semibold text-[var(--on-accent)]"
-					>
+					<a href={`/tournament/archive/${result.archiveId}`} className="rounded-xl bg-[var(--accent)] px-4 py-3 text-xs font-semibold text-[var(--on-accent)]">
 						Archiv ansehen
 					</a>
 					<a href="/tournament/admin" className="rounded-xl border border-[var(--line)] px-4 py-3 text-xs font-semibold text-[var(--text)]">
@@ -77,14 +74,19 @@ export function ArchiveTournamentPanel({ activeName, championTeam }: Props) {
 				<div className="text-xs font-semibold text-[var(--muted)]">Lebenszyklus · Abschluss</div>
 				<h2 className="mt-2 text-2xl font-semibold text-[var(--text)]">{activeName} archivieren und nächstes Turnier vorbereiten</h2>
 				<p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-					Sichert Teams, Stage, Bracket, Drafts und Builds dauerhaft im öffentlichen Archiv. Danach werden Bewerbungen, Matches, Roster und Wunschgruppen geleert, die
-					Teamrollen in Discord entfernt und das nächste Turnier im Ankündigungsmodus aktiviert. Verknüpfte Riot- und Twitch-Konten bleiben erhalten.
+					Sichert Teams, Stage, Bracket, Drafts und Builds dauerhaft im öffentlichen Archiv. Danach werden Bewerbungen, Matches, Roster und Wunschgruppen geleert und das
+					nächste Turnier im Ankündigungsmodus aktiviert. Verknüpfte Riot- und Twitch-Konten bleiben erhalten, Teamchannels und Rollen auf Discord auch.
 				</p>
 			</div>
 			{championTeam ? (
-				<p className="mt-4 inline-flex rounded-full border border-[color-mix(in_srgb,var(--amber)_35%,transparent)] bg-[color-mix(in_srgb,var(--amber)_10%,transparent)] px-3 py-1.5 text-xs font-semibold text-[var(--amber)]">Champion: {championTeam}</p>
+				<p className="mt-4 inline-flex rounded-full border border-[color-mix(in_srgb,var(--amber)_35%,transparent)] bg-[color-mix(in_srgb,var(--amber)_10%,transparent)] px-3 py-1.5 text-xs font-semibold text-[var(--amber)]">
+					Champion: {championTeam}
+				</p>
 			) : (
-				<p role="alert" className="mt-4 rounded-[12px] border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] p-3 text-sm font-medium text-[var(--danger)]">
+				<p
+					role="alert"
+					className="mt-4 rounded-[12px] border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] p-3 text-sm font-medium text-[var(--danger)]"
+				>
 					Das Grand Final hat noch kein gültiges Ergebnis. Erst danach kann archiviert werden.
 				</p>
 			)}
@@ -196,7 +198,10 @@ export function ArchiveTournamentPanel({ activeName, championTeam }: Props) {
 						Dieser Schritt lässt sich nicht rückgängig machen. Die Daten bleiben nur im Archiv-Snapshot erhalten.
 					</p>
 					{error ? (
-						<p role="alert" className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-sm font-medium text-[var(--danger)] lg:col-span-2">
+						<p
+							role="alert"
+							className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-sm font-medium text-[var(--danger)] lg:col-span-2"
+						>
 							{error}
 						</p>
 					) : null}

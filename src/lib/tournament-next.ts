@@ -5,7 +5,7 @@ import { getTournamentContext } from "@/lib/tournament-runtime";
 import { readTournamentState, type StoredTournamentMatch } from "@/lib/tournament-storage";
 import { clearDraftStates, draftRoleOrder, listDraftStates, type TournamentDraftState } from "@/lib/tournament-draft";
 import { clearTournamentWheel, getTournamentWheelState, type TournamentWheelState } from "@/lib/tournament-wheel";
-import { enqueueDiscordJob, type DiscordOperation } from "@/lib/discord-job-queue";
+import { readCurrentTeams, rememberDiscordCleanup } from "@/lib/discord-cleanup";
 import { getTournamentSettings, updateTournamentSettings, type TournamentSettings } from "@/lib/tournament-settings";
 import type { GroupMatch, TournamentTeam } from "@/lib/tournament-data";
 import { getMatchControlContext, type ControlMatch } from "@/lib/match-control";
@@ -244,22 +244,6 @@ function publicDrafts(drafts: TournamentDraftState[]): ArchivedDraft[] {
 	}));
 }
 
-function archiveRoleCleanupOperations(teams: TournamentTeam[]): DiscordOperation[] {
-	const operations: DiscordOperation[] = [];
-	const captainRoleId = process.env.DISCORD_CAPTAINS_ROLE_ID?.trim();
-	for (const team of teams) {
-		for (const player of team.players) {
-			if (!player.discordId) continue;
-			if (team.discordRoleId)
-				operations.push({ kind: "role", discordId: player.discordId, roleId: team.discordRoleId, enabled: false, label: `${player.name}: Teamrolle entfernen` });
-		}
-		if (captainRoleId && team.captainRef?.discordId) {
-			operations.push({ kind: "role", discordId: team.captainRef.discordId, roleId: captainRoleId, enabled: false, label: `${team.name}: Captain-Rolle entfernen` });
-		}
-	}
-	return operations;
-}
-
 /**
  * Changes the announced tournament (name, season, type, id) while it is still a teaser and nobody
  * applied yet. Applications, Swiss stages and overrides are stored under the tournament id, so the
@@ -378,6 +362,8 @@ export async function archiveActiveTournament(input: { note?: string; vodUrl?: s
 				}
 			: {}),
 	};
+	// Channels and roles stay on Discord; the admin removes them after the grace period.
+	await rememberDiscordCleanup(settings, await readCurrentTeams());
 	const archive = await upsertTournamentArchive({
 		id: active.id,
 		title: active.name,
@@ -395,7 +381,6 @@ export async function archiveActiveTournament(input: { note?: string; vodUrl?: s
 	});
 
 	const db = await getDb();
-	const cleanupOperations = archiveRoleCleanupOperations(ctx.teams);
 	await Promise.all([
 		db.collection("tournament_applications").deleteMany({}),
 		db.collection("tournament_matches").deleteMany({}),
@@ -431,13 +416,7 @@ export async function archiveActiveTournament(input: { note?: string; vodUrl?: s
 		},
 		updatedBy: input.createdBy,
 	});
-	const discordJob = await enqueueDiscordJob({
-		type: "archive-role-cleanup",
-		title: `${active.name}: Turnierrollen entfernen`,
-		operations: cleanupOperations,
-		actorLabel: input.createdBy,
-	});
-	return { archive, discordJobId: discordJob?.id, cleanupOperationCount: cleanupOperations.length };
+	return { archive };
 }
 
 export async function listTournamentTemplates(): Promise<TournamentTemplate[]> {
