@@ -64,10 +64,9 @@ export function rosterPublicationMessage(placement: PublishedPlacement | null, c
 	const role = placement.role ? (ROLE_LABELS[placement.role] ?? placement.role) : "Noch offen";
 	const buttons = [...(placement.isCaptain ? [linkButton("Captain-Portal", "/captain")] : []), linkButton("Teamübersicht", "/teams"), ...commonButtons];
 	// Channel mentions resolve to clickable links for everyone who can see the channel.
-	const channelLines = [
-		channels.textChannelId ? `Text: <#${channels.textChannelId}>` : null,
-		channels.voiceChannelId ? `Voice: <#${channels.voiceChannelId}>` : null,
-	].filter(Boolean);
+	const channelLines = [channels.textChannelId ? `Text: <#${channels.textChannelId}>` : null, channels.voiceChannelId ? `Voice: <#${channels.voiceChannelId}>` : null].filter(
+		Boolean
+	);
 
 	return {
 		content: "🐻 **Post von Lauchgruen**",
@@ -144,10 +143,9 @@ export function teamWelcomeMessage(input: TeamWelcomeInput): DiscordMessagePaylo
 						name: "🧭 Aufgaben für den Captain",
 						value: [
 							"1. **Teamname und Teamtag festlegen**: im Captain-Portal unter „Teamname“. Der Tag (2–5 Zeichen, z. B. MKOI) steht überall dort, wo der volle Name zu lang ist. Einen Vorschlag haben wir schon eingetragen.",
-							"2. **Vor jedem Match einchecken**: „Team bereit bestätigen“ im Captain-Portal.",
-							"3. **Champ Select führen**: Ready klicken, Bans und Picks locken, am Ende die Rollen verteilen.",
-							"4. **Nach dem Match**: Ergebnis-Report im Captain-Portal abgeben.",
-							"5. **Ausfall?** Captain-Rolle im Portal an ein Teammitglied übergeben und die Turnierleitung informieren.",
+							"2. **Champ Select führen**: Vor jedem Match im Champ Select auf „Ready“ klicken, Bans und Picks locken, am Ende die Rollen verteilen.",
+							"3. **Nach dem Match**: Ergebnis-Report im Captain-Portal abgeben.",
+							"4. **Ausfall?** Captain-Rolle im Portal an ein Teammitglied übergeben und die Turnierleitung informieren.",
 						].join("\n"),
 						inline: false,
 					},

@@ -432,7 +432,7 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 								<div className="captain-portal-body">
 									<ul className="captain-tasks">
 										<li>Teamname und Teamtag festlegen</li>
-										<li>Vor jedem Match bereit melden</li>
+										<li>Vor jedem Match im Champ Select auf „Ready“ klicken</li>
 										<li>Picks und Bans im Champ Select locken</li>
 										<li>Ergebnisse und Replays einreichen</li>
 									</ul>

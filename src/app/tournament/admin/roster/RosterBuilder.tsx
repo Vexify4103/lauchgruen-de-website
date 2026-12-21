@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from "react";
 import type { PlayerRole, RosterApplicant, RosterSnapshot, RosterTeam } from "@/lib/roster";
 import { snakeFillAssignments, type BalanceResult } from "@/lib/snake-fill";
 import { formatRankScore, parseRank } from "@/lib/rank-score";
@@ -19,6 +19,36 @@ function playerName(applicant: Pick<RosterApplicant, "discordUsername" | "discor
 	const username = applicant?.discordUsername?.replace(/^@+/, "").trim();
 	if (username) return `@${username}`;
 	return applicant?.discordHandle?.trim() || fallback || applicant?.displayName?.trim() || "";
+}
+
+const THRESHOLD_KEY = "roster-balance-threshold";
+const THRESHOLD_DEFAULT = 22;
+const thresholdListeners = new Set<() => void>();
+
+function readThreshold(): number {
+	try {
+		return Math.min(35, Math.max(10, Number(localStorage.getItem(THRESHOLD_KEY)) || THRESHOLD_DEFAULT));
+	} catch {
+		return THRESHOLD_DEFAULT;
+	}
+}
+
+/** Fairness threshold remembered in this browser. The server renders the default, so both sides match on load. */
+function useSplitThreshold(): [number, (value: number) => void] {
+	const subscribe = useCallback((listener: () => void) => {
+		thresholdListeners.add(listener);
+		return () => void thresholdListeners.delete(listener);
+	}, []);
+	const value = useSyncExternalStore(subscribe, readThreshold, () => THRESHOLD_DEFAULT);
+	const set = useCallback((next: number) => {
+		try {
+			localStorage.setItem(THRESHOLD_KEY, String(next));
+		} catch {
+			return;
+		}
+		for (const listener of thresholdListeners) listener();
+	}, []);
+	return [value, set];
 }
 
 type SortMode = "rank-desc" | "rank-asc" | "role-available";
@@ -170,29 +200,23 @@ export function RosterBuilder({
 	}>(null);
 	const [autoConfirm, setAutoConfirm] = useState(false);
 	const [autoRunning, setAutoRunning] = useState(false);
-	const [splitThreshold, setSplitThreshold] = useState(() => {
-		if (typeof window === "undefined") return 22;
-		const stored = localStorage.getItem("roster-balance-threshold");
-		const parsed = stored ? Number(stored) : 22;
-		return Math.min(35, Math.max(10, parsed || 22));
+	const [splitThreshold, setSplitThreshold] = useSplitThreshold();
+
+	// Fresh data from the server: take over the assignments too, unless there are unsaved changes here.
+	const applyServerSnapshot = useEffectEvent((next: RosterSnapshot) => {
+		const modeChanged = snapshot.testModeActive !== next.testModeActive;
+		const unsaved = serializeRosterState(state) !== savedRosterState;
+		setSnapshot(next);
+		if (modeChanged || !unsaved) {
+			const nextState = initialState(next);
+			setState(nextState);
+			setSavedRosterState(serializeRosterState(nextState));
+		}
 	});
-
 	useEffect(() => {
-		localStorage.setItem("roster-balance-threshold", String(splitThreshold));
-	}, [splitThreshold]);
-
-	useEffect(() => {
-		const modeChanged = snapshot.testModeActive !== initialSnapshot.testModeActive;
-		const frame = window.requestAnimationFrame(() => {
-			setSnapshot(initialSnapshot);
-			if (modeChanged) {
-				const nextState = initialState(initialSnapshot);
-				setState(nextState);
-				setSavedRosterState(serializeRosterState(nextState));
-			}
-		});
+		const frame = window.requestAnimationFrame(() => applyServerSnapshot(initialSnapshot));
 		return () => window.cancelAnimationFrame(frame);
-	}, [initialSnapshot, snapshot.testModeActive]);
+	}, [initialSnapshot]);
 
 	useEffect(() => {
 		if (!discordJob || discordJob.status === "completed" || discordJob.status === "failed") return;
@@ -1297,15 +1321,13 @@ export function RosterBuilder({
 										type="range"
 										min={10}
 										max={35}
-										step={5}
+										step={1}
 										value={splitThreshold}
 										onChange={(event) => setSplitThreshold(Number(event.target.value))}
 										disabled={autoRunning}
 										className="h-1 w-16 cursor-pointer accent-[var(--accent)]"
 									/>
-									<span suppressHydrationWarning className="min-w-[2.5rem] text-center text-xs font-semibold tabular-nums text-[var(--accent)]">
-										{splitThreshold}%
-									</span>
+									<span className="min-w-[2.5rem] text-center text-xs font-semibold tabular-nums text-[var(--accent)]">{splitThreshold}%</span>
 								</div>
 								<button
 									type="button"
@@ -1322,10 +1344,14 @@ export function RosterBuilder({
 							<button
 								type="button"
 								onClick={() => void save()}
-								disabled={saving || publishing || autoRunning}
-								className="min-h-12 rounded-[12px] border border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-6 py-3 text-xs font-semibold text-[var(--accent)] transition hover:border-[var(--line-strong)] hover:bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] disabled:opacity-50"
+								disabled={saving || publishing || autoRunning || !rosterDirty}
+								className={`min-h-12 rounded-[12px] border px-6 py-3 text-sm font-semibold transition-colors ${
+									rosterDirty || saving
+										? "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-[var(--accent)] hover:bg-[color-mix(in_srgb,var(--accent)_22%,transparent)]"
+										: "border-[var(--line)] text-[var(--muted)]"
+								}`}
 							>
-								{saving ? "Speichern…" : "Entwurf speichern"}
+								{saving ? "Speichern…" : rosterDirty ? "Entwurf speichern" : "Keine ungespeicherten Änderungen"}
 							</button>
 							<button
 								type="button"

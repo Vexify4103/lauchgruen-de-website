@@ -111,15 +111,6 @@ export type TournamentTemplate = {
 	createdBy?: string;
 };
 
-export type CaptainCheckIn = {
-	matchId: string;
-	teamName: string;
-	captainDiscordId: string;
-	rosterConfirmed: boolean;
-	rulesConfirmed: boolean;
-	checkedAt: string;
-};
-
 export type TournamentMatchReport = {
 	id: string;
 	matchId: string;
@@ -151,7 +142,6 @@ export type FeedbackDashboard = {
 
 const ARCHIVES = "tournament_archives";
 const TEMPLATES = "tournament_templates";
-const CHECK_INS = "tournament_captain_checkins";
 const REPORTS = "tournament_match_reports";
 const FEEDBACK = "tournament_feedback_dashboard";
 
@@ -467,20 +457,6 @@ export async function upsertTournamentTemplate(input: Omit<TournamentTemplate, "
 		.collection<TournamentTemplate & { _id: string }>(TEMPLATES)
 		.replaceOne({ _id: template.id }, { ...template, _id: template.id } as unknown as TournamentTemplate & { _id: string }, { upsert: true });
 	return template;
-}
-
-export async function getCaptainCheckIn(matchId: string, teamName: string): Promise<CaptainCheckIn | null> {
-	const doc = await (await getDb()).collection<CaptainCheckIn & { _id: string }>(CHECK_INS).findOne({ _id: `${matchId}|${teamName}` });
-	return doc ? (withoutId(doc) as CaptainCheckIn) : null;
-}
-
-export async function upsertCaptainCheckIn(input: CaptainCheckIn) {
-	await (await getDb())
-		.collection<CaptainCheckIn & { _id: string }>(CHECK_INS)
-		.replaceOne({ _id: `${input.matchId}|${input.teamName}` }, { ...input, _id: `${input.matchId}|${input.teamName}` } as unknown as CaptainCheckIn & { _id: string }, {
-			upsert: true,
-		});
-	return input;
 }
 
 export async function listMatchReports(matchId?: string): Promise<TournamentMatchReport[]> {

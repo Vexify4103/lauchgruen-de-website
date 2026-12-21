@@ -4,25 +4,10 @@ import { useState, useTransition } from "react";
 import { ThemedSelect } from "@/components/ThemedSelect";
 
 export function CaptainMatchActions({ matchId, teamName }: { matchId: string; teamName: string }) {
-	const [checkedIn, setCheckedIn] = useState(false);
 	const [reportOpen, setReportOpen] = useState(false);
 	const [message, setMessage] = useState("");
 	const [declaredWinner, setDeclaredWinner] = useState("yes");
 	const [pending, startTransition] = useTransition();
-
-	function checkIn() {
-		startTransition(async () => {
-			const response = await fetch("/api/tournament/next", {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ action: "check-in", matchId, rosterConfirmed: true, rulesConfirmed: true }),
-			});
-			const json = (await response.json().catch(() => null)) as { message?: string } | null;
-			if (!response.ok) return setMessage(json?.message ?? "Check-in konnte nicht gespeichert werden.");
-			setCheckedIn(true);
-			setMessage("Check-in gespeichert. Team und Regeln sind bestätigt.");
-		});
-	}
 
 	function submitReport(formData: FormData) {
 		startTransition(async () => {
@@ -47,24 +32,9 @@ export function CaptainMatchActions({ matchId, teamName }: { matchId: string; te
 
 	return (
 		<div className="mt-6 border-t border-[var(--line)] pt-5">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h3 className="text-base font-semibold text-[var(--text)]">Vor und nach dem Match</h3>
-				{/* The check-in state is not loaded from the server, so only a fresh check-in is shown. */}
-				{checkedIn ? (
-					<span className="tally" data-tone="ok">
-						Eingecheckt
-					</span>
-				) : null}
-			</div>
+			<h3 className="text-base font-semibold text-[var(--text)]">Ergebnis</h3>
+			<p className="mt-1 text-sm text-[var(--muted)]">Am besten lädst du das Replay hoch. Ohne Replay kannst du das Ergebnis hier melden.</p>
 			<div className="mt-3 flex flex-wrap gap-3">
-				<button
-					type="button"
-					onClick={checkIn}
-					disabled={pending || checkedIn}
-					className="rounded-[10px] border border-[var(--line-strong)] px-4 py-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] disabled:cursor-default disabled:opacity-50"
-				>
-					{checkedIn ? "Team ist bereit" : "Team bereit bestätigen"}
-				</button>
 				<button
 					type="button"
 					onClick={() => setReportOpen((open) => !open)}
@@ -92,18 +62,39 @@ export function CaptainMatchActions({ matchId, teamName }: { matchId: string; te
 					</label>
 					<label className="grid gap-1 text-sm text-[var(--muted)]">
 						Spielzeit
-						<input name="duration" autoComplete="off" inputMode="numeric" placeholder="31:42" className="rounded-[10px] border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none" />
+						<input
+							name="duration"
+							autoComplete="off"
+							inputMode="numeric"
+							placeholder="31:42"
+							className="rounded-[10px] border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+						/>
 					</label>
 					<label className="grid gap-1 text-sm text-[var(--muted)] sm:col-span-2">
 						Screenshot-Link (optional)
-						<input name="screenshot" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://imgur.com/…" className="rounded-[10px] border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none" />
+						<input
+							name="screenshot"
+							inputMode="url"
+							autoComplete="off"
+							spellCheck={false}
+							placeholder="https://imgur.com/…"
+							className="rounded-[10px] border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+						/>
 					</label>
 					<label className="grid gap-1 text-sm text-[var(--muted)] sm:col-span-2">
 						Hinweis für die Orga (optional)
-						<textarea name="note" rows={2} autoComplete="off" className="rounded-[10px] border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none" />
+						<textarea
+							name="note"
+							rows={2}
+							autoComplete="off"
+							className="rounded-[10px] border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+						/>
 					</label>
 					<div className="sm:col-span-2">
-						<button disabled={pending} className="rounded-[10px] bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] disabled:opacity-60">
+						<button
+							disabled={pending}
+							className="rounded-[10px] bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] disabled:opacity-60"
+						>
 							Report senden
 						</button>
 					</div>
