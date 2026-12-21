@@ -10,7 +10,7 @@ import { elapsedMs, clockRunning } from "@/lib/winchallenge/timer";
 import type { WinChallenge, WinParticipant, WinPayout, WinSubTarget, WinTeam } from "@/lib/winchallenge/types";
 
 /** `channelConnected`: the channel owner connected the automatic Twitch check. */
-export type MyPayout = WinPayout & { otherName: string; otherTwitch: string; channelConnected: boolean };
+export type MyPayout = WinPayout & { otherName: string; otherTwitch: string; otherAvatar: string | null; channelConnected: boolean };
 
 export type MyState = {
 	serverNow: number;
@@ -28,7 +28,7 @@ export type MyState = {
 				elapsedMs: number;
 				running: boolean;
 				done: number;
-				members: { id: string; name: string; twitch: string }[];
+				members: { id: string; name: string; twitch: string; avatar: string | null }[];
 				live: LiveState;
 		  })
 		| null;
@@ -57,7 +57,7 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 	]);
 	const byId = new Map(all.map((entry) => [entry.id, entry]));
 	// Players are shown by their Twitch name everywhere outside admin.
-	const { names } = await twitchIdentities(all);
+	const { names, avatars } = await twitchIdentities(all);
 	const nameOf = (id: string) => names.get(id) ?? byId.get(id)?.twitchLogin ?? "?";
 	const members = team ? team.memberIds.map((id) => byId.get(id)).filter((entry): entry is WinParticipant => Boolean(entry)) : [];
 	const ownLogin = (link?.login || participant.twitchLogin).toLowerCase();
@@ -70,6 +70,7 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 		...payout,
 		otherName: nameOf(otherId),
 		otherTwitch: byId.get(otherId)?.twitchLogin ?? "",
+		otherAvatar: avatars.get(otherId) ?? null,
 		channelConnected: connectedLogins.has(payout.channel.toLowerCase()),
 	});
 
@@ -104,7 +105,7 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 						elapsedMs: elapsedMs(team, serverNow, challenge),
 						running: clockRunning(team, challenge),
 						done: gamesDone(team, challenge.games),
-						members: members.map((member) => ({ id: member.id, name: nameOf(member.id), twitch: member.twitchLogin })),
+						members: members.map((member) => ({ id: member.id, name: nameOf(member.id), twitch: member.twitchLogin, avatar: avatars.get(member.id) ?? null })),
 						live: skipLiveCheck() ? "live" : await teamLiveState(members).catch(() => "twitch-down" as const),
 					}
 				: null,

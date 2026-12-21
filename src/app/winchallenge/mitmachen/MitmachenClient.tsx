@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import type { MyState } from "@/lib/winchallenge/me";
 import { NeedsPartnerNotice } from "../NeedsPartnerNotice";
-import { formatDateTime, winFetch } from "../win-api";
+import { Avatar, DuoAvatars, Message } from "../parts";
+import { winFetch } from "../win-api";
 
 type MeResponse = ({ loggedIn: false } | ({ loggedIn: true; isOwner: boolean } & MyState)) & { message?: string };
 
@@ -18,23 +18,20 @@ const TWITCH_NOTICE: Record<string, string> = {
 	configuration: "Twitch-Verknüpfung ist gerade nicht verfügbar.",
 };
 
-const input =
-	"w-full rounded-lg border border-[var(--line-strong)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]";
-
 function Step({ number, title, done, children }: { number: number; title: string; done?: boolean; children: ReactNode }) {
 	return (
-		<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-			<h2 className="flex items-center gap-3 font-display text-lg font-semibold text-[var(--text)]">
-				<span
-					className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${done ? "bg-[var(--accent)] text-[var(--on-accent)]" : "border border-[var(--line-strong)] text-[var(--muted)]"}`}
-					aria-hidden="true"
-				>
-					{done ? "✓" : number}
-				</span>
-				{title}
-			</h2>
-			<div className="mt-4 text-sm leading-6 text-[var(--muted)]">{children}</div>
-		</section>
+		<li data-done={done ? "" : undefined}>
+			<span className="wc-step-mark" aria-hidden="true">
+				{done ? "✓" : number}
+			</span>
+			<div>
+				<h2>
+					{title}
+					{done ? <span className="sr-only"> (erledigt)</span> : null}
+				</h2>
+				<div className="wc-step-body">{children}</div>
+			</div>
+		</li>
 	);
 }
 
@@ -79,11 +76,7 @@ export function MitmachenClient({ twitchStatus }: { twitchStatus: string | null 
 	if (!me) return <p className="text-sm text-[var(--muted)]">{error ?? "Lade…"}</p>;
 	if (!me.loggedIn) return null;
 	if (!me.challenge) {
-		return (
-			<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-6 text-sm text-[var(--muted)]">
-				Aktuell läuft keine Win Challenge. Sobald die nächste angekündigt ist, kannst du dich hier anmelden.
-			</section>
-		);
+		return <p className="text-[var(--muted)]">Aktuell läuft keine Win Challenge. Sobald die nächste angekündigt ist, kannst du dich hier anmelden.</p>;
 	}
 
 	const challenge = me.challenge;
@@ -91,77 +84,67 @@ export function MitmachenClient({ twitchStatus }: { twitchStatus: string | null 
 	const closed = challenge.status !== "open";
 
 	return (
-		<div className="grid gap-4">
-			<p className="text-sm text-[var(--muted)]">
-				<span className="font-semibold text-[var(--text)]">{challenge.name}</span> · Start {formatDateTime(challenge.startAt)} · {challenge.games.length} Spiele
-			</p>
-			<div aria-live="polite" className="grid gap-2">
-				{error ? <p className="rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p> : null}
-				{notice ? <p className="rounded-lg border border-[var(--line-strong)] px-3 py-2 text-sm text-[var(--accent)]">{notice}</p> : null}
+		<div className="min-w-0">
+			<div aria-live="polite" className="wc-messages">
+				{error ? <Message tone="danger">{error}</Message> : null}
+				{notice ? <Message>{notice}</Message> : null}
 			</div>
 
-			<Step number={1} title="Twitch verknüpfen" done={Boolean(me.twitch)}>
-				{me.twitch ? (
-					<div className="flex items-center gap-3">
-						{me.twitch.profileImageUrl ? (
-							<Image
-								src={me.twitch.profileImageUrl}
-								alt=""
-								width={40}
-								height={40}
-								unoptimized
-								className="size-10 shrink-0 rounded-full border border-[var(--line)] object-cover"
-							/>
-						) : null}
-						<p>
-							Verknüpft mit <span className="font-semibold text-[var(--text)]">twitch.tv/{me.twitch.login}</span>. Darüber prüfen wir, ob einer von euch live ist.
-						</p>
-					</div>
-				) : (
-					<>
-						<p>Während der Timer läuft, muss einer von euch beiden auf Twitch live sein. Dafür brauchen wir deinen Twitch-Namen.</p>
-						<a href="/api/twitch/connect?from=winchallenge" className="button mt-4" style={{ background: "#9146ff", color: "#fff" }}>
-							Twitch verknüpfen
-						</a>
-					</>
-				)}
-			</Step>
-
-			<Step number={2} title="Anmelden" done={signedUp}>
-				{signedUp ? (
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<p>Du bist dabei.</p>
-						{closed || (me.team && me.team.status !== "forming" && me.team.status !== "ready") ? null : (
-							<button
-								type="button"
-								className="button small ghost"
-								disabled={busy}
-								onClick={() => {
-									const warning = me.team ? "Wirklich abmelden? Du verlässt dabei auch dein Team." : "Wirklich abmelden?";
-									if (window.confirm(warning)) void act("/api/winchallenge/signup", undefined, "Du bist abgemeldet.", "DELETE");
-								}}
-							>
-								Abmelden
-							</button>
-						)}
-					</div>
-				) : (
-					<SignUpForm
-						disabled={busy || !me.twitch || closed || !challenge.signupOpen}
-						reason={!me.twitch ? "Verknüpfe zuerst Twitch." : !challenge.signupOpen || closed ? "Die Anmeldung ist gerade geschlossen." : null}
-						onSubmit={() => act("/api/winchallenge/signup", { acceptRules: true }, "Du bist angemeldet.")}
-					/>
-				)}
-			</Step>
-
-			{signedUp ? (
-				<Step number={3} title="Team bilden" done={Boolean(me.team && me.team.members.length === 2)}>
-					{me.team && me.team.members.length === 2 ? null : <NeedsPartnerNotice className="mb-4" />}
-					{me.team ? <TeamBox me={me} busy={busy} closed={closed} act={act} /> : <TeamForms busy={busy || closed} act={act} />}
+			<ol className="wc-steps">
+				<Step number={1} title="Twitch verknüpfen" done={Boolean(me.twitch)}>
+					{me.twitch ? (
+						<div className="flex items-center gap-3">
+							<Avatar member={{ name: me.twitch.login, avatar: me.twitch.profileImageUrl || null }} size={40} />
+							<p>
+								Verknüpft mit <span className="font-semibold text-[var(--text)]">twitch.tv/{me.twitch.login}</span>. Darüber prüfen wir, ob einer von euch live ist.
+							</p>
+						</div>
+					) : (
+						<>
+							<p>Während der Timer läuft, muss einer von euch beiden auf Twitch live sein. Dafür brauchen wir deinen Twitch-Namen.</p>
+							<a href="/api/twitch/connect?from=winchallenge" className="button twitch mt-4">
+								Twitch verknüpfen
+							</a>
+						</>
+					)}
 				</Step>
-			) : null}
 
-			{signedUp && me.participant ? <SubTarget me={me} busy={busy} act={act} /> : null}
+				<Step number={2} title="Anmelden" done={signedUp}>
+					{signedUp ? (
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<p>Du bist dabei.</p>
+							{closed || (me.team && me.team.status !== "forming" && me.team.status !== "ready") ? null : (
+								<button
+									type="button"
+									className="button small ghost"
+									disabled={busy}
+									onClick={() => {
+										const warning = me.team ? "Wirklich abmelden? Du verlässt dabei auch dein Team." : "Wirklich abmelden?";
+										if (window.confirm(warning)) void act("/api/winchallenge/signup", undefined, "Du bist abgemeldet.", "DELETE");
+									}}
+								>
+									Abmelden
+								</button>
+							)}
+						</div>
+					) : (
+						<SignUpForm
+							disabled={busy || !me.twitch || closed || !challenge.signupOpen}
+							reason={!me.twitch ? "Verknüpfe zuerst Twitch." : !challenge.signupOpen || closed ? "Die Anmeldung ist gerade geschlossen." : null}
+							onSubmit={() => act("/api/winchallenge/signup", { acceptRules: true }, "Du bist angemeldet.")}
+						/>
+					)}
+				</Step>
+
+				{signedUp ? (
+					<Step number={3} title="Team bilden" done={Boolean(me.team && me.team.members.length === 2)}>
+						{me.team && me.team.members.length === 2 ? null : <NeedsPartnerNotice />}
+						{me.team ? <TeamBox me={me} busy={busy} closed={closed} act={act} /> : <TeamForms busy={busy || closed} act={act} />}
+					</Step>
+				) : null}
+
+				{signedUp && me.participant ? <SubTarget me={me} busy={busy} act={act} /> : null}
+			</ol>
 		</div>
 	);
 }
@@ -181,8 +164,8 @@ function SignUpForm({ disabled, reason, onSubmit }: { disabled: boolean; reason:
 				<li>Wer seinen Sub nicht verschenkt, steht öffentlich in der Rangliste und ist bei der nächsten Win Challenge gesperrt.</li>
 				<li>Fair Play unter Freunden. Die Orga kann Zeiten korrigieren und Teams entfernen.</li>
 			</ul>
-			<label className="mt-4 flex items-start gap-2 text-[var(--text)]">
-				<input type="checkbox" className="mt-1.5" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+			<label className="wc-check">
+				<input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
 				Ich habe die Regeln gelesen und zahle meinen Einsatz (1 Sub).
 			</label>
 			<button type="button" className="button primary mt-4" disabled={disabled || !accepted} onClick={onSubmit}>
@@ -214,7 +197,7 @@ function TeamForms({ busy, act }: { busy: boolean; act: Act }) {
 				</label>
 				<input
 					id="wc-team-name"
-					className={input}
+					className="wc-input"
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 					minLength={2}
@@ -232,7 +215,7 @@ function TeamForms({ busy, act }: { busy: boolean; act: Act }) {
 				</label>
 				<input
 					id="wc-join-code"
-					className={`${input} font-mono uppercase tracking-[0.2em]`}
+					className="wc-input font-mono uppercase tracking-[0.2em]"
 					value={code}
 					onChange={(event) => setCode(event.target.value)}
 					maxLength={12}
@@ -259,14 +242,18 @@ function TeamBox({ me, busy, closed, act }: { me: Extract<MeResponse, { loggedIn
 	}
 	return (
 		<div className="grid gap-4">
-			<p>
-				Team <span className="font-semibold text-[var(--text)]">{team.name}</span>: {team.members.map((member) => member.name).join(" + ")}
-				{team.members.length < 2 ? " (wartet auf Partner)" : ""}
-			</p>
+			<div className="flex items-center gap-4">
+				<DuoAvatars members={team.members} size={56} />
+				<p>
+					<strong className="block text-lg text-[var(--text)]">{team.name}</strong>
+					{team.members.map((member) => member.name).join(" + ")}
+					{team.members.length < 2 ? " wartet auf einen Partner" : ""}
+				</p>
+			</div>
 			{!started ? (
 				<div className="flex flex-wrap items-center gap-3">
-					<span className="text-xs">Beitrittscode</span>
-					<span className="rounded-lg border border-[var(--line-strong)] px-3 py-1.5 font-mono text-lg tracking-[0.25em] text-[var(--text)]">{team.joinCode}</span>
+					<span>Code für deinen Partner</span>
+					<span className="wc-code">{team.joinCode}</span>
 					<button type="button" className="button small ghost" onClick={() => void copy()}>
 						{copied ? "Kopiert" : "Kopieren"}
 					</button>
@@ -325,11 +312,8 @@ function SubTarget({ me, busy, act }: { me: MyState; busy: boolean; act: Act }) 
 		void act("/api/winchallenge/me", { subTarget: "channel", channel }, "Kanal gespeichert.", "PATCH");
 	}
 	return (
-		<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-			<h2 className="font-display text-lg font-semibold text-[var(--text)]">Subs bei Gewinn</h2>
-			<p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-				Falls ihr in die Top 3 kommt: auf welchem Kanal sollen deine geschenkten Subs landen? Nur Twitch-Affiliates und Partner können Subs bekommen.
-			</p>
+		<Step number={4} title="Subs bei Gewinn" done={choice === current && destination.receivesSubs === true}>
+			<p>Falls ihr in die Top 3 kommt: auf welchem Kanal sollen deine geschenkten Subs landen? Nur Twitch-Affiliates und Partner können Subs bekommen.</p>
 			<div className="mt-4 max-w-sm">
 				<ThemedSelect
 					value={choice}
@@ -353,7 +337,7 @@ function SubTarget({ me, busy, act }: { me: MyState; busy: boolean; act: Act }) 
 					<label className="grid flex-1 gap-1 text-sm text-[var(--muted)]">
 						Twitch-Kanal
 						<input
-							className={input}
+							className="wc-input"
 							value={channel}
 							onChange={(event) => setChannel(event.target.value)}
 							placeholder="kanalname…"
@@ -367,13 +351,13 @@ function SubTarget({ me, busy, act }: { me: MyState; busy: boolean; act: Act }) 
 				</form>
 			) : null}
 			{choice === current && destination.receivesSubs === false ? (
-				<p className="mt-3 rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">
+				<Message tone="danger">
 					twitch.tv/{destination.login} ist kein Affiliate, dort kann niemand Subs verschenken. Wähl einen anderen Kanal. Sonst werden dir deine Subs auf twitch.tv/
 					{destination.fallback} geschenkt.
-				</p>
+				</Message>
 			) : choice === current && destination.receivesSubs ? (
-				<p className="mt-3 text-sm text-[var(--muted)]">Subs gehen auf twitch.tv/{destination.login}.</p>
+				<p className="mt-3">Subs gehen auf twitch.tv/{destination.login}.</p>
 			) : null}
-		</section>
+		</Step>
 	);
 }

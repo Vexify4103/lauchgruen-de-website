@@ -1,8 +1,12 @@
 /** Building blocks shared by the start page and the Win Challenge page. */
+import Link from "next/link";
+import type { ReactNode } from "react";
 import type { PublicMember, PublicTeam } from "@/lib/winchallenge/view";
 
+type Face = Pick<PublicMember, "name" | "avatar">;
+
 /** Two overlapping Twitch pictures; an empty slot shows that a partner is missing. */
-export function DuoAvatars({ members, size = 44 }: { members: PublicMember[]; size?: number }) {
+export function DuoAvatars({ members, size = 44 }: { members: Face[]; size?: number }) {
 	const slots = [members[0], members[1]];
 	return (
 		<span className="duo" style={{ "--duo-size": `${size}px` } as React.CSSProperties} aria-hidden="true">
@@ -17,6 +21,47 @@ export function DuoAvatars({ members, size = 44 }: { members: PublicMember[]; si
 				)
 			)}
 		</span>
+	);
+}
+
+/** Single Twitch picture with the first letter as fallback. */
+export function Avatar({ member, size = 44 }: { member: Face; size?: number }) {
+	return (
+		<span className="duo" style={{ "--duo-size": `${size}px` } as React.CSSProperties} aria-hidden="true">
+			{member.avatar ? (
+				// eslint-disable-next-line @next/next/no-img-element
+				<img src={member.avatar} alt="" width={size} height={size} />
+			) : (
+				<span>{member.name.slice(0, 1).toUpperCase()}</span>
+			)}
+		</span>
+	);
+}
+
+export function BackLink() {
+	return (
+		<Link href="/winchallenge" className="wc-back">
+			<span aria-hidden="true">←</span> Zur Win Challenge
+		</Link>
+	);
+}
+
+/** Top of every Win Challenge subpage. */
+export function SubpageHeader({ title, children }: { title: string; children?: ReactNode }) {
+	return (
+		<header className="wc-sub-header">
+			<BackLink />
+			<h1>{title}</h1>
+			{children ? <p>{children}</p> : null}
+		</header>
+	);
+}
+
+export function Message({ tone, children }: { tone?: "danger" | "amber"; children: ReactNode }) {
+	return (
+		<p className="wc-message" data-tone={tone}>
+			{children}
+		</p>
 	);
 }
 

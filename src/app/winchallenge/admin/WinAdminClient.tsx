@@ -5,6 +5,7 @@ import { ThemedSelect } from "@/components/ThemedSelect";
 import type { SubChannelInfo } from "@/lib/winchallenge/subcheck";
 import { formatElapsed } from "@/lib/winchallenge/timer";
 import type { WinChallenge, WinGame, WinParticipant, WinPayout, WinTeam, WinTeamStatus } from "@/lib/winchallenge/types";
+import { Message, SubpageHeader } from "../parts";
 import { formatDateTime, fromLocalInput, toLocalInput, winFetch } from "../win-api";
 
 type AdminTeam = WinTeam & { elapsedMs: number; playMs: Record<string, number> };
@@ -60,10 +61,10 @@ const label = "grid gap-1.5 text-xs font-medium text-[var(--muted)]";
 
 function Panel({ title, description, children, actions }: { title: string; description?: string; children: ReactNode; actions?: ReactNode }) {
 	return (
-		<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
+		<section className="wc-panel">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div>
-					<h2 className="font-display text-lg font-semibold text-[var(--text)]">{title}</h2>
+					<h2 className="wc-block-title">{title}</h2>
 					{description ? <p className="mt-1 max-w-3xl text-sm leading-6 text-[var(--muted)]">{description}</p> : null}
 				</div>
 				{actions}
@@ -113,19 +114,15 @@ export function WinAdminClient() {
 	}
 
 	return (
-		<div className="grid gap-6">
-			<header>
-				<p className="text-xs font-semibold text-[var(--accent)]">Win Challenge</p>
-				<h1 className="mt-1 font-display text-3xl font-semibold text-[var(--text)]">Admin</h1>
-				<p className="mt-2 text-sm text-[var(--muted)]">
-					{state.challenge
-						? `${state.challenge.name} · ${CHALLENGE_STATUS[state.challenge.status]} · Start ${formatDateTime(state.challenge.startAt)}`
-						: "Noch keine Challenge angelegt."}
-				</p>
-			</header>
-			<div aria-live="polite" className="grid gap-2">
-				{error ? <p className="rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p> : null}
-				{notice ? <p className="rounded-lg border border-[var(--line-strong)] px-3 py-2 text-sm text-[var(--accent)]">{notice}</p> : null}
+		<div className="stage wc">
+			<SubpageHeader title="Admin">
+				{state.challenge
+					? `${state.challenge.name}, ${CHALLENGE_STATUS[state.challenge.status]}, Start ${formatDateTime(state.challenge.startAt)}`
+					: "Noch keine Challenge angelegt."}
+			</SubpageHeader>
+			<div aria-live="polite" className="wc-messages">
+				{error ? <Message tone="danger">{error}</Message> : null}
+				{notice ? <Message>{notice}</Message> : null}
 			</div>
 			<SetupPanel
 				challenge={state.challenge}

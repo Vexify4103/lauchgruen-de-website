@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { MyPayout, MyState } from "@/lib/winchallenge/me";
 import type { WinPayoutStatus } from "@/lib/winchallenge/types";
+import { Avatar, Message } from "../parts";
 import { formatDateTime, winFetch } from "../win-api";
 
 type MeResponse = ({ loggedIn: false } | ({ loggedIn: true } & MyState)) & { message?: string };
@@ -88,57 +89,38 @@ export function EinsatzClient() {
 	const { give, receive } = me.payouts;
 	const payerLogin = me.twitch?.login ?? me.participant.twitchLogin;
 	return (
-		<div className="grid gap-4">
-			<div aria-live="polite" className="grid gap-2">
-				{error ? <p className="rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p> : null}
-				{notice ? (
-					<p
-						className={`rounded-lg border px-3 py-2 text-sm ${notice.error ? "border-[var(--danger)] text-[var(--danger)]" : "border-[var(--line)] text-[var(--text)]"}`}
-					>
-						{notice.text}
-					</p>
-				) : null}
+		<div className="wc-stake">
+			<div aria-live="polite" className="wc-messages">
+				{error ? <Message tone="danger">{error}</Message> : null}
+				{notice ? <Message tone={notice.error ? "danger" : undefined}>{notice.text}</Message> : null}
 			</div>
 
-			<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-				<h2 className="font-display text-lg font-semibold text-[var(--text)]">Du schenkst</h2>
-				{give.length === 0 ? (
-					<p className="mt-3 text-sm text-[var(--muted)]">
-						Du schuldest keinen Sub. Entweder warst du ohne Partner, oder es gibt niemanden außerhalb deines Teams, der etwas bekommt.
-					</p>
-				) : (
-					<>
-						{give.map((payout) => (
-							<GiveRow key={payout.id} payout={payout} busy={busy === payout.id} onPaid={() => mark(payout.id, "paid")} />
-						))}
-						<ul className="mt-5 grid list-disc gap-1 pl-5 text-sm text-[var(--muted)]">
-							<li>
-								Verschenke mit deinem verknüpften Twitch-Konto <span className="font-mono text-[var(--text)]">{payerLogin}</span>, sonst erkennt die Seite den Sub
-								nicht.
-							</li>
-							<li>Nicht anonym verschenken. Anonyme Gifts kann niemand dir zuordnen.</li>
-							<li>Wer seinen Sub nicht verschenkt, steht öffentlich in der Rangliste und ist bei der nächsten Win Challenge gesperrt.</li>
-						</ul>
-					</>
-				)}
-			</section>
+			{give.length === 0 ? (
+				<section className="wc-block">
+					<h2 className="wc-block-title">Du schenkst nichts</h2>
+					<p className="mt-2 text-[var(--muted)]">Entweder warst du ohne Partner, oder es gibt niemanden außerhalb deines Teams, der etwas bekommt.</p>
+				</section>
+			) : (
+				give.map((payout) => <GiveCard key={payout.id} payout={payout} payerLogin={payerLogin} busy={busy === payout.id} onPaid={() => mark(payout.id, "paid")} />)
+			)}
 
 			{me.subChannel ? <SubChannelBox channel={me.subChannel} busy={busy === "check"} onCheck={check} /> : null}
 
 			{receive.length ? (
-				<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-					<h2 className="font-display text-lg font-semibold text-[var(--text)]">Du bekommst {receive.length === 1 ? "1 Sub" : `${receive.length} Subs`}</h2>
-					<p className="mt-1 text-sm text-[var(--muted)]">
+				<section className="wc-block">
+					<h2 className="wc-block-title">Du bekommst {receive.length === 1 ? "1 Sub" : `${receive.length} Subs`}</h2>
+					<p className="mt-2 text-[var(--muted)]">
 						{receive.every((payout) => payout.channelConnected)
 							? "Die Seite prüft die Subs selbst über Twitch. Manuell bestätigen musst du nur anonyme Gifts."
 							: "Bestätige jeden Sub, sobald er angekommen ist. Verbundene Kanäle prüft die Seite selbst."}
 					</p>
-					<ul className="mt-4 grid gap-2">
+					<ul className="wc-rows">
 						{receive.map((payout) => (
-							<li key={payout.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-4 py-3">
-								<span className="text-sm">
-									<span className="font-semibold text-[var(--text)]">{payout.otherName}</span>
-									<span className="block text-xs text-[var(--muted)]">
+							<li key={payout.id}>
+								<Avatar member={{ name: payout.otherName, avatar: payout.otherAvatar }} />
+								<span>
+									<strong>{payout.otherName}</strong>
+									<span className="block text-sm text-[var(--muted)]">
 										auf Kanal {payout.channel}
 										{payout.fallbackFrom ? ` (statt ${payout.fallbackFrom}, kein Affiliate)` : ""} · {STATUS[payout.status]}
 										{payout.confirmedBy === "Twitch"
@@ -153,7 +135,7 @@ export function EinsatzClient() {
 								) : payout.channelConnected ? (
 									<button
 										type="button"
-										className="text-xs text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)] disabled:opacity-50"
+										className="text-sm text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)] disabled:opacity-50"
 										disabled={busy === payout.id}
 										onClick={() => {
 											if (window.confirm(`Sub von ${payout.otherName} manuell bestätigen? Nur nötig, wenn er anonym verschenkt wurde.`))
@@ -177,17 +159,17 @@ export function EinsatzClient() {
 }
 
 function Box({ children }: { children: React.ReactNode }) {
-	return <section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-6 text-sm text-[var(--muted)]">{children}</section>;
+	return <p className="wc-notice">{children}</p>;
 }
 
 function SubChannelBox({ channel, busy, onCheck }: { channel: NonNullable<MyState["subChannel"]>; busy: boolean; onCheck: () => void }) {
 	const info = channel.connected;
 	return (
-		<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-			<h2 className="font-display text-lg font-semibold text-[var(--text)]">Automatische Prüfung</h2>
+		<section className="wc-block">
+			<h2 className="wc-block-title">Automatische Prüfung</h2>
 			{info ? (
 				<>
-					<p className="mt-1 text-sm text-[var(--muted)]">
+					<p className="mt-2 max-w-[65ch] text-[var(--muted)]">
 						Kanal <span className="text-[var(--text)]">{channel.login}</span> ist verbunden. Die Seite bestätigt verschenkte Subs auf deinem Kanal selbst.
 						{info.lastCheckAt ? ` Zuletzt geprüft ${formatDateTime(info.lastCheckAt)}.` : ""}
 					</p>
@@ -205,11 +187,11 @@ function SubChannelBox({ channel, busy, onCheck }: { channel: NonNullable<MyStat
 				</>
 			) : (
 				<>
-					<p className="mt-1 text-sm text-[var(--muted)]">
+					<p className="mt-2 max-w-[65ch] text-[var(--muted)]">
 						Auf deinem Kanal <span className="text-[var(--text)]">{channel.login}</span> werden Subs verschenkt. Verbinde ihn einmal mit Twitch, dann erkennt die Seite
 						die Subs selbst und bestätigt sie. Die Seite liest dafür nur deine Abonnentenliste.
 					</p>
-					<a href="/api/twitch/connect?purpose=subs" className="button small mt-4" style={{ background: "#9146ff", color: "#fff" }}>
+					<a href="/api/twitch/connect?purpose=subs" className="button twitch mt-4">
 						Kanal mit Twitch verbinden
 					</a>
 				</>
@@ -218,45 +200,56 @@ function SubChannelBox({ channel, busy, onCheck }: { channel: NonNullable<MyStat
 	);
 }
 
-function GiveRow({ payout, busy, onPaid }: { payout: MyPayout; busy: boolean; onPaid: () => void }) {
+function GiveCard({ payout, payerLogin, busy, onPaid }: { payout: MyPayout; payerLogin: string; busy: boolean; onPaid: () => void }) {
 	// Twitch does not let a streamer receive a sub on their own channel: then any viewer gets the gift.
 	const ownChannel = payout.channel.toLowerCase() === payout.otherTwitch.toLowerCase();
+	const done = payout.status !== "open";
 	return (
-		<div className="mt-4 grid gap-4">
-			<p className="text-base leading-7 text-[var(--text)]">
-				1 Sub für <span className="font-semibold">{payout.otherName}</span> auf dem Kanal <span className="font-semibold">{payout.channel}</span>
-			</p>
-			{payout.fallbackFrom ? (
-				<p className="text-sm text-[var(--muted)]">
-					Gewählt war twitch.tv/{payout.fallbackFrom}, aber der Kanal ist kein Affiliate. Deshalb geht der Sub auf {payout.channel}.
+		<section className="wc-give" data-done={done ? "" : undefined}>
+			<Avatar member={{ name: payout.otherName, avatar: payout.otherAvatar }} size={96} />
+			<div className="min-w-0">
+				<h2>Schenk {payout.otherName} einen Sub</h2>
+				<p>
+					auf dem Kanal <strong>{payout.channel}</strong>, für Platz {payout.place}
 				</p>
-			) : null}
-			<p className="text-sm text-[var(--muted)]">
-				{ownChannel ? (
-					<>
-						Öffne den Kanal, wähle „Sub verschenken“ und verschenke 1 Sub an die Community oder an einen beliebigen Zuschauer. Der Streamer selbst kann auf seinem
-						eigenen Kanal keinen Sub bekommen. Platz {payout.place}.
-					</>
-				) : (
-					<>
-						Öffne den Kanal, wähle „Sub verschenken“ und gib als Empfänger{" "}
-						<span className="font-mono text-[var(--text)]">{payout.otherTwitch || payout.otherName}</span> ein. Hat {payout.otherName} dort schon einen Sub und Twitch
-						lässt es nicht zu, verschenke den Sub an einen beliebigen Zuschauer. Platz {payout.place}.
-					</>
-				)}
-			</p>
-			<div className="flex flex-wrap items-center gap-3">
-				<a href={`https://www.twitch.tv/${payout.channel}`} target="_blank" rel="noreferrer" className="button" style={{ background: "#9146ff", color: "#fff" }}>
-					Kanal öffnen
-				</a>
-				{payout.status === "open" ? (
-					<button type="button" className="button primary" disabled={busy} onClick={onPaid}>
-						Erledigt
-					</button>
-				) : (
-					<span className="text-sm font-semibold text-[var(--accent)]">{STATUS[payout.status]} ✓</span>
-				)}
+				{payout.fallbackFrom ? (
+					<p>
+						Gewählt war twitch.tv/{payout.fallbackFrom}, aber der Kanal ist kein Affiliate. Deshalb geht der Sub auf {payout.channel}.
+					</p>
+				) : null}
+				<ol>
+					<li>
+						Öffne den Kanal mit deinem verknüpften Twitch-Konto <strong>{payerLogin}</strong>, sonst erkennt die Seite den Sub nicht.
+					</li>
+					<li>
+						{ownChannel ? (
+							<>
+								Wähle „Sub verschenken“ und verschenke 1 Sub an die Community oder an einen beliebigen Zuschauer. Der Streamer selbst kann auf seinem eigenen Kanal
+								keinen Sub bekommen.
+							</>
+						) : (
+							<>
+								Wähle „Sub verschenken“ und gib als Empfänger <strong>{payout.otherTwitch || payout.otherName}</strong> ein. Hat {payout.otherName} dort schon einen
+								Sub und Twitch lässt es nicht zu, verschenke den Sub an einen beliebigen Zuschauer.
+							</>
+						)}
+					</li>
+					<li>Nicht anonym verschenken. Anonyme Gifts kann dir niemand zuordnen.</li>
+				</ol>
+				<div className="stage-actions">
+					<a href={`https://www.twitch.tv/${payout.channel}`} target="_blank" rel="noreferrer" className="button twitch">
+						Kanal öffnen
+					</a>
+					{done ? (
+						<span className="wc-done">{STATUS[payout.status]} ✓</span>
+					) : (
+						<button type="button" className="button primary" disabled={busy} onClick={onPaid}>
+							Erledigt
+						</button>
+					)}
+				</div>
+				{done ? null : <p className="wc-give-rule">Wer seinen Sub nicht verschenkt, steht öffentlich in der Rangliste und ist bei der nächsten Win Challenge gesperrt.</p>}
 			</div>
-		</div>
+		</section>
 	);
 }

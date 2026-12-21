@@ -6,6 +6,7 @@ import type { MyState } from "@/lib/winchallenge/me";
 import { formatElapsed } from "@/lib/winchallenge/timer";
 import type { WinGame, WinTeamStatus } from "@/lib/winchallenge/types";
 import { NeedsPartnerNotice } from "../NeedsPartnerNotice";
+import { BackLink, DuoAvatars, Message, SubpageHeader } from "../parts";
 import { winFetch } from "../win-api";
 
 type MeResponse = ({ loggedIn: false } | ({ loggedIn: true } & MyState)) & { message?: string };
@@ -89,7 +90,7 @@ export function ControlClient() {
 				<Link href="/winchallenge/mitmachen" className="font-semibold text-[var(--accent)] underline-offset-2 hover:underline">
 					Zur Anmeldung
 				</Link>
-				{me.participant ? <NeedsPartnerNotice className="mt-3" /> : null}
+				{me.participant ? <NeedsPartnerNotice /> : null}
 			</Notice>
 		);
 	}
@@ -105,32 +106,25 @@ export function ControlClient() {
 	const busy = pending !== null;
 
 	return (
-		<div className="mx-auto grid max-w-3xl gap-4">
-			<header className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-				<div className="flex flex-wrap items-start justify-between gap-3">
-					<div>
-						<p className="text-xs font-semibold text-[var(--accent)]">{challenge.name}</p>
-						<h1 className="mt-1 font-display text-2xl font-semibold text-[var(--text)]">{team.name}</h1>
-						<p className="mt-1 text-sm text-[var(--muted)]">{team.members.map((member) => member.name).join(" + ")}</p>
+		<div className="stage wc">
+			<BackLink />
+			<header className="wc-control">
+				<div className="wc-control-team">
+					<DuoAvatars members={team.members} size={72} />
+					<div className="min-w-0">
+						<h1>{team.name}</h1>
+						<p>
+							{team.members.map((member) => member.name).join(" + ")} <LiveBadge live={team.live} />
+						</p>
 					</div>
-					<LiveBadge live={team.live} />
 				</div>
-				<p className="mt-5 font-mono text-5xl font-semibold tabular-nums text-[var(--text)] sm:text-6xl" aria-live="off">
-					{formatElapsed(elapsed)}
-				</p>
-				<p className="mt-2 text-sm text-[var(--muted)]">
-					{STATUS_LABEL[team.status]} · {team.done}/{challenge.games.length} geschafft
-				</p>
-
-				<div className="mt-5 flex flex-wrap gap-3">
-					{team.status === "forming" ? (
-						<div className="grid gap-3">
-							<NeedsPartnerNotice />
-							<p className="text-sm text-[var(--muted)]">
-								Team-Code für deinen Partner: <span className="font-mono text-[var(--text)]">{team.joinCode}</span>
-							</p>
-						</div>
-					) : null}
+				<div className="wc-control-clock">
+					<b aria-live="off">{formatElapsed(elapsed)}</b>
+					<small>
+						{STATUS_LABEL[team.status]}, {team.done} von {challenge.games.length} geschafft
+					</small>
+				</div>
+				<div className="wc-control-actions">
 					{team.status === "ready" ? (
 						<BigButton primary disabled={busy || ended || untilStart > 0 || !liveOk} onClick={() => press({ action: "start" }, "start")}>
 							{untilStart > 0 ? `Start möglich in ${countdown(untilStart)}` : "Start"}
@@ -147,19 +141,28 @@ export function ControlClient() {
 						</BigButton>
 					) : null}
 				</div>
-				{active ? (
-					<p className="mt-3 text-xs text-[var(--muted)]">Die Uhr läuft ab dem offiziellen Start, auch in der Pause. Pause zeigt nur, dass ihr gerade nicht spielt.</p>
-				) : null}
-				{!liveOk && (team.status === "ready" || active) ? <p className="mt-3 text-sm text-[var(--amber)]">Einer von euch muss auf Twitch live sein.</p> : null}
-				{team.live === "twitch-down" ? (
-					<p className="mt-3 text-xs text-[var(--muted)]">Twitch ist gerade nicht erreichbar. Aktionen gehen trotzdem und werden vermerkt.</p>
-				) : null}
-				<div aria-live="polite">{error ? <p className="mt-3 rounded-lg border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">{error}</p> : null}</div>
 			</header>
 
-			<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-3 sm:p-4">
-				<h2 className="px-2 pb-2 pt-1 font-display text-lg font-semibold text-[var(--text)]">Spiele</h2>
-				<ul className="grid gap-2">
+			<div className="wc-messages">
+				{team.status === "forming" ? (
+					<>
+						<NeedsPartnerNotice />
+						<p className="flex flex-wrap items-center gap-3 text-[var(--muted)]">
+							Code für deinen Partner <span className="wc-code">{team.joinCode}</span>
+						</p>
+					</>
+				) : null}
+				{!liveOk && (team.status === "ready" || active) ? <Message tone="amber">Einer von euch muss auf Twitch live sein.</Message> : null}
+				{team.live === "twitch-down" ? <Message>Twitch ist gerade nicht erreichbar. Aktionen gehen trotzdem und werden vermerkt.</Message> : null}
+				<div aria-live="polite">{error ? <Message tone="danger">{error}</Message> : null}</div>
+				{active ? (
+					<p className="text-sm text-[var(--muted)]">Die Uhr läuft ab dem offiziellen Start, auch in der Pause. Pause zeigt nur, dass ihr gerade nicht spielt.</p>
+				) : null}
+			</div>
+
+			<section className="wc-block">
+				<h2 className="wc-block-title">Spiele</h2>
+				<ul className="wc-tasks">
 					{challenge.games.map((game) => (
 						<GameRow
 							key={game.id}
@@ -176,10 +179,8 @@ export function ControlClient() {
 
 			<OverlayLinks slug={team.slug} />
 
-			<div className="flex flex-wrap items-center justify-between gap-3 px-1">
-				<Link href={`/winchallenge/team/${team.slug}`} className="text-sm text-[var(--muted)] underline-offset-2 hover:underline">
-					Öffentliche Teamseite
-				</Link>
+			<div className="wc-control-footer">
+				<Link href={`/winchallenge/team/${team.slug}`}>Öffentliche Teamseite</Link>
 				{active && !ended ? (
 					<button
 						type="button"
@@ -198,22 +199,25 @@ export function ControlClient() {
 }
 
 function Notice({ children }: { children: React.ReactNode }) {
-	return <section className="mx-auto max-w-xl rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-6 text-sm text-[var(--muted)]">{children}</section>;
+	return (
+		<div className="stage wc">
+			<SubpageHeader title="Steuerung" />
+			<div className="wc-notice">{children}</div>
+		</div>
+	);
 }
 
 function LiveBadge({ live }: { live: Team["live"] }) {
-	const text = live === "live" ? "Live" : live === "offline" ? "Offline" : "Twitch?";
 	return (
-		<span className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-3 py-1 text-xs font-semibold text-[var(--text)]">
-			<span className={`size-2 rounded-full ${live === "live" ? "bg-[var(--live)]" : "bg-[var(--muted)]"}`} aria-hidden="true" />
-			{text}
+		<span className="wc-live" data-off={live === "live" ? undefined : ""}>
+			<i aria-hidden="true" /> {live === "live" ? "live" : live === "offline" ? "offline" : "Twitch unbekannt"}
 		</span>
 	);
 }
 
 function BigButton({ children, onClick, disabled, primary }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; primary?: boolean }) {
 	return (
-		<button type="button" onClick={onClick} disabled={disabled} className={`button ${primary ? "primary" : "ghost"} min-h-12 min-w-36 text-base`}>
+		<button type="button" onClick={onClick} disabled={disabled} className={`button ${primary ? "primary" : "ghost"} wc-big-button`}>
 			{children}
 		</button>
 	);
@@ -239,24 +243,25 @@ function GameRow({
 	const current = team.currentGameId === game.id;
 	const target = Math.max(1, game.target ?? 1);
 	const key = (action: string) => `${action}:${game.id}`;
-	const button = "button small min-h-10";
+	const button = "button small";
 
 	return (
-		<li className={`grid gap-3 rounded-xl border px-3 py-3 sm:grid-cols-[1fr_auto] sm:items-center ${current ? "border-[var(--accent)]" : "border-[var(--line)]"}`}>
-			<div className="min-w-0">
-				<p className="font-semibold text-[var(--text)]">
-					<span className={done ? "text-[var(--accent)]" : "text-[var(--muted)]"} aria-hidden="true">
-						{done ? "✓ " : current ? "▶ " : "○ "}
-					</span>
+		<li data-state={done ? "done" : current ? "current" : "open"}>
+			<span className="wc-task-mark" aria-hidden="true">
+				{done ? "✓" : ""}
+			</span>
+			<div className="wc-task-text">
+				<strong>
 					{game.title}
-				</p>
-				<p className="text-sm text-[var(--muted)]">
+					{done ? <span className="sr-only"> (geschafft)</span> : null}
+				</strong>
+				<span>
 					{game.goal}
-					{game.type === "counter" ? ` · ${progress.count}/${target} · Versuch ${progress.tries + 1}` : ""}
-				</p>
-				{game.note ? <p className="mt-1 text-xs text-[var(--text)]">Hinweis: {game.note}</p> : null}
+					{game.type === "counter" && !done ? `, Versuch ${progress.tries + 1}` : ""}
+				</span>
+				{game.note ? <small>{game.note}</small> : null}
 			</div>
-			<div className="flex flex-wrap items-center gap-2">
+			<div className="wc-task-actions">
 				{game.type === "check" ? (
 					done ? (
 						<button type="button" className={`${button} ghost`} disabled={disabled} onClick={() => press({ action: "undo", gameId: game.id }, key("undo"))}>
@@ -283,7 +288,7 @@ function GameRow({
 						>
 							−
 						</button>
-						<span className="min-w-12 text-center font-mono tabular-nums text-[var(--text)]">
+						<span className="wc-count">
 							{progress.count}/{target}
 						</span>
 						<button
@@ -315,7 +320,7 @@ function GameRow({
 						aria-pressed={current}
 						onClick={() => press({ action: "current", gameId: current ? null : game.id }, key("current"))}
 					>
-						{current ? "Spiele ich gerade ✓" : "Spiele ich gerade"}
+						{current ? "Spielen wir gerade" : "Als aktuell markieren"}
 					</button>
 				) : null}
 			</div>
@@ -338,18 +343,18 @@ function OverlayLinks({ slug }: { slug: string }) {
 		window.setTimeout(() => setCopied(null), 1500);
 	}
 	return (
-		<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5">
-			<h2 className="font-display text-lg font-semibold text-[var(--text)]">Overlays für OBS</h2>
-			<p className="mt-1 text-sm text-[var(--muted)]">Als Browserquelle einfügen. Die Links zeigen nur euren Fortschritt und sind ungefährlich.</p>
-			<ul className="mt-4 grid gap-2">
+		<section className="wc-block">
+			<h2 className="wc-block-title">Overlays für OBS</h2>
+			<p className="mt-2 text-[var(--muted)]">Als Browserquelle einfügen. Die Links zeigen nur euren Fortschritt und sind ungefährlich.</p>
+			<ul className="wc-rows">
 				{links.map((link) => (
-					<li key={link.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] px-3 py-2">
-						<span className="text-sm text-[var(--text)]">{link.label}</span>
+					<li key={link.key}>
+						<span>{link.label}</span>
 						<span className="flex gap-2">
 							<a href={link.url} target="_blank" rel="noreferrer" className="button small ghost">
 								Vorschau
 							</a>
-							<button type="button" className="button small primary" onClick={() => void copy(link.key, link.url)}>
+							<button type="button" className="button small ghost" onClick={() => void copy(link.key, link.url)}>
 								{copied === link.key ? "Kopiert" : "Link kopieren"}
 							</button>
 						</span>
