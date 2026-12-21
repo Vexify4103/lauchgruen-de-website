@@ -173,7 +173,7 @@ export function SwissBracket({
 									})}
 								</ol>
 								{placement ? (
-									<p className="mt-2 text-center text-[11px] leading-4 text-[var(--muted)]">
+									<p className="mt-2 text-center text-xs leading-4 text-[var(--muted)]">
 										Seeds kommen aus den Entscheidungsspielen, nicht aus der Bilanz. #1/#2 und #7/#8 spielen nur drei Runden.
 									</p>
 								) : null}
@@ -238,7 +238,7 @@ function BucketBox({
 		<div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--panel-solid)]">
 			<div className="bg-[var(--bg-soft)] px-2 py-1 text-center font-mono text-xs text-[var(--muted)]">
 				{bucket.record ? recordLabel(bucket.record) : bucket.key}
-				{bucket.note ? <span className="block font-sans text-[11px] font-medium text-[var(--accent)]">Entscheidet {bucket.note}</span> : null}
+				{bucket.note ? <span className="block font-sans text-xs font-medium text-[var(--accent)]">Entscheidet {bucket.note}</span> : null}
 			</div>
 			<ul>
 				{bucket.pairings.map((pairing) => {
@@ -254,7 +254,7 @@ function BucketBox({
 							} ${involved ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]" : ""}`}
 						>
 							<TeamTag name={pairing.teamAName} tag={tagOf(pairing.teamAName)} won={Boolean(winnerA)} lost={Boolean(winnerB)} onSelect={onSelect} align="right" />
-							<span className={`w-8 text-center text-[11px] ${live ? "font-semibold text-[var(--live)]" : "text-[var(--muted)]"}`}>
+							<span className={`w-8 text-center text-xs ${live ? "font-semibold text-[var(--live)]" : "text-[var(--muted)]"}`}>
 								{pairing.bye ? "frei" : live ? "live" : pairing.winnerTeamKey ? (winnerA ? "1:0" : "0:1") : "vs"}
 							</span>
 							<TeamTag
@@ -274,7 +274,7 @@ function BucketBox({
 						className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 border-t border-[var(--line)] px-3 py-1.5 text-sm text-[var(--muted)] first:border-t-0"
 					>
 						<span className="text-right">—</span>
-						<span className="w-8 text-center text-[11px]">vs</span>
+						<span className="w-8 text-center text-xs">vs</span>
 						<span>—</span>
 					</li>
 				))}

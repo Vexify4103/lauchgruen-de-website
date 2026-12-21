@@ -64,7 +64,7 @@ export default async function ApplyPage() {
 						{tournamentName} wird gerade vorbereitet. Deine Discord-Anmeldung und Riot-Verifizierung bleiben für die spätere Bewerbung erhalten. Den finalen Termin
 						veröffentlicht die Orga, sobald er bestätigt ist.
 					</p>
-					<Link href="/tournament" className="button secondary mt-6">
+					<Link href="/tournament" className="button ghost mt-6">
 						Zurück zur Übersicht
 					</Link>
 				</section>
@@ -86,7 +86,7 @@ export default async function ApplyPage() {
 								? `Die Anmeldung war bis ${deadlineLabel} möglich. Bei dringenden Rückfragen melde dich bitte direkt beim Orga-Team im Discord.`
 								: `Die Anmeldung für ${tournamentName} öffnet wieder, sobald die Orga den nächsten Bewerbungszeitraum freigibt.`}
 					</p>
-					<Link href="/tournament" className="button secondary mt-6">
+					<Link href="/tournament" className="button ghost mt-6">
 						Zurück zur Übersicht
 					</Link>
 				</section>
@@ -197,22 +197,22 @@ export default async function ApplyPage() {
 							<div className="mt-4 grid gap-3">
 								{discordIdentity ? (
 									<div className="rounded-2xl border border-lime-200/20 bg-lime-200/10 px-5 py-4">
-										<div className="text-xs font-black uppercase tracking-[0.2em] text-lime-100/62">Dein Discord-Konto</div>
-										<div className="mt-2 font-black text-lime-50">Discord verbunden</div>
+										<div className="text-xs font-bold text-lime-100/62">Dein Discord-Konto</div>
+										<div className="mt-2 font-bold text-lime-50">Discord verbunden</div>
 										<div className="mt-1 text-sm font-bold text-lime-50/72">{discordIdentity.handle}</div>
 										<div className="mt-3">
 											<AccountLogoutButton
 												returnUrl="/tournament/apply"
 												label="Trennen"
 												pendingLabel="Wird getrennt …"
-												className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-100/62 underline decoration-lime-200/30 underline-offset-4 hover:text-lime-100 disabled:cursor-wait disabled:opacity-55"
+												className="text-xs font-bold text-emerald-100/62 underline decoration-lime-200/30 underline-offset-4 hover:text-lime-100 disabled:cursor-wait disabled:opacity-55"
 											/>
 										</div>
 									</div>
 								) : (
 									<div className="rounded-2xl border border-indigo-200/18 bg-indigo-300/[0.07] px-5 py-4">
-										<div className="text-xs font-black uppercase tracking-[0.2em] text-indigo-100/62">Schritt 1 von 3</div>
-										<div className="mt-2 font-black text-indigo-50">Discord noch nicht verbunden</div>
+										<div className="text-xs font-bold text-indigo-100/62">Schritt 1 von 3</div>
+										<div className="mt-2 font-bold text-indigo-50">Discord noch nicht verbunden</div>
 										<p className="mt-2 text-xs leading-5 text-emerald-100/58">Die Anmeldung startest du direkt im Bewerbungsbereich.</p>
 									</div>
 								)}
@@ -237,7 +237,7 @@ export default async function ApplyPage() {
 									</li>
 								))}
 							</ul>
-							<Link href="/tournament/terms" className="button secondary mt-4">
+							<Link href="/tournament/terms" className="button ghost mt-4">
 								Vollständiges Regelwerk
 							</Link>
 						</details>
@@ -260,8 +260,8 @@ export default async function ApplyPage() {
 							/>
 						) : (
 							<div className="application-login">
-								<div className="text-xs font-black uppercase tracking-[0.28em] text-indigo-100/62">Deine Bewerbung beginnt hier</div>
-								<h2 className="mt-3 max-w-xl text-3xl font-black tracking-tight text-emerald-50 sm:text-4xl">Mit Discord anmelden und direkt weitermachen.</h2>
+								<div className="text-xs font-bold text-indigo-100/62">Deine Bewerbung beginnt hier</div>
+								<h2 className="mt-3 max-w-xl text-3xl font-bold tracking-tight text-emerald-50 sm:text-4xl">Mit Discord anmelden und direkt weitermachen.</h2>
 								<p className="mt-4 max-w-2xl text-sm leading-7 text-emerald-100/68">
 									Wir verknüpfen deine Bewerbung eindeutig mit deinem Discord-Account und prüfen anschließend deine Server-Mitgliedschaft. Danach kannst du hier
 									deinen Riot-Account verifizieren und das Formular ausfüllen.
@@ -292,8 +292,8 @@ export default async function ApplyPage() {
 function LoginStep({ number, label }: { number: string; label: string }) {
 	return (
 		<div className="rounded-2xl border border-white/9 bg-black/18 px-4 py-3">
-			<div className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-200/48">{number}</div>
-			<div className="mt-1 text-xs font-black text-emerald-50/82">{label}</div>
+			<div className="text-xs font-bold text-indigo-200/48">{number}</div>
+			<div className="mt-1 text-xs font-bold text-emerald-50/82">{label}</div>
 		</div>
 	);
 }

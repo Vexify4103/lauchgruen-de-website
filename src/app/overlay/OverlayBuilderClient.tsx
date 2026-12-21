@@ -440,13 +440,12 @@ export function OverlayBuilderClient({
 
 				<div className="builder-layout">
 					<aside className="builder-controls themed-scrollbar">
-						<div className="rounded-[1.5rem] border border-cyan-100/12 bg-gradient-to-r from-cyan-300/[0.08] to-lime-300/[0.06] px-4 py-3">
+						<div className="rounded-[1.5rem] border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
 							<div className="flex items-center justify-between gap-3">
 								<div>
-									<div className="text-[8px] font-black uppercase tracking-[0.24em] text-cyan-100/45">Control Deck</div>
-									<div className="mt-1 text-sm font-black">Einstellungen live bearbeiten</div>
+									<div className="mt-1 text-sm font-bold">Einstellungen live bearbeiten</div>
 								</div>
-								<span className={`size-2 rounded-full ${validRiotId ? "bg-lime-300 shadow-[0_0_12px_rgba(190,242,100,0.75)]" : "bg-amber-300/60"}`} />
+								<span className={`size-2 rounded-full ${validRiotId ? "bg-lime-300" : "bg-amber-300/60"}`} />
 							</div>
 						</div>
 						<Panel kicker="Account" title="Spieler und Stream" defaultOpen>
@@ -518,21 +517,21 @@ export function OverlayBuilderClient({
 								onChange={(value) => update("hideOutsideLeague", value)}
 								disabled={!config.streamer}
 							/>
-							<p className="text-[10px] leading-5 text-emerald-100/38">
+							<p className="text-xs leading-5 text-emerald-100/38">
 								{config.streamer
 									? "Blendet die OBS-Quelle aus, wenn der Kanal live ist, aber eine andere Twitch-Kategorie nutzt."
 									: "Wähle zuerst einen gefundenen Twitch-Kanal aus, um die Kategorie-Erkennung zu aktivieren."}
 							</p>
-							<div className="rounded-2xl border border-[#9146ff]/20 bg-gradient-to-br from-[#9146ff]/[0.12] to-black/10 p-4">
-								<div className="text-[9px] font-black uppercase tracking-[0.22em] text-[#d8c2ff]/65">Streamer-Erkennung</div>
-								<div className="mt-1 text-sm font-black text-white">Im Live-Spiel violett erscheinen</div>
-								<p className="mt-2 text-[11px] leading-5 text-emerald-100/52">
+							<div className="rounded-2xl border border-[#9146ff]/20 bg-[#9146ff]/[0.1] p-4">
+								<div className="text-xs font-bold text-[#d8c2ff]/65">Streamer-Erkennung</div>
+								<div className="mt-1 text-sm font-bold text-white">Im Live-Spiel violett erscheinen</div>
+								<p className="mt-2 text-xs leading-5 text-emerald-100/52">
 									Verbinde Twitch und verifiziere deine Riot-ID einmalig. Danach kannst du freiwillig erlauben, dass Community-Overlays deinen Twitch-Namen bei
 									Live-Game-Teilnehmern anzeigen.
 								</p>
 								<a
 									href={accountUrl}
-									className="mt-3 inline-flex rounded-xl border border-[#c9a8ff]/25 bg-[#9146ff]/20 px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#eadfff] transition hover:bg-[#9146ff]/30"
+									className="mt-3 inline-flex rounded-xl border border-[#c9a8ff]/25 bg-[#9146ff]/20 px-3 py-2 text-xs font-bold text-[#eadfff] transition hover:bg-[#9146ff]/30"
 								>
 									Verknüpfung verwalten
 								</a>
@@ -564,7 +563,7 @@ export function OverlayBuilderClient({
 							</Field>
 							{config.style === "freeform" ? (
 								<div className="grid gap-2">
-									<div className="rounded-xl border border-cyan-100/12 bg-cyan-200/[0.05] px-3 py-2.5 text-[11px] leading-5 text-cyan-50/58">
+									<div className="rounded-xl border border-cyan-100/12 bg-cyan-200/[0.05] px-3 py-2.5 text-xs leading-5 text-cyan-50/58">
 										In der Vorschau kannst du Bausteine direkt verschieben und am Griff unten rechts skalieren.
 									</div>
 									<Toggle
@@ -587,7 +586,7 @@ export function OverlayBuilderClient({
 									/>
 								</div>
 							) : config.style === "portrait" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-200/[0.05] px-3 py-3 text-[11px] leading-5 text-cyan-50/58">
+								<div className="rounded-xl border border-cyan-100/12 bg-cyan-200/[0.05] px-3 py-3 text-xs leading-5 text-cyan-50/58">
 									Profilicon, animierter Rahmen in der aktuellen Rangfarbe und eine wechselnde Zeile für Rang, Session-W/L und Gesamt-W/L. Farben und Inhalt
 									werden automatisch aus den Riot-Daten erzeugt.
 								</div>
@@ -629,17 +628,17 @@ export function OverlayBuilderClient({
 										onChange={(value) => update("showStreamerParticipants", value)}
 									/>
 									{supportsLiveGame && config.showLiveGame ? (
-										<div className="col-span-full text-[10px] leading-5 text-emerald-100/42">
+										<div className="col-span-full text-xs leading-5 text-emerald-100/42">
 											Erscheint nur während eines von Riot erkannten Live-Spiels. Rollen werden anhand von Smite und Champion-Rollen sortiert.
 										</div>
 									) : null}
 									{config.showStreamerParticipants ? (
-										<div className="col-span-full rounded-xl border border-[#9146ff]/20 bg-[#9146ff]/[0.08] px-3 py-2.5 text-[10px] leading-5 text-[#d8c2ff]/70">
+										<div className="col-span-full rounded-xl border border-[#9146ff]/20 bg-[#9146ff]/[0.08] px-3 py-2.5 text-xs leading-5 text-[#d8c2ff]/70">
 											{config.showLiveGame
 												? "Freigegebene Streamer werden violett direkt im Teilnehmerfeld markiert. "
 												: "Ohne Teilnehmerfeld erscheint eine kompakte violette Streamer-Leiste. "}
 											Sichtbar werden nur Spieler, die Twitch verbunden, ihre Riot-ID verifiziert und die öffentliche Anzeige im{" "}
-											<a href={accountUrl} className="font-black text-white underline decoration-[#c9a8ff]/50 underline-offset-2">
+											<a href={accountUrl} className="font-bold text-white underline decoration-[#c9a8ff]/50 underline-offset-2">
 												Streamer-Profil
 											</a>{" "}
 											freigegeben haben.
@@ -651,7 +650,7 @@ export function OverlayBuilderClient({
 										onChange={(value) => update("rotateLastGame", value)}
 									/>
 									{config.rotateLastGame ? (
-										<div className="col-span-full text-[10px] leading-5 text-emerald-100/42">
+										<div className="col-span-full text-xs leading-5 text-emerald-100/42">
 											Ohne vorhandenes Session-Spiel bleibt die normale Overlay-Ansicht dauerhaft sichtbar.
 										</div>
 									) : null}
@@ -679,10 +678,10 @@ export function OverlayBuilderClient({
 										options={COMMUNITY_OVERLAY_GOALS.map((goal) => ({ value: goal.value, label: goal.label }))}
 										ariaLabel="Rangziel"
 									/>
-									{goalStartDescription ? <div className="mt-2 text-[10px] font-bold text-emerald-100/38">Startpunkt: {goalStartDescription}</div> : null}
+									{goalStartDescription ? <div className="mt-2 text-xs font-bold text-emerald-100/38">Startpunkt: {goalStartDescription}</div> : null}
 									{usesApexStartLp ? (
 										<label className="mt-3 block rounded-xl border border-cyan-100/12 bg-cyan-200/[0.04] p-3">
-											<span className="flex items-center justify-between gap-2 text-[9px] font-black uppercase tracking-[0.16em] text-cyan-50/62">
+											<span className="flex items-center justify-between gap-2 text-xs font-bold text-cyan-50/62">
 												<span>Ausgangs-LP</span>
 												<span className="normal-case tracking-normal text-cyan-50/35">Master+</span>
 											</span>
@@ -695,15 +694,15 @@ export function OverlayBuilderClient({
 												max="10000"
 												value={config.goalStartLp ?? previewRank?.leaguePoints ?? 0}
 												onChange={(event) => update("goalStartLp", Math.max(0, Math.min(10_000, Number(event.target.value) || 0)))}
-												className="mt-2 h-10 w-full rounded-xl border border-white/10 bg-[#07110c] px-3 font-mono text-sm font-black text-emerald-50 outline-none [appearance:textfield] focus:border-cyan-200/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+												className="mt-2 h-10 w-full rounded-xl border border-white/10 bg-[#07110c] px-3 font-mono text-sm font-bold text-emerald-50 outline-none [appearance:textfield] focus:border-cyan-200/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 											/>
-											<span className="mt-2 block text-[10px] leading-5 text-cyan-50/42">Der LP-Stand am Beginn deiner gewünschten Fortschrittsmessung.</span>
+											<span className="mt-2 block text-xs leading-5 text-cyan-50/42">Der LP-Stand am Beginn deiner gewünschten Fortschrittsmessung.</span>
 										</label>
 									) : null}
 								</Field>
 							) : null}
 							{config.style !== "portrait" ? (
-								<div className="rounded-xl border border-amber-200/14 bg-amber-200/[0.05] px-3 py-2.5 text-[11px] leading-5 text-amber-50/55">
+								<div className="rounded-xl border border-amber-200/14 bg-amber-200/[0.05] px-3 py-2.5 text-xs leading-5 text-amber-50/55">
 									LP pro einzelner Partie und ein offizieller MVP-/ACE-Status werden von Riot nicht bereitgestellt. Das Overlay zeigt ein LP-Delta, sobald das
 									Tracking rechtzeitig vor dem ersten Session-Spiel aktiv war; Badges sind eine berechnete Performance-Auszeichnung.
 								</div>
@@ -717,7 +716,7 @@ export function OverlayBuilderClient({
 										type="button"
 										onClick={undoFreeformLayout}
 										disabled={!freeformUndo.length}
-										className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-[8px] font-black uppercase tracking-[0.14em] text-emerald-100/65 disabled:opacity-25"
+										className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-bold text-emerald-100/65 disabled:opacity-25"
 									>
 										Rückgängig
 									</button>
@@ -725,7 +724,7 @@ export function OverlayBuilderClient({
 										type="button"
 										onClick={redoFreeformLayout}
 										disabled={!freeformRedo.length}
-										className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-[8px] font-black uppercase tracking-[0.14em] text-emerald-100/65 disabled:opacity-25"
+										className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-bold text-emerald-100/65 disabled:opacity-25"
 									>
 										Wiederholen
 									</button>
@@ -746,8 +745,8 @@ export function OverlayBuilderClient({
 												onClick={() => (active ? setSelectedFreeformElement(type) : addFreeformElement(type))}
 												className={`rounded-xl border px-3 py-3 text-left transition ${selected ? "border-cyan-200/55 bg-cyan-200/[0.12]" : active ? "border-lime-200/18 bg-lime-200/[0.06] hover:border-lime-200/35" : "border-dashed border-white/12 bg-black/15 opacity-60 hover:opacity-100"}`}
 											>
-												<span className="block text-[10px] font-black text-emerald-50">{FREEFORM_ELEMENT_META[type].label}</span>
-												<span className="mt-1 block text-[8px] leading-4 text-emerald-100/42">
+												<span className="block text-xs font-bold text-emerald-50">{FREEFORM_ELEMENT_META[type].label}</span>
+												<span className="mt-1 block text-xs leading-4 text-emerald-100/42">
 													{active ? FREEFORM_ELEMENT_META[type].description : "+ Hinzufügen"}
 												</span>
 											</button>
@@ -759,13 +758,13 @@ export function OverlayBuilderClient({
 									<div className="rounded-2xl border border-cyan-100/12 bg-black/18 p-3">
 										<div className="flex items-center justify-between gap-3">
 											<div>
-												<div className="text-[8px] font-black uppercase tracking-[0.18em] text-cyan-100/42">Ausgewählt</div>
-												<div className="mt-1 text-sm font-black">{FREEFORM_ELEMENT_META[activeFreeformElement.type].label}</div>
+												<div className="text-xs font-bold text-cyan-100/42">Ausgewählt</div>
+												<div className="mt-1 text-sm font-bold">{FREEFORM_ELEMENT_META[activeFreeformElement.type].label}</div>
 											</div>
 											<button
 												type="button"
 												onClick={() => removeFreeformElement(activeFreeformElement.type)}
-												className="rounded-lg border border-rose-200/18 bg-rose-300/[0.07] px-2.5 py-2 text-[8px] font-black uppercase tracking-[0.14em] text-rose-100/75 transition hover:border-rose-200/35 hover:bg-rose-300/[0.12]"
+												className="rounded-lg border border-rose-200/18 bg-rose-300/[0.07] px-2.5 py-2 text-xs font-bold text-rose-100/75 transition hover:border-rose-200/35 hover:bg-rose-300/[0.12]"
 											>
 												Entfernen
 											</button>
@@ -812,21 +811,21 @@ export function OverlayBuilderClient({
 											<button
 												type="button"
 												onClick={() => moveFreeformLayer(activeFreeformElement.type, "back")}
-												className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-[8px] font-black uppercase tracking-[0.12em] text-emerald-100/58"
+												className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-xs font-bold text-emerald-100/58"
 											>
 												Nach hinten
 											</button>
 											<button
 												type="button"
 												onClick={() => keepFreeformElementSafe(activeFreeformElement.type)}
-												className="rounded-xl border border-amber-200/14 bg-amber-200/[0.05] px-2 py-2 text-[8px] font-black uppercase tracking-[0.12em] text-amber-100/65"
+												className="rounded-xl border border-amber-200/14 bg-amber-200/[0.05] px-2 py-2 text-xs font-bold text-amber-100/65"
 											>
 												Safe Area
 											</button>
 											<button
 												type="button"
 												onClick={() => moveFreeformLayer(activeFreeformElement.type, "front")}
-												className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-[8px] font-black uppercase tracking-[0.12em] text-emerald-100/58"
+												className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-xs font-bold text-emerald-100/58"
 											>
 												Nach vorne
 											</button>
@@ -883,13 +882,13 @@ export function OverlayBuilderClient({
 											onClick={() =>
 												updateFreeformElement(activeFreeformElement.type, { textColor: "", accentColor: "", backgroundColor: "", borderColor: "" })
 											}
-											className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[8px] font-black uppercase tracking-[0.15em] text-emerald-100/58 transition hover:border-white/20 hover:text-emerald-50"
+											className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-bold text-emerald-100/58 transition hover:border-white/20 hover:text-emerald-50"
 										>
 											Globale Farben übernehmen
 										</button>
 									</div>
 								) : (
-									<div className="rounded-xl border border-dashed border-white/12 px-3 py-4 text-center text-[10px] leading-5 text-emerald-100/42">
+									<div className="rounded-xl border border-dashed border-white/12 px-3 py-4 text-center text-xs leading-5 text-emerald-100/42">
 										Wähle einen Baustein aus oder füge einen hinzu.
 									</div>
 								)}
@@ -897,7 +896,7 @@ export function OverlayBuilderClient({
 								<button
 									type="button"
 									onClick={resetFreeformLayout}
-									className="w-full rounded-xl border border-amber-200/16 bg-amber-200/[0.05] px-3 py-2.5 text-[9px] font-black uppercase tracking-[0.16em] text-amber-50/68 transition hover:border-amber-200/30 hover:bg-amber-200/[0.09]"
+									className="w-full rounded-xl border border-amber-200/16 bg-amber-200/[0.05] px-3 py-2.5 text-xs font-bold text-amber-50/68 transition hover:border-amber-200/30 hover:bg-amber-200/[0.09]"
 								>
 									Standardlayout wiederherstellen
 								</button>
@@ -906,7 +905,7 @@ export function OverlayBuilderClient({
 
 						<Panel kicker="Theme" title="Farben und Oberfläche">
 							{config.style === "portrait" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-3 text-[11px] leading-5 text-cyan-50/50">
+								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-3 text-xs leading-5 text-cyan-50/50">
 									Der Porträt-Rahmen ist transparent. Leuchten, Rahmen und Statistikfarbe wechseln automatisch passend zu Iron, Bronze, Silber, Gold, Platin,
 									Smaragd, Diamant, Master, Grandmaster oder Challenger.
 								</div>
@@ -943,11 +942,11 @@ export function OverlayBuilderClient({
 									/>
 								</Field>
 							) : config.style === "floating" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-2.5 text-[11px] leading-5 text-cyan-50/50">
+								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-2.5 text-xs leading-5 text-cyan-50/50">
 									Das freie HUD besitzt bewusst weder Hintergrund noch Rand.
 								</div>
 							) : config.style === "freeform" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-2.5 text-[11px] leading-5 text-cyan-50/50">
+								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-2.5 text-xs leading-5 text-cyan-50/50">
 									Diese Farben sind die Standardpalette. Ausgewählte Bausteine können sie individuell überschreiben.
 								</div>
 							) : null}
@@ -958,20 +957,18 @@ export function OverlayBuilderClient({
 						<div className="builder-panel">
 							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-5 py-3.5 sm:px-6">
 								<div>
-									<div className="text-[9px] font-black uppercase tracking-[0.28em] text-cyan-100/48">
-										{config.style === "freeform" ? "Interaktiver Editor" : "Live Preview"}
-									</div>
-									<h2 className="mt-1 text-xl font-black">{config.style === "freeform" ? "Ziehen, skalieren, gestalten." : "So erscheint es in OBS."}</h2>
+									<div className="text-xs font-bold text-cyan-100/48">{config.style === "freeform" ? "Interaktiver Editor" : "Live-Vorschau"}</div>
+									<h2 className="mt-1 text-xl font-bold">{config.style === "freeform" ? "Ziehen, skalieren, gestalten." : "So erscheint es in OBS."}</h2>
 								</div>
 								<div className="flex flex-wrap items-center gap-2">
-									<div className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.15em] text-emerald-100/55">
+									<div className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs font-bold text-emerald-100/55">
 										OBS-Größe {DIMENSIONS[config.style]}
 									</div>
 									<button
 										type="button"
 										onClick={copyUrl}
 										aria-disabled={!canCopyOverlay}
-										className={`rounded-full bg-gradient-to-r from-lime-200 to-cyan-200 px-4 py-2 text-[9px] font-black uppercase tracking-[0.15em] text-emerald-950 transition ${canCopyOverlay ? "hover:-translate-y-0.5" : "cursor-not-allowed opacity-35"}`}
+										className={`rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--on-accent)] transition-colors ${canCopyOverlay ? "hover:bg-[var(--accent-strong)]" : "cursor-not-allowed opacity-35"}`}
 									>
 										{copied ? "URL kopiert" : "OBS-URL kopieren"}
 									</button>
@@ -987,10 +984,10 @@ export function OverlayBuilderClient({
 								) : (
 									<div className="grid min-h-[26rem] place-items-center">
 										<div className="max-w-md px-5 py-8 text-center">
-											<div className="mx-auto grid size-12 place-items-center rounded-2xl border border-lime-200/18 bg-lime-200/[0.07] text-xl font-black text-lime-100">
+											<div className="mx-auto grid size-12 place-items-center rounded-2xl border border-lime-200/18 bg-lime-200/[0.07] text-xl font-bold text-lime-100">
 												#
 											</div>
-											<h3 className="mt-4 text-xl font-black text-emerald-50">Riot-ID eingeben</h3>
+											<h3 className="mt-4 text-xl font-bold text-emerald-50">Riot-ID eingeben</h3>
 											<p className="mt-2 text-sm leading-6 text-emerald-100/52">
 												Sobald eine vollständige Riot-ID im Format Name#Tag eingetragen ist, laden wir hier die Live-Vorschau.
 											</p>
@@ -1000,11 +997,11 @@ export function OverlayBuilderClient({
 							</div>
 						</div>
 
-						<details className="group mt-3 overflow-hidden rounded-[1.5rem] border border-lime-100/14 bg-gradient-to-br from-lime-200/[0.07] via-emerald-300/[0.03] to-cyan-300/[0.05] shadow-xl shadow-black/20">
+						<details className="group mt-3 overflow-hidden rounded-[1.5rem] border border-[var(--line)] bg-[var(--panel)]">
 							<summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 marker:content-none [&::-webkit-details-marker]:hidden">
 								<div className="min-w-0">
-									<div className="text-[8px] font-black uppercase tracking-[0.24em] text-lime-200/58">Browserquelle</div>
-									<h3 className="mt-0.5 truncate text-sm font-black">URL ansehen oder bestehendes Overlay laden</h3>
+									<div className="text-xs font-bold text-lime-200/58">Browserquelle</div>
+									<h3 className="mt-0.5 truncate text-sm font-bold">URL ansehen oder bestehendes Overlay laden</h3>
 								</div>
 								<span
 									className="grid size-8 shrink-0 place-items-center rounded-xl border border-white/10 bg-black/20 text-emerald-100/55 transition group-open:rotate-180 group-open:border-lime-200/20 group-open:text-lime-100"
@@ -1037,23 +1034,20 @@ export function OverlayBuilderClient({
 										canCopyOverlay ? overlayUrl : validRiotId ? "Stabile Riot-Account-ID wird ermittelt…" : "Bitte zuerst eine vollständige Riot-ID eingeben."
 									}
 									onFocus={(event) => event.currentTarget.select()}
-									className="w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 font-mono text-[10px] text-emerald-100/62 outline-none focus:border-lime-200/35"
+									className="w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 font-mono text-xs text-emerald-100/62 outline-none focus:border-lime-200/35"
 								/>
-								<p className="mt-2 text-[11px] leading-5 text-emerald-100/46">
+								<p className="mt-2 text-xs leading-5 text-emerald-100/46">
 									In OBS als Browserquelle einfügen. Die empfohlene Größe steht direkt über der Vorschau.
 								</p>
 
 								<div className="mt-4 border-t border-white/9 pt-4">
 									<div className="flex flex-wrap items-center justify-between gap-2">
 										<div>
-											<div className="text-[8px] font-black uppercase tracking-[0.22em] text-lime-100/52">Meine Presets</div>
-											<p className="mt-1 text-[10px] text-emerald-100/42">Bis zu zwölf Konfigurationen pro Lauchgruen-Konto.</p>
+											<div className="text-xs font-bold text-lime-100/52">Meine Presets</div>
+											<p className="mt-1 text-xs text-emerald-100/42">Bis zu zwölf Konfigurationen pro Lauchgruen-Konto.</p>
 										</div>
 										{presetSignedIn === false ? (
-											<a
-												href={accountUrl}
-												className="rounded-xl border border-[#9146ff]/30 bg-[#9146ff]/12 px-3 py-2 text-[8px] font-black uppercase tracking-[0.15em] text-purple-100"
-											>
+											<a href={accountUrl} className="rounded-xl border border-[#9146ff]/30 bg-[#9146ff]/12 px-3 py-2 text-xs font-bold text-purple-100">
 												Anmelden
 											</a>
 										) : null}
@@ -1075,7 +1069,7 @@ export function OverlayBuilderClient({
 													type="button"
 													onClick={savePreset}
 													disabled={!canCopyOverlay || !presetName.trim() || presetBusy}
-													className="h-12 rounded-2xl bg-lime-200 px-4 text-[9px] font-black uppercase tracking-[0.16em] text-emerald-950 transition disabled:cursor-not-allowed disabled:opacity-35"
+													className="h-12 rounded-2xl bg-lime-200 px-4 text-xs font-bold text-emerald-950 transition disabled:cursor-not-allowed disabled:opacity-35"
 												>
 													{presetBusy ? "Speichert …" : "Preset speichern"}
 												</button>
@@ -1087,7 +1081,7 @@ export function OverlayBuilderClient({
 															<button
 																type="button"
 																onClick={() => loadPreset(preset)}
-																className="min-w-0 flex-1 truncate rounded-lg px-2 py-2 text-left text-[10px] font-black text-emerald-50 transition hover:bg-white/[0.05]"
+																className="min-w-0 flex-1 truncate rounded-lg px-2 py-2 text-left text-xs font-bold text-emerald-50 transition hover:bg-white/[0.05]"
 															>
 																{preset.name}
 															</button>
@@ -1095,7 +1089,7 @@ export function OverlayBuilderClient({
 																type="button"
 																onClick={() => setPendingPresetDelete(preset)}
 																aria-label={`${preset.name} löschen`}
-																className="grid size-8 shrink-0 place-items-center rounded-lg border border-red-200/12 bg-red-400/[0.05] text-xs font-black text-red-100/55 transition hover:border-red-200/28 hover:text-red-100"
+																className="grid size-8 shrink-0 place-items-center rounded-lg border border-red-200/12 bg-red-400/[0.05] text-xs font-bold text-red-100/55 transition hover:border-red-200/28 hover:text-red-100"
 															>
 																×
 															</button>
@@ -1103,19 +1097,19 @@ export function OverlayBuilderClient({
 													))}
 												</div>
 											) : (
-												<p className="mt-3 text-[10px] text-emerald-100/36">Noch keine Presets gespeichert.</p>
+												<p className="mt-3 text-xs text-emerald-100/36">Noch keine Presets gespeichert.</p>
 											)}
 										</>
 									) : null}
 									{presetMessage ? (
-										<p aria-live="polite" className="mt-2 text-[10px] font-bold text-lime-100/65">
+										<p aria-live="polite" className="mt-2 text-xs font-bold text-lime-100/65">
 											{presetMessage}
 										</p>
 									) : null}
 								</div>
 
 								<div className="mt-4 border-t border-white/9 pt-4">
-									<div className="text-[8px] font-black uppercase tracking-[0.22em] text-cyan-100/52">Bestehende URL weiterbearbeiten</div>
+									<div className="text-xs font-bold text-cyan-100/52">Bestehende URL weiterbearbeiten</div>
 									<form
 										onSubmit={(event) => {
 											event.preventDefault();
@@ -1139,7 +1133,7 @@ export function OverlayBuilderClient({
 										/>
 										<button
 											type="submit"
-											className="h-12 rounded-2xl border border-cyan-100/18 bg-cyan-200/[0.09] px-5 text-[10px] font-black uppercase tracking-[0.18em] text-cyan-50 transition hover:border-cyan-100/38 hover:bg-cyan-200/[0.14]"
+											className="h-12 rounded-2xl border border-cyan-100/18 bg-cyan-200/[0.09] px-5 text-xs font-bold text-cyan-50 transition hover:border-cyan-100/38 hover:bg-cyan-200/[0.14]"
 										>
 											URL laden
 										</button>
@@ -1147,12 +1141,12 @@ export function OverlayBuilderClient({
 									{importMessage ? (
 										<div
 											aria-live="polite"
-											className={`mt-3 rounded-xl border px-3 py-2.5 text-[11px] font-bold leading-5 ${importMessage.tone === "success" ? "border-lime-200/20 bg-lime-200/[0.07] text-lime-50/75" : "border-rose-200/20 bg-rose-300/[0.07] text-rose-50/75"}`}
+											className={`mt-3 rounded-xl border px-3 py-2.5 text-xs font-bold leading-5 ${importMessage.tone === "success" ? "border-lime-200/20 bg-lime-200/[0.07] text-lime-50/75" : "border-rose-200/20 bg-rose-300/[0.07] text-rose-50/75"}`}
 										>
 											{importMessage.text}
 										</div>
 									) : (
-										<p className="mt-2 text-[11px] leading-5 text-emerald-100/42">
+										<p className="mt-2 text-xs leading-5 text-emerald-100/42">
 											Lädt alle Einstellungen direkt aus den URL-Parametern. Es wird nichts gespeichert.
 										</p>
 									)}
@@ -1177,18 +1171,18 @@ function useDebouncedValue<T>(value: T, delayMs: number) {
 
 function TwitchSearchResult({ lookup, selectedLogin, onSelect }: { lookup: TwitchLookup; selectedLogin: string; onSelect: (user: TwitchLookupUser) => void }) {
 	if (lookup.status === "idle") {
-		return <p className="text-[10px] leading-5 text-emerald-100/38">Optional. Ohne Twitch-Kanal werden nur Riot-Daten ohne Stream-Session angezeigt.</p>;
+		return <p className="text-xs leading-5 text-emerald-100/38">Optional. Ohne Twitch-Kanal werden nur Riot-Daten ohne Stream-Session angezeigt.</p>;
 	}
 	if (lookup.status === "loading") {
 		return (
-			<div aria-live="polite" className="flex items-center gap-2 rounded-xl border border-cyan-100/10 bg-cyan-200/[0.04] px-3 py-2.5 text-[10px] font-bold text-cyan-50/55">
+			<div aria-live="polite" className="flex items-center gap-2 rounded-xl border border-cyan-100/10 bg-cyan-200/[0.04] px-3 py-2.5 text-xs font-bold text-cyan-50/55">
 				<LoadingOrb state="searching" /> Suche nach @{lookup.login} …
 			</div>
 		);
 	}
 	if (lookup.status === "missing" || lookup.status === "error") {
 		return (
-			<div aria-live="polite" className="rounded-xl border border-rose-200/16 bg-rose-300/[0.06] px-3 py-2.5 text-[10px] font-bold leading-5 text-rose-50/68">
+			<div aria-live="polite" className="rounded-xl border border-rose-200/16 bg-rose-300/[0.06] px-3 py-2.5 text-xs font-bold leading-5 text-rose-50/68">
 				{lookup.message}
 			</div>
 		);
@@ -1208,12 +1202,12 @@ function TwitchSearchResult({ lookup, selectedLogin, onSelect }: { lookup: Twitc
 			<img src={lookup.user.profileImageUrl} alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl border border-white/12 object-cover" />
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center gap-2">
-					<span className="truncate text-xs font-black text-emerald-50">{lookup.user.displayName}</span>
-					<span className={`size-1.5 shrink-0 rounded-full ${lookup.live ? "bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.8)]" : "bg-emerald-100/22"}`} />
+					<span className="truncate text-xs font-bold text-emerald-50">{lookup.user.displayName}</span>
+					<span className={`size-1.5 shrink-0 rounded-full ${lookup.live ? "bg-red-400" : "bg-emerald-100/22"}`} />
 				</div>
-				<div className="mt-1 truncate text-[9px] font-bold text-emerald-100/40">twitch.tv/{lookup.user.login}</div>
+				<div className="mt-1 truncate text-xs font-bold text-emerald-100/40">twitch.tv/{lookup.user.login}</div>
 			</div>
-			<span className={`shrink-0 text-[8px] font-black uppercase tracking-[0.15em] ${selected ? "text-lime-100" : "text-cyan-100/55 group-hover:text-cyan-100"}`}>
+			<span className={`shrink-0 text-xs font-bold ${selected ? "text-lime-100" : "text-cyan-100/55 group-hover:text-cyan-100"}`}>
 				{selected ? "Ausgewählt" : "Verwenden"}
 			</span>
 		</button>
@@ -1263,10 +1257,10 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
 	return (
 		<label className="rounded-xl border border-white/9 bg-black/20 p-2.5">
-			<span className="text-[8px] font-black uppercase tracking-[0.17em] text-emerald-100/48">{label}</span>
+			<span className="text-xs font-bold text-emerald-100/48">{label}</span>
 			<div className="mt-2 flex items-center gap-2">
 				<input type="color" value={value} onChange={(event) => onChange(event.target.value)} className="size-8 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
-				<span className="font-mono text-[10px] font-bold uppercase text-emerald-100/65">{value}</span>
+				<span className="font-mono text-xs font-bold uppercase text-emerald-100/65">{value}</span>
 			</div>
 		</label>
 	);
@@ -1275,7 +1269,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
 function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (value: number) => void }) {
 	return (
 		<label className="rounded-xl border border-white/9 bg-black/20 p-2.5">
-			<span className="text-[8px] font-black uppercase tracking-[0.17em] text-emerald-100/48">{label}</span>
+			<span className="text-xs font-bold text-emerald-100/48">{label}</span>
 			<input
 				type="number"
 				inputMode="numeric"
@@ -1284,7 +1278,7 @@ function NumberField({ label, value, min, max, onChange }: { label: string; valu
 				max={max}
 				value={value}
 				onChange={(event) => onChange(Math.max(min, Math.min(max, Number(event.target.value) || 0)))}
-				className="mt-1 h-8 w-full appearance-none rounded-lg border border-white/8 bg-black/25 px-2 font-mono text-xs font-black text-emerald-50 outline-none [appearance:textfield] focus:border-cyan-200/35 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+				className="mt-1 h-8 w-full appearance-none rounded-lg border border-white/8 bg-black/25 px-2 font-mono text-xs font-bold text-emerald-50 outline-none [appearance:textfield] focus:border-cyan-200/35 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 			/>
 		</label>
 	);

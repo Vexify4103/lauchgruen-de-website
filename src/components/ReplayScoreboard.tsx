@@ -121,9 +121,9 @@ function PlayerRow({
 						// eslint-disable-next-line @next/next/no-img-element -- Data Dragon icons, already sized
 						<img src={champion.icon} alt={champion.name} width={48} height={48} className="size-12 rounded-lg" />
 					) : (
-						<div className="grid size-12 place-items-center rounded-lg bg-[var(--admin-step)] text-[10px] text-[var(--muted)]">{player.champion.slice(0, 4)}</div>
+						<div className="grid size-12 place-items-center rounded-lg bg-[var(--admin-step)] text-xs text-[var(--muted)]">{player.champion.slice(0, 4)}</div>
 					)}
-					<span className="absolute -bottom-1 -right-1 grid h-5 min-w-5 place-items-center rounded-md bg-black/85 px-1 font-mono text-[10px] font-semibold text-white">
+					<span className="absolute -bottom-1 -right-1 grid h-5 min-w-5 place-items-center rounded-md bg-black/85 px-1 font-mono text-xs font-semibold text-white">
 						{player.level}
 					</span>
 				</div>
@@ -132,7 +132,7 @@ function PlayerRow({
 						<span className="truncate text-sm font-semibold text-[var(--text)]" title={`${player.riotIdName}#${player.riotIdTag}`}>
 							{player.riotIdName}
 						</span>
-						<span className="shrink-0 text-[11px] text-[var(--muted)]">{POSITION_LABEL[player.position]}</span>
+						<span className="shrink-0 text-xs text-[var(--muted)]">{POSITION_LABEL[player.position]}</span>
 					</div>
 					<div className="mt-1 flex items-center gap-0.5">
 						{(player.summonerSpells ?? []).map((id, index) => (
@@ -143,7 +143,7 @@ function PlayerRow({
 						<span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-[var(--line)]" />
 						{items.length ? items.map((id, index) => <Icon key={`i${index}`} asset={id ? assets?.items[String(id)] : undefined} empty={!id} />) : null}
 					</div>
-					<div className="mt-1 text-[11px] text-[var(--muted)]">
+					<div className="mt-1 text-xs text-[var(--muted)]">
 						Kontrollwards {player.controlWardsPlaced ?? "–"} · Vision {player.visionScore}
 					</div>
 				</div>
@@ -162,7 +162,7 @@ function Tile({ top, bottom, bottomTone = "text-[var(--muted)]" }: { top: string
 	return (
 		<div className="w-[5.25rem] rounded-lg bg-[var(--admin-step)] px-1.5 py-1.5">
 			<div className="font-mono text-xs font-semibold text-[var(--text)]">{top}</div>
-			<div className={`font-mono text-[11px] ${bottomTone}`}>{bottom}</div>
+			<div className={`font-mono text-xs ${bottomTone}`}>{bottom}</div>
 		</div>
 	);
 }

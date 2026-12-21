@@ -61,7 +61,7 @@ export function ThemedNumberInput({
 		onKeyDown?.(event);
 	}
 
-	const buttonClass = `${compact ? "w-8 text-base" : "w-11 text-xl"} grid shrink-0 place-items-center bg-white/[0.035] font-black text-emerald-100/65 outline-none transition hover:bg-lime-200/10 hover:text-lime-100 focus-visible:bg-lime-200/12 focus-visible:text-lime-50 disabled:opacity-25`;
+	const buttonClass = `${compact ? "w-8 text-base" : "w-11 text-xl"} grid shrink-0 place-items-center bg-white/[0.035] font-bold text-emerald-100/65 outline-none transition hover:bg-lime-200/10 hover:text-lime-100 focus-visible:bg-lime-200/12 focus-visible:text-lime-50 disabled:opacity-25`;
 	const heightClass = compact ? "h-8 rounded-lg" : "h-12 rounded-2xl";
 
 	return (
@@ -99,7 +99,7 @@ export function ThemedNumberInput({
 						if (hasNumericValue) update(numericValue);
 					}}
 					onKeyDown={handleKeyDown}
-					className={`min-w-0 flex-1 bg-transparent px-2 text-center font-mono font-black text-emerald-50 outline-none placeholder:text-emerald-100/28 ${compact ? "text-[11px]" : "text-sm"}`}
+					className={`min-w-0 flex-1 bg-transparent px-2 text-center font-mono font-bold text-emerald-50 outline-none placeholder:text-emerald-100/28 ${compact ? "text-[11px]" : "text-sm"}`}
 				/>
 				<button
 					type="button"

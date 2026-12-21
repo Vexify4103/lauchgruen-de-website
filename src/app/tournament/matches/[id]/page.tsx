@@ -39,7 +39,7 @@ export default async function MatchDetailPage({ params }: { params: Promise<{ id
 						<DiscordSignInButton
 							redirectTo="/tournament/matches/ub-test"
 							pendingLabel="Discord wird geöffnet…"
-							className="mt-4 rounded-xl bg-gradient-to-r from-lime-200 to-cyan-200 px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-emerald-950"
+							className="mt-4 rounded-xl bg-gradient-to-r from-lime-200 to-cyan-200 px-5 py-3 text-xs font-bold text-emerald-950"
 						>
 							Mit Discord anmelden
 						</DiscordSignInButton>
@@ -344,12 +344,12 @@ function UltimateBraveryPage({ title, subtitle, children }: { title: string; sub
 	return (
 		<div className="px-5 py-10 sm:py-14">
 			<section className="mx-auto w-full max-w-7xl">
-				<Link href="/tournament" className="text-xs font-black uppercase tracking-[0.18em] text-lime-200/70 hover:text-lime-100">
+				<Link href="/tournament" className="text-xs font-bold text-lime-200/70 hover:text-lime-100">
 					← Turnierübersicht
 				</Link>
 				<div className="mt-5 rounded-[2.4rem] border border-white/10 bg-gradient-to-br from-cyan-200/[0.09] via-white/[0.04] to-lime-300/[0.05] p-7 shadow-2xl shadow-black/28 sm:p-10">
-					<div className="text-xs font-black uppercase tracking-[0.24em] text-cyan-100/62">{subtitle}</div>
-					<h1 className="mt-5 text-4xl font-black tracking-tight text-emerald-50 sm:text-6xl">{title}</h1>
+					<div className="text-xs font-bold text-cyan-100/62">{subtitle}</div>
+					<h1 className="mt-5 text-4xl font-bold tracking-tight text-emerald-50 sm:text-6xl">{title}</h1>
 					<p className="mt-4 text-sm font-bold text-emerald-100/58">Jeder Spieler würfelt und bestätigt selbst. Die Build-Reihenfolge gilt von links nach rechts.</p>
 				</div>
 				{children}

@@ -16,7 +16,7 @@ export function TournamentLiveStreamLinks({ streams, compact = false }: { stream
 						stream.preview
 							? "border-amber-200/30 bg-amber-300/12 text-amber-50 hover:border-amber-100/60 hover:bg-amber-300/20"
 							: "border-[#bf94ff]/30 bg-[#9146ff]/18 text-[#efe5ff] hover:border-[#bf94ff]/60 hover:bg-[#9146ff]/30"
-					} ${compact ? "px-2.5 py-1 text-[10px] uppercase tracking-[0.12em]" : "px-3 py-2 text-xs"}`}
+					} ${compact ? "px-2.5 py-1 text-xs " : "px-3 py-2 text-xs"}`}
 				>
 					<span className="relative flex size-2">
 						<span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-70" />

@@ -43,7 +43,7 @@ function TwitchBadge({ name, presence }: { name: string; presence: TwitchPresenc
 				rel="noreferrer"
 				title={presence.live.title}
 				aria-label={`${name} ist live auf Twitch: ${presence.live.title}`}
-				className="inline-flex items-center gap-1 rounded-full bg-[var(--live)]/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--live)] hover:bg-[var(--live)]/25"
+				className="inline-flex items-center gap-1 rounded-full bg-[var(--live)]/15 px-1.5 py-0.5 text-xs font-bold text-[var(--live)] hover:bg-[var(--live)]/25"
 			>
 				<i aria-hidden className="size-1.5 animate-pulse rounded-full bg-[var(--live)] motion-reduce:animate-none" />
 				LIVE
@@ -183,7 +183,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
 								const draftVisible = Boolean(match.poolAssignment) || (!isAzTournament && !usesUltimateBravery(settings.activeTournament));
 								return (
 									<div key={match.id} className="rounded-2xl border border-[var(--line)] bg-black/20 p-4">
-										<div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">{match.preview ? "Live-Vorschau" : match.round}</div>
+										<div className="text-xs font-bold text-[var(--muted)]">{match.preview ? "Live-Vorschau" : match.round}</div>
 										<div className="mt-1 font-display text-xl font-semibold tracking-tight">
 											{match.teamA} <span className="text-[var(--muted)]">vs</span> {match.teamB}
 										</div>
@@ -274,7 +274,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
 											<span className="px-0.5 text-[var(--muted)]">–</span>
 											<span>{losses}</span>
 										</div>
-										<div className="mt-1 text-[11px] text-[var(--muted)]">Bilanz</div>
+										<div className="mt-1 text-xs text-[var(--muted)]">Bilanz</div>
 									</div>
 								</header>
 								{!team.captainRef ? <p className="mt-2 text-xs text-[var(--muted)]">Captain: {team.captain}</p> : null}
@@ -299,7 +299,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
 														>
 															{player.name}
 														</a>
-														{isSubstitute ? <span className="text-[9px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">Sub</span> : null}
+														{isSubstitute ? <span className="text-xs font-medium text-[var(--muted)]">Sub</span> : null}
 														{isCaptain ? (
 															<span
 																className="inline-flex rounded-full bg-[var(--accent)]/15 px-1.5 py-0.5 text-[var(--accent)]"
@@ -313,12 +313,12 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
 															<TwitchBadge name={player.name} presence={twitch.get(player.discordId)!} />
 														) : null}
 														{player.verified === false && !player.playingAccountApproved ? (
-															<span className="rounded-full border border-amber-200/30 px-1.5 py-0.5 text-[10px] font-bold text-amber-100">
+															<span className="rounded-full border border-amber-200/30 px-1.5 py-0.5 text-xs font-bold text-amber-100">
 																Nicht verifiziert
 															</span>
 														) : null}
 													</div>
-													<div className="flex items-center gap-2 text-[11px] text-[var(--muted)]">
+													<div className="flex items-center gap-2 text-xs text-[var(--muted)]">
 														<span className="truncate" title={player.riotId}>
 															{player.playingAccountApproved ? "Spielaccount: " : ""}
 															{player.riotId}
@@ -417,15 +417,15 @@ function TeamPoolHistory({
 	return (
 		<div className="mt-5 rounded-2xl border border-lime-200/12 bg-lime-200/[0.045] p-4">
 			<div className="flex items-center justify-between gap-3">
-				<div className="text-xs font-black uppercase tracking-[0.24em] text-lime-200/60">Gespielte A-Z Pools von {teamName}</div>
-				<div className="text-xs font-black text-emerald-100/46">Reset ab Upper Final / Lower Semi-Final</div>
+				<div className="text-xs font-bold text-lime-200/60">Gespielte A-Z Pools von {teamName}</div>
+				<div className="text-xs font-bold text-emerald-100/46">Reset ab Upper Final / Lower Semi-Final</div>
 			</div>
 
 			<PoolHistoryRow label={`Bis Final-Reset · ${groupRemaining} übrig`} pools={groupPools} />
 			<PoolHistoryRow label={`Finalblock · ${playoffRemaining} übrig`} pools={playoffPools} />
 			{matchPools.length > 0 ? (
 				<div className="mt-4 grid gap-2">
-					<div className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-100/42">Match-Historie</div>
+					<div className="text-xs font-bold text-emerald-100/42">Match-Historie</div>
 					{matchPools.slice(0, 5).map((entry) => (
 						<div
 							key={`${entry.matchId}-${entry.pool}`}
@@ -434,9 +434,7 @@ function TeamPoolHistory({
 							<span className="min-w-0 truncate">
 								{entry.matchId} vs {entry.opponent}
 							</span>
-							<span className="rounded-full border border-lime-200/18 bg-lime-200/10 px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-lime-50">
-								{compactPoolLabel(entry.pool)}
-							</span>
+							<span className="rounded-full border border-lime-200/18 bg-lime-200/10 px-2 py-1 text-xs font-bold text-lime-50">{compactPoolLabel(entry.pool)}</span>
 						</div>
 					))}
 				</div>
@@ -448,13 +446,13 @@ function TeamPoolHistory({
 function PoolHistoryRow({ label, pools }: { label: string; pools: string[] }) {
 	return (
 		<div className="mt-3">
-			<div className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-100/42">{label}</div>
+			<div className="text-xs font-bold text-emerald-100/42">{label}</div>
 			{pools.length === 0 ? (
 				<p className="mt-2 text-sm italic text-emerald-100/40">Noch kein Pool abgeschlossen.</p>
 			) : (
 				<div className="mt-2 flex flex-wrap gap-2">
 					{pools.map((pool) => (
-						<span key={pool} className="rounded-full border border-lime-200/20 bg-lime-200/10 px-3 py-1 text-xs font-black uppercase tracking-[0.16em] text-lime-50/80">
+						<span key={pool} className="rounded-full border border-lime-200/20 bg-lime-200/10 px-3 py-1 text-xs font-bold text-lime-50/80">
 							{compactPoolLabel(pool)}
 						</span>
 					))}

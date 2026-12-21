@@ -40,10 +40,10 @@ export function LegacySwissStageBoard({ config, teamNames }: { config: StageConf
 			<div className="relative border-b border-white/8 px-6 py-6 sm:px-8">
 				<div className="flex flex-wrap items-end justify-between gap-4">
 					<div>
-						<div className="text-[10px] font-black uppercase tracking-[0.32em] text-cyan-100/56">Tag 1 · Progression</div>
-						<h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-50 sm:text-4xl">Swiss Stage</h2>
+						<div className="text-xs font-bold text-cyan-100/56">Tag 1 · Progression</div>
+						<h2 className="mt-2 text-3xl font-bold tracking-tight text-emerald-50 sm:text-4xl">Swiss Stage</h2>
 					</div>
-					<div className="flex flex-wrap gap-2 text-[10px] font-black uppercase tracking-[0.15em]">
+					<div className="flex flex-wrap gap-2 text-xs font-bold ">
 						<span className="rounded-full border border-white/10 bg-black/20 px-3 py-2 text-emerald-100/62">{config.teamCount} Teams</span>
 						<span className="rounded-full border border-cyan-200/18 bg-cyan-300/8 px-3 py-2 text-cyan-100">{rounds} Runden</span>
 						<span className="rounded-full border border-lime-200/18 bg-lime-200/8 px-3 py-2 text-lime-100">Top {config.advanceTeamCount} weiter</span>
@@ -52,7 +52,7 @@ export function LegacySwissStageBoard({ config, teamNames }: { config: StageConf
 				{hasPublishedTeams ? (
 					<div className="mt-5 flex flex-wrap gap-2 border-t border-white/8 pt-4">
 						{teamNames.map((team) => (
-							<span key={team} className="rounded-full border border-white/10 bg-black/18 px-3 py-1.5 text-[10px] font-black text-emerald-100/66">
+							<span key={team} className="rounded-full border border-white/10 bg-black/18 px-3 py-1.5 text-xs font-bold text-emerald-100/66">
 								{team}
 							</span>
 						))}
@@ -69,12 +69,10 @@ export function LegacySwissStageBoard({ config, teamNames }: { config: StageConf
 							<section key={round} className="relative flex min-h-[31rem] flex-col rounded-[1.7rem] border border-white/8 bg-black/14 p-3">
 								<div className="flex items-center justify-between border-b border-white/8 px-1 pb-3">
 									<div>
-										<div className="text-[9px] font-black uppercase tracking-[0.22em] text-cyan-100/46">Runde</div>
-										<div className="mt-0.5 text-xl font-black text-emerald-50">{String(round).padStart(2, "0")}</div>
+										<div className="text-xs font-bold text-cyan-100/46">Runde</div>
+										<div className="mt-0.5 text-xl font-bold text-emerald-50">{String(round).padStart(2, "0")}</div>
 									</div>
-									<span className="rounded-full border border-white/8 bg-white/[0.035] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-emerald-100/46">
-										BO1
-									</span>
+									<span className="rounded-full border border-white/8 bg-white/[0.035] px-2.5 py-1 text-xs font-bold text-emerald-100/46">BO1</span>
 								</div>
 								<div className="flex flex-1 flex-col justify-around gap-3 py-3">
 									{buckets.map((record) => {
@@ -97,8 +95,8 @@ export function LegacySwissStageBoard({ config, teamNames }: { config: StageConf
 					})}
 					<section className="flex min-h-[31rem] flex-col gap-4 rounded-[1.7rem] border border-lime-200/14 bg-gradient-to-b from-lime-200/[0.07] to-black/15 p-4">
 						<div className="border-b border-lime-200/12 pb-3">
-							<div className="text-[9px] font-black uppercase tracking-[0.22em] text-lime-100/52">Ausgang</div>
-							<div className="mt-1 text-xl font-black text-lime-50">Tag 2</div>
+							<div className="text-xs font-bold text-lime-100/52">Ausgang</div>
+							<div className="mt-1 text-xl font-bold text-lime-50">Tag 2</div>
 						</div>
 						<div className="flex flex-1 flex-col justify-center gap-4">
 							<OutcomeCard
@@ -142,20 +140,18 @@ function EightTeamPlacementSwiss({ teamNames }: { teamNames: string[] }) {
 			<header className="relative border-b border-white/8 px-6 py-6 sm:px-8">
 				<div className="flex flex-wrap items-end justify-between gap-4">
 					<div>
-						<div className="text-[10px] font-black uppercase tracking-[0.32em] text-cyan-100/56">8 Teams · Placement Swiss</div>
-						<h2 className="mt-2 text-3xl font-black tracking-tight text-emerald-50 sm:text-4xl">Von 0–0 zu Seed #1–#8.</h2>
+						<div className="text-xs font-bold text-cyan-100/56">8 Teams · Placement Swiss</div>
+						<h2 className="mt-2 text-3xl font-bold tracking-tight text-emerald-50 sm:text-4xl">Von 0–0 zu Seed #1–#8.</h2>
 						<p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-100/56">
 							Kein Team scheidet an Tag 1 aus. Jede Ergebnislinie bestimmt nur den Einstieg in das Playoff-Bracket.
 						</p>
 					</div>
-					<span className="rounded-full border border-lime-200/20 bg-lime-200/9 px-4 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-lime-100">
-						Alle 8 qualifiziert
-					</span>
+					<span className="rounded-full border border-lime-200/20 bg-lime-200/9 px-4 py-2 text-xs font-bold text-lime-100">Alle 8 qualifiziert</span>
 				</div>
 				{teamNames.length ? (
 					<div className="mt-5 flex flex-wrap gap-2 border-t border-white/8 pt-4">
 						{teamNames.map((team) => (
-							<span key={team} className="rounded-full border border-white/10 bg-black/18 px-3 py-1.5 text-[10px] font-black text-emerald-100/66">
+							<span key={team} className="rounded-full border border-white/10 bg-black/18 px-3 py-1.5 text-xs font-bold text-emerald-100/66">
 								{team}
 							</span>
 						))}
@@ -183,14 +179,14 @@ function EightTeamPlacementSwiss({ teamNames }: { teamNames: string[] }) {
 					</PlacementRound>
 					<section className="rounded-[1.7rem] border border-lime-200/16 bg-gradient-to-b from-lime-200/[0.075] to-black/15 p-4">
 						<div className="border-b border-lime-200/12 pb-3">
-							<div className="text-[9px] font-black uppercase tracking-[0.22em] text-lime-100/50">Abschluss</div>
-							<div className="mt-1 text-xl font-black text-lime-50">Qualifiziert</div>
+							<div className="text-xs font-bold text-lime-100/50">Abschluss</div>
+							<div className="mt-1 text-xl font-bold text-lime-50">Qualifiziert</div>
 						</div>
 						<div className="mt-4 grid gap-2">
 							{Array.from({ length: 8 }, (_, index) => (
 								<div key={index} className="flex items-center justify-between rounded-xl border border-white/8 bg-black/18 px-3 py-2">
-									<span className="font-mono text-sm font-black text-lime-100">#{index + 1}</span>
-									<span className="text-[9px] font-black uppercase tracking-[0.13em] text-emerald-100/48">Qualifiziert</span>
+									<span className="font-mono text-sm font-bold text-lime-100">#{index + 1}</span>
+									<span className="text-xs font-bold text-emerald-100/48">Qualifiziert</span>
 								</div>
 							))}
 						</div>
@@ -218,10 +214,10 @@ function PlacementRound({ number, subtitle, children }: { number: string; subtit
 		<section className="relative flex min-h-[34rem] flex-col rounded-[1.7rem] border border-white/8 bg-black/14 p-3">
 			<div className="flex items-center justify-between border-b border-white/8 px-1 pb-3">
 				<div>
-					<div className="text-[9px] font-black uppercase tracking-[0.22em] text-cyan-100/46">Runde {number}</div>
-					<div className="mt-1 text-xs font-black text-emerald-100/66">{subtitle}</div>
+					<div className="text-xs font-bold text-cyan-100/46">Runde {number}</div>
+					<div className="mt-1 text-xs font-bold text-emerald-100/66">{subtitle}</div>
 				</div>
-				<span className="rounded-full border border-white/8 bg-white/[0.035] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-emerald-100/46">BO1</span>
+				<span className="rounded-full border border-white/8 bg-white/[0.035] px-2.5 py-1 text-xs font-bold text-emerald-100/46">BO1</span>
 			</div>
 			<div className="flex flex-1 flex-col justify-around gap-3 py-3">{children}</div>
 			<div aria-hidden className="absolute -right-4 top-1/2 h-px w-4 bg-gradient-to-r from-cyan-200/45 to-lime-200/30" />
@@ -240,12 +236,12 @@ function PlacementBucket({ record, matches, next, tone = "neutral" }: { record: 
 					: "border-white/10 bg-white/[0.045]";
 	return (
 		<article className={`rounded-2xl border p-3 shadow-lg shadow-black/15 ${toneClass}`}>
-			<div className="font-mono text-lg font-black text-cyan-100">{record}</div>
+			<div className="font-mono text-lg font-bold text-cyan-100">{record}</div>
 			<div className="mt-2 grid gap-1.5">
 				{Array.from({ length: matches }, (_, index) => (
 					<div
 						key={index}
-						className="grid min-h-8 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-white/[0.055] bg-black/18 px-2 py-1.5 text-[10px] font-black text-emerald-100/36"
+						className="grid min-h-8 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-white/[0.055] bg-black/18 px-2 py-1.5 text-xs font-bold text-emerald-100/36"
 					>
 						<span className="text-right">Offen</span>
 						<span className="text-cyan-200/72">VS</span>
@@ -253,7 +249,7 @@ function PlacementBucket({ record, matches, next, tone = "neutral" }: { record: 
 					</div>
 				))}
 			</div>
-			<div className="mt-2 border-t border-white/8 pt-2 text-[9px] font-black leading-4 text-emerald-100/48">{next}</div>
+			<div className="mt-2 border-t border-white/8 pt-2 text-xs font-bold leading-4 text-emerald-100/48">{next}</div>
 		</article>
 	);
 }
@@ -262,14 +258,14 @@ function SwissRecordCard({ record, round, matches, muted }: { record: string; ro
 	return (
 		<article className="relative rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.055] to-black/10 p-3 shadow-lg shadow-black/15">
 			<div className="flex items-center justify-between gap-2">
-				<span className="font-mono text-lg font-black text-cyan-100">{record}</span>
-				<span className="text-[8px] font-black uppercase tracking-[0.16em] text-emerald-100/34">R{round}</span>
+				<span className="font-mono text-lg font-bold text-cyan-100">{record}</span>
+				<span className="text-xs font-bold text-emerald-100/34">R{round}</span>
 			</div>
 			<div className="mt-2 grid gap-1.5">
 				{matches.map((match, index) => (
 					<div
 						key={index}
-						className={`grid min-h-8 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-white/[0.055] bg-black/18 px-2 py-1.5 text-[10px] font-black ${muted ? "text-emerald-100/36" : "text-emerald-50"}`}
+						className={`grid min-h-8 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg border border-white/[0.055] bg-black/18 px-2 py-1.5 text-xs font-bold ${muted ? "text-emerald-100/36" : "text-emerald-50"}`}
 					>
 						<span className="truncate text-right">{match?.[0] ?? "Offen"}</span>
 						<span className="text-cyan-200/72">VS</span>
@@ -284,9 +280,9 @@ function SwissRecordCard({ record, round, matches, muted }: { record: string; ro
 function OutcomeCard({ tone, label, value, detail }: { tone: "advance" | "eliminated"; label: string; value: string; detail: string }) {
 	return (
 		<div className={`rounded-2xl border p-4 ${tone === "advance" ? "border-lime-200/24 bg-lime-200/10" : "border-orange-200/18 bg-orange-300/[0.07]"}`}>
-			<div className={`text-[9px] font-black uppercase tracking-[0.2em] ${tone === "advance" ? "text-lime-100/60" : "text-orange-100/58"}`}>{label}</div>
-			<div className="mt-2 text-xl font-black text-emerald-50">{value}</div>
-			<div className="mt-1 text-[11px] font-bold text-emerald-100/50">{detail}</div>
+			<div className={`text-xs font-bold ${tone === "advance" ? "text-lime-100/60" : "text-orange-100/58"}`}>{label}</div>
+			<div className="mt-2 text-xl font-bold text-emerald-50">{value}</div>
+			<div className="mt-1 text-xs font-bold text-emerald-100/50">{detail}</div>
 		</div>
 	);
 }
@@ -305,10 +301,10 @@ export function GroupStagePlan({ config, teamNames }: { config: StageConfig; tea
 				<article key={group.name} className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.045] shadow-xl shadow-black/20">
 					<div className="flex items-center justify-between border-b border-white/8 bg-gradient-to-r from-lime-200/[0.09] to-cyan-300/[0.035] px-5 py-4">
 						<div>
-							<div className="text-[9px] font-black uppercase tracking-[0.24em] text-lime-100/50">Gruppe</div>
-							<div className="mt-1 text-3xl font-black text-lime-100">{group.name}</div>
+							<div className="text-xs font-bold text-lime-100/50">Gruppe</div>
+							<div className="mt-1 text-3xl font-bold text-lime-100">{group.name}</div>
 						</div>
-						<span className="rounded-full border border-white/10 bg-black/18 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.14em] text-emerald-100/54">
+						<span className="rounded-full border border-white/10 bg-black/18 px-3 py-1.5 text-xs font-bold text-emerald-100/54">
 							{config.groupRoundRobinLegs === 2 ? "Hin & Rück" : "Round Robin"}
 						</span>
 					</div>
@@ -316,12 +312,12 @@ export function GroupStagePlan({ config, teamNames }: { config: StageConfig; tea
 						{group.teams.map((team, index) => (
 							<div key={team} className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 border-b border-white/[0.055] px-3 py-3 last:border-0">
 								<span
-									className={`grid size-7 place-items-center rounded-lg text-xs font-black ${index < Math.ceil(config.advanceTeamCount / groupCount) ? "bg-lime-200/12 text-lime-100" : "bg-black/20 text-emerald-100/38"}`}
+									className={`grid size-7 place-items-center rounded-lg text-xs font-bold ${index < Math.ceil(config.advanceTeamCount / groupCount) ? "bg-lime-200/12 text-lime-100" : "bg-black/20 text-emerald-100/38"}`}
 								>
 									{index + 1}
 								</span>
-								<span className="truncate text-sm font-black text-emerald-50">{team}</span>
-								<span className="font-mono text-xs font-black text-emerald-100/34">0–0</span>
+								<span className="truncate text-sm font-bold text-emerald-50">{team}</span>
+								<span className="font-mono text-xs font-bold text-emerald-100/34">0–0</span>
 							</div>
 						))}
 					</div>
@@ -338,8 +334,8 @@ export function SwissPlayoffSeedBracket({ format, teamCount = 8 }: { format: Sta
 	return (
 		<div className="overflow-hidden rounded-[2.4rem] border border-lime-200/14 bg-[#07140e]/92 shadow-2xl shadow-black/30">
 			<div className="border-b border-white/8 bg-gradient-to-r from-lime-200/[0.075] via-transparent to-cyan-300/[0.045] px-6 py-5">
-				<div className="text-[10px] font-black uppercase tracking-[0.28em] text-lime-100/52">Seeded Bracket · Tag 2</div>
-				<h2 className="mt-2 text-3xl font-black text-emerald-50">
+				<div className="text-xs font-bold text-lime-100/52">Seeded Bracket · Tag 2</div>
+				<h2 className="mt-2 text-3xl font-bold text-emerald-50">
 					{isSixTeamLight
 						? "Vier starten oben. Zwei steigen unten ein."
 						: isLight
@@ -430,8 +426,8 @@ function SeedEntryGroup({ title, accent, detail, children }: { title: string; ac
 	}[accent];
 	return (
 		<section className={`rounded-[1.8rem] border p-4 ${tone}`}>
-			<div className="text-[10px] font-black uppercase tracking-[0.22em] opacity-65">{title}</div>
-			<div className="mt-1 text-[11px] font-bold text-emerald-100/48">{detail}</div>
+			<div className="text-xs font-bold opacity-65">{title}</div>
+			<div className="mt-1 text-xs font-bold text-emerald-100/48">{detail}</div>
 			<div className="mt-4 grid gap-3">{children}</div>
 		</section>
 	);
@@ -440,8 +436,8 @@ function SeedEntryGroup({ title, accent, detail, children }: { title: string; ac
 function SeedDestination({ seed, destination }: { seed: number; destination: string }) {
 	return (
 		<div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
-			<span className="text-sm font-black text-emerald-50">Seed #{seed}</span>
-			<span className="text-[10px] font-black uppercase tracking-[0.13em] opacity-62">{destination}</span>
+			<span className="text-sm font-bold text-emerald-50">Seed #{seed}</span>
+			<span className="text-xs font-bold opacity-62">{destination}</span>
 		</div>
 	);
 }
@@ -450,7 +446,7 @@ function BracketHalf({ title, accent, quarterfinals, semifinal }: { title: strin
 	const accentClass = accent === "lime" ? "border-lime-200/20 bg-lime-200/[0.065] text-lime-100" : "border-cyan-200/20 bg-cyan-300/[0.06] text-cyan-100";
 	return (
 		<section className={`rounded-[1.8rem] border p-4 ${accentClass}`}>
-			<div className="text-[10px] font-black uppercase tracking-[0.22em] opacity-65">{title}</div>
+			<div className="text-xs font-bold opacity-65">{title}</div>
 			<div className="mt-4 grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
 				<div className="grid gap-3">
 					{quarterfinals.map(([first, second]) => (
@@ -462,8 +458,8 @@ function BracketHalf({ title, accent, quarterfinals, semifinal }: { title: strin
 					<span className="h-px w-5 bg-current opacity-30" />
 				</div>
 				<div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-center">
-					<div className="text-[9px] font-black uppercase tracking-[0.18em] opacity-50">Halbfinale</div>
-					<div className="mt-2 text-xs font-black leading-5 text-emerald-50">{semifinal}</div>
+					<div className="text-xs font-bold opacity-50">Halbfinale</div>
+					<div className="mt-2 text-xs font-bold leading-5 text-emerald-50">{semifinal}</div>
 				</div>
 			</div>
 		</section>
@@ -472,7 +468,7 @@ function BracketHalf({ title, accent, quarterfinals, semifinal }: { title: strin
 
 function SeedMatch({ first, second }: { first: number; second: number }) {
 	return (
-		<div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm font-black text-emerald-50">
+		<div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm font-bold text-emerald-50">
 			<span className="text-right">Seed #{first}</span>
 			<span className="text-lime-200/70">VS</span>
 			<span>Seed #{second}</span>

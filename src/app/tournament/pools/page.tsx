@@ -15,14 +15,14 @@ export default async function TournamentPoolsPage() {
 			<section className="mx-auto w-full max-w-7xl">
 				<div className="flex flex-wrap items-end justify-between gap-4">
 					<div className="max-w-3xl">
-						<div className="text-xs font-black uppercase tracking-[0.3em] text-lime-200/64">A-Z Champion-Pools</div>
-						<h1 className="mt-3 text-4xl font-black tracking-tight text-emerald-50 sm:text-5xl">Welche Champions sind in welchem Pool?</h1>
+						<div className="text-xs font-bold text-lime-200/64">A-Z Champion-Pools</div>
+						<h1 className="mt-3 text-4xl font-bold tracking-tight text-emerald-50 sm:text-5xl">Welche Champions sind in welchem Pool?</h1>
 						<p className="mt-4 text-sm leading-7 text-emerald-100/68">
 							Die Liste kommt direkt aus Riot Data Dragon und braucht keinen Riot API-Key. Beim Wheel-Spin bekommt jedes Team einen dieser Pools und darf in dem Match
 							nur Champions aus diesem Pool spielen.
 						</p>
 					</div>
-					<div className="rounded-2xl border border-lime-200/16 bg-lime-200/10 px-4 py-3 text-sm font-black text-lime-50">
+					<div className="rounded-2xl border border-lime-200/16 bg-lime-200/10 px-4 py-3 text-sm font-bold text-lime-50">
 						{championCount} Champions · {pools.length} Pools
 					</div>
 				</div>
@@ -47,7 +47,7 @@ export default async function TournamentPoolsPage() {
 						},
 					].map((item) => (
 						<div key={item.title} className="rounded-2xl border border-white/10 bg-black/18 p-4">
-							<div className="text-xs font-black uppercase tracking-[0.2em] text-lime-200/70">{item.title}</div>
+							<div className="text-xs font-bold text-lime-200/70">{item.title}</div>
 							<p className="mt-2 text-sm leading-6 text-emerald-100/64">{item.text}</p>
 						</div>
 					))}

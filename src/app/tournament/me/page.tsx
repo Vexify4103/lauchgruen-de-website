@@ -80,10 +80,6 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 					<div className="discord-glyph">
 						<DiscordMark />
 					</div>
-					<p className="eyebrow">
-						<i />
-						Dein Lauchgruen-Konto
-					</p>
 					<h1>Ein Login für alles.</h1>
 					<p>Melde dich mit Discord an, um Bewerbung, Riot-Verifizierung, Twitch, Wunschgruppe und Teamzuweisung an einem Ort zu verwalten.</p>
 					<DiscordSignInButton redirectTo={accountUrl} pendingLabel="Weiter zu Discord…" className="button primary">
@@ -153,14 +149,16 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 		{ label: "Team zugewiesen", ok: Boolean(team), detail: team?.name ?? "Noch kein Team" },
 	];
 	const readyCount = checks.filter((check) => check.ok).length;
+	const tournamentRunning = settings.activeTournament.mode === "live" || settings.activeTournament.mode === "paused";
+	// The checklist helps before the tournament. Once everything is done or matches run, it only takes space.
+	const showChecklist = readyCount < checks.length && !tournamentRunning;
 
 	const setupSections = (
 		<>
 			<section className="account-section" aria-labelledby="identities-title">
 				<div className="account-section-head">
 					<div>
-						<span>Verbundene Konten</span>
-						<h2 id="identities-title">Dein Game-Pass</h2>
+						<h2 id="identities-title">Verbundene Konten</h2>
 					</div>
 					<small>Discord bleibt dein Login. Riot und Twitch verknüpfst du einmal für alle Turniere und Overlays.</small>
 				</div>
@@ -181,7 +179,7 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 								Server beitreten ↗
 							</a>
 						) : (
-							<b className="connection-badge">Verbunden ✓</b>
+							<b className="connection-badge">Verbunden</b>
 						)}
 					</article>
 					<RiotVerificationCard
@@ -212,13 +210,14 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 			<section className="account-section" aria-labelledby="queue-title">
 				<div className="account-section-head">
 					<div>
-						<span>Turnier</span>
-						<h2 id="queue-title">Deine Queue</h2>
+						<h2 id="queue-title">Deine Turnieranmeldung</h2>
 					</div>
 					<small>
 						{applicationDeadlinePassed
 							? `Bewerbungsschluss war am ${applicationDeadlineLabel}.`
-							: `Bewerbungen und Rücknahmen sind bis ${applicationDeadlineLabel} möglich.`}
+							: applicationsOpen
+								? `Bewerbungen und Rücknahmen sind bis ${applicationDeadlineLabel} möglich.`
+								: null}
 					</small>
 				</div>
 				<div className="my-tournaments">
@@ -257,7 +256,9 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 									? `Du kannst dich für ${settings.activeTournament.name} noch nachmelden. Garantiert ist dann nur ein Platz als Ersatzspieler.`
 									: applicationsOpen
 										? `Die Anmeldung für ${settings.activeTournament.name} ist geöffnet. Mit Riot-Verifizierung bist du in wenigen Minuten dabei.`
-										: "Die Anmeldung startet, sobald Termin und Format feststehen. Verknüpfe Riot schon jetzt, dann geht es später schneller."}
+										: tournamentRunning
+											? `${settings.activeTournament.name} läuft gerade. Die nächste Anmeldung folgt mit dem nächsten Turnier.`
+											: "Die Anmeldung startet, sobald Termin und Format feststehen. Verknüpfe Riot schon jetzt, dann geht es später schneller."}
 							</p>
 							{applicationsOpen || lateSignupOpen ? (
 								<Link className="button primary small" href={tournamentHref("/apply")}>
@@ -300,13 +301,9 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 			<section className="account-hero">
 				<div className="large-avatar">
 					{/* eslint-disable-next-line @next/next/no-img-element */}
-					<img src={discordAvatarUrl} width={86} height={86} alt={`Discord-Profilbild von ${discordHandle}`} />
+					<img src={discordAvatarUrl} width={104} height={104} alt={`Discord-Profilbild von ${discordHandle}`} />
 				</div>
 				<div className="min-w-0">
-					<p className="eyebrow">
-						<i />
-						Dein Lauchgruen-Konto
-					</p>
 					<h1>{application?.displayName ?? discordHandle}</h1>
 					<div className="account-hero-meta">
 						<span>
@@ -352,6 +349,19 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 
 			<section className="account-grid">
 				<div className="account-main">
+					{tournamentRunning && !team ? (
+						<section className="match-call" data-ready="true" aria-labelledby="watch-title">
+							<div className="min-w-0">
+								<h2 id="watch-title">{settings.activeTournament.name} läuft gerade</h2>
+								<p>Du spielst diesmal nicht mit, kannst aber alle Matches, Drafts und Streams live verfolgen.</p>
+							</div>
+							<div className="match-call-actions">
+								<Link className="button primary" href={tournamentHref("/live")}>
+									Live zuschauen
+								</Link>
+							</div>
+						</section>
+					) : null}
 					{nextMatch ? (
 						<section className="match-call" data-ready={matchAccessReady} aria-labelledby="match-call-title">
 							<div className="min-w-0">
@@ -401,11 +411,6 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 										Match-Seite öffnen
 									</Link>
 								)}
-								{isCaptain && portalOpen ? (
-									<Link className="button ghost" href={tournamentHref("/captain")}>
-										Captain Portal
-									</Link>
-								) : null}
 							</div>
 						</section>
 					) : null}
@@ -431,13 +436,7 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 										<li>Picks und Bans im Champ Select locken</li>
 										<li>Ergebnisse und Replays einreichen</li>
 									</ul>
-									{portalOpen ? (
-										<Link className="button primary" href={tournamentHref("/captain")}>
-											Captain-Portal öffnen
-										</Link>
-									) : (
-										<span className="queue-note">Das Captain-Portal öffnet, sobald das Turnier vorbereitet wird.</span>
-									)}
+									{portalOpen ? null : <span className="queue-note">Das Captain-Portal öffnet, sobald das Turnier vorbereitet wird.</span>}
 								</div>
 							) : null}
 							<ul className="account-roster team-roster">
@@ -456,15 +455,14 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 						</section>
 					) : null}
 
-					<section className="account-section" aria-labelledby="matches-title">
-						<div className="account-section-head">
-							<div>
-								<span>Match Desk</span>
-								<h2 id="matches-title">Deine Matches</h2>
+					{team ? (
+						<section className="account-section" aria-labelledby="matches-title">
+							<div className="account-section-head">
+								<div>
+									<h2 id="matches-title">Deine Matches</h2>
+								</div>
+								<small>Die Turnierleitung trägt die offiziellen Ergebnisse ein.</small>
 							</div>
-							<small>Die Turnierleitung trägt die offiziellen Ergebnisse ein.</small>
-						</div>
-						{team ? (
 							<>
 								<dl className="account-stats">
 									<div>
@@ -505,35 +503,31 @@ export default async function TournamentMePage({ searchParams }: { searchParams:
 									{!visibleMatches.length ? <p className="account-note">Sobald eure Paarungen feststehen, erscheinen sie hier.</p> : null}
 								</div>
 							</>
-						) : (
-							<p className="account-note">Matches erscheinen, sobald dir ein Team zugeteilt wurde.</p>
-						)}
-					</section>
+						</section>
+					) : null}
 					{team ? setupSections : null}
 				</div>
 
-				<aside className="account-side" aria-label="Kontostatus">
-					<div>
-						<div className="account-side-kicker">
-							Startklar
-							<b>
-								{readyCount}/{checks.length}
-							</b>
+				{showChecklist ? (
+					<aside className="account-side" aria-label="Kontostatus">
+						<div>
+							<h2>
+								Noch {checks.length - readyCount} {checks.length - readyCount === 1 ? "Schritt" : "Schritte"} bis startklar
+							</h2>
+							<ul className="account-checklist">
+								{checks.map((check) => (
+									<li key={check.label} data-ok={check.ok}>
+										<span aria-hidden="true">{check.ok ? "✓" : "!"}</span>
+										<div className="min-w-0">
+											<strong>{check.label}</strong>
+											<small title={check.detail}>{check.detail}</small>
+										</div>
+									</li>
+								))}
+							</ul>
 						</div>
-						<h2>{readyCount === checks.length ? "Alles bereit." : "Fast geschafft."}</h2>
-						<ul className="account-checklist">
-							{checks.map((check) => (
-								<li key={check.label} data-ok={check.ok}>
-									<span aria-hidden="true">{check.ok ? "✓" : "!"}</span>
-									<div className="min-w-0">
-										<strong>{check.label}</strong>
-										<small title={check.detail}>{check.detail}</small>
-									</div>
-								</li>
-							))}
-						</ul>
-					</div>
-				</aside>
+					</aside>
+				) : null}
 			</section>
 		</main>
 	);

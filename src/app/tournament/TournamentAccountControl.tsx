@@ -37,7 +37,7 @@ export function TournamentAccountControl({ account, accountUrl, compact = false 
 					// eslint-disable-next-line @next/next/no-img-element
 					<img src={account.discordAvatar} alt="" width={32} height={32} className="size-full object-cover" referrerPolicy="no-referrer" />
 				) : (
-					<span className="text-[11px] font-black text-[var(--accent-strong)]">{initials(account.discordHandle)}</span>
+					<span className="text-xs font-bold text-[var(--accent-strong)]">{initials(account.discordHandle)}</span>
 				)}
 			</span>
 			<span className={`truncate ${compact ? "" : "max-[1000px]:hidden"}`}>{account.discordHandle}</span>

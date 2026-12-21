@@ -1,9 +1,7 @@
 /* Account dashboard (/me), modelled on the HappyGiganto account page in Lauchgruen colours. */
 @layer components {
 	.account-page {
-		max-width: var(--max);
-		margin-inline: auto;
-		padding: 40px 24px 96px;
+		padding: 32px var(--gutter) 96px;
 	}
 	.account-crumbs {
 		margin-bottom: 16px;
@@ -36,30 +34,25 @@
 		color: var(--text);
 	}
 	.account-crumbs > a {
-		border: 1px solid var(--line);
-		background: var(--panel);
-		color: var(--text);
+		padding-left: 0;
 	}
 
 	/* ---------- Hero ---------- */
 	.account-hero {
-		padding: 34px;
+		padding: 24px 0 40px;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 22px;
-		border: 1px solid var(--line);
-		border-radius: 30px;
-		background: linear-gradient(120deg, var(--panel), color-mix(in srgb, var(--panel) 84%, var(--accent) 16%));
+		gap: 24px;
 	}
 	.account-hero .eyebrow {
 		margin-bottom: 8px;
 	}
 	.large-avatar {
-		width: 86px;
-		height: 86px;
+		width: 104px;
+		height: 104px;
 		flex: 0 0 auto;
 		overflow: hidden;
-		border: 3px solid var(--accent);
 		border-radius: 50%;
 		background: var(--line);
 	}
@@ -71,9 +64,9 @@
 	.account-hero h1 {
 		margin: 0;
 		font:
-			650 clamp(28px, 4vw, 38px) / 1.05 var(--font-display),
+			700 clamp(34px, 4.6vw, 60px) / 1.02 var(--font-display),
 			sans-serif;
-		letter-spacing: -0.05em;
+		letter-spacing: -0.04em;
 		overflow-wrap: anywhere;
 	}
 	.account-hero-meta {
@@ -99,9 +92,12 @@
 	.account-grid {
 		margin-top: 22px;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 350px;
+		grid-template-columns: minmax(0, 1fr) 340px;
 		gap: 20px;
 		align-items: start;
+	}
+	.account-grid:not(:has(> .account-side)) {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.account-main {
 		min-width: 0;
@@ -113,7 +109,7 @@
 		min-width: 0;
 		padding: 28px;
 		border: 1px solid var(--line);
-		border-radius: 25px;
+		border-radius: 16px;
 		background: var(--panel);
 	}
 	.account-side {
@@ -131,15 +127,13 @@
 	}
 	.account-section-head > div > span {
 		color: var(--accent);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.13em;
-		text-transform: uppercase;
 	}
 	.account-section-head h2 {
 		margin: 6px 0 0;
 		font:
-			650 26px / 1.1 var(--font-display),
+			700 28px / 1.1 var(--font-display),
 			sans-serif;
 		letter-spacing: -0.045em;
 	}
@@ -197,23 +191,19 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: end;
 		gap: 22px;
-		border: 1px solid color-mix(in srgb, var(--amber) 32%, var(--line));
-		border-radius: 25px;
-		background: linear-gradient(135deg, color-mix(in srgb, var(--amber) 9%, var(--panel)), var(--panel));
+		border-radius: 16px;
+		background: color-mix(in srgb, var(--amber) 10%, var(--panel-solid));
 	}
 	.match-call[data-ready="true"] {
-		border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-		background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--panel)), color-mix(in srgb, var(--cyan) 8%, var(--panel)));
+		background: color-mix(in srgb, var(--accent) 16%, var(--panel-solid));
 	}
 	.match-call-status {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
 		color: var(--amber);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.13em;
-		text-transform: uppercase;
 	}
 	.match-call[data-ready="true"] .match-call-status {
 		color: var(--accent);
@@ -239,7 +229,7 @@
 		font:
 			650 clamp(26px, 3.6vw, 40px) / 1.05 var(--font-display),
 			sans-serif;
-		letter-spacing: -0.05em;
+		letter-spacing: -0.04em;
 		overflow-wrap: anywhere;
 	}
 	.match-call h2 span {
@@ -308,10 +298,8 @@
 	}
 	.connection-card > div > small {
 		color: var(--muted);
-		font-size: 10px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
 	}
 	.connection-card h3 {
 		margin: 0;
@@ -369,7 +357,7 @@
 		border-radius: 999px;
 		background: color-mix(in srgb, var(--accent) 12%, transparent);
 		color: var(--accent);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
 		white-space: nowrap;
 	}
@@ -403,10 +391,8 @@
 	}
 	.connection-facts dt {
 		color: var(--muted);
-		font-size: 10px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 	}
 	.connection-facts dd {
 		margin: 3px 0 0;
@@ -568,10 +554,8 @@
 	.my-tournaments > article > span {
 		grid-area: status;
 		color: var(--accent);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 	}
 	.my-tournaments > article > h3 {
 		grid-area: title;
@@ -660,7 +644,7 @@
 		border-radius: 999px;
 		background: color-mix(in srgb, currentColor 7%, transparent);
 		color: var(--accent);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
 	}
 	.check-status.is-pending {
@@ -707,9 +691,8 @@
 	}
 	.group-hub-step {
 		color: var(--accent);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.13em;
 	}
 	.group-hub-grid h3 {
 		margin: 0;
@@ -742,10 +725,8 @@
 	}
 	.my-group-card > div span {
 		color: var(--accent);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 	}
 	.my-group-card > div strong {
 		font-size: 13px;
@@ -764,13 +745,12 @@
 		font:
 			700 22px var(--font-mono),
 			monospace;
-		letter-spacing: 0.12em;
 	}
 
 	/* ---------- Captain portal & match desk ---------- */
 	.captain-portal {
 		border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
-		background: linear-gradient(135deg, var(--panel), color-mix(in srgb, var(--accent) 6%, var(--panel)));
+		background: var(--panel-solid);
 	}
 	.captain-portal-body {
 		display: flex;
@@ -800,10 +780,8 @@
 	}
 	.account-stats dt {
 		color: var(--muted);
-		font-size: 10px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
 	}
 	.account-stats dd {
 		margin: 4px 0 0;
@@ -837,10 +815,8 @@
 	}
 	.my-match-list header {
 		color: var(--muted);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 700;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
 	}
 	.my-match-list header b {
 		color: var(--accent);
@@ -879,16 +855,13 @@
 		justify-content: space-between;
 		gap: 10px;
 		color: var(--accent);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.13em;
-		text-transform: uppercase;
 	}
 	.account-side-kicker b {
 		padding: 4px 9px;
 		border-radius: 999px;
 		background: color-mix(in srgb, var(--accent) 12%, transparent);
-		letter-spacing: 0.04em;
 	}
 	.account-checklist {
 		margin: 14px 0 0;
@@ -959,10 +932,8 @@
 	}
 	.account-roster small {
 		color: var(--accent);
-		font-size: 10px;
+		font-size: 13px;
 		font-weight: 800;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
 	}
 
 	/* ---------- Team & captain ---------- */
@@ -985,7 +956,7 @@
 		border-radius: 999px;
 		background: var(--accent);
 		color: var(--on-accent, #0b1a10);
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 700;
 	}
 	.team-tag {
@@ -998,12 +969,11 @@
 		font-family: var(--font-mono, ui-monospace, monospace);
 		font-size: 0.7em;
 		font-weight: 600;
-		letter-spacing: 0.04em;
 		vertical-align: middle;
 	}
 	.account-hero-team .team-tag {
 		margin-right: 6px;
-		font-size: 11px;
+		font-size: 13px;
 	}
 	.captain-tasks {
 		margin: 0;
@@ -1101,9 +1071,12 @@
 			padding: 24px 16px 80px;
 		}
 		.account-hero {
-			padding: 24px;
-			align-items: flex-start;
-			flex-wrap: wrap;
+			padding: 8px 0 28px;
+			gap: 16px;
+		}
+		.large-avatar {
+			width: 72px;
+			height: 72px;
 		}
 		.account-hero-actions {
 			width: 100%;

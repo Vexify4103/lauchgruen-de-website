@@ -63,14 +63,9 @@ export function ClipsArchive() {
 	return (
 		<div>
 			<div className="clip-toolbar">
-				<div>
-					<div className="panel-kicker">Clip-Archiv</div>
-					<div className="mt-2 text-sm text-[var(--muted)]">
-						{data ? `${data.total.toLocaleString("de-DE")} Twitch-Momente gefunden` : "Twitch-Momente werden gesammelt"}
-					</div>
-				</div>
+				<p>{data ? `${data.total.toLocaleString("de-DE")} Clips` : "Clips werden gesammelt"}</p>
 				<div className="flex flex-col gap-2 sm:flex-row" aria-label="Clips filtern">
-					<div className="flex rounded-xl border border-white/9 bg-white/[0.035] p-1">
+					<div className="clip-filter-group">
 						<FilterButton active={period === "30d"} onClick={() => changeFilter("30d", sort)}>
 							30 Tage
 						</FilterButton>
@@ -78,7 +73,7 @@ export function ClipsArchive() {
 							Alle
 						</FilterButton>
 					</div>
-					<div className="flex rounded-xl border border-white/9 bg-white/[0.035] p-1">
+					<div className="clip-filter-group">
 						<FilterButton active={sort === "views"} onClick={() => changeFilter(period, "views")}>
 							Beliebt
 						</FilterButton>
@@ -97,20 +92,20 @@ export function ClipsArchive() {
 
 			{loading ? <LoadingIndicator label="Clips werden geladen…" state="searching" compact className="mt-5" /> : null}
 			{loading && !data ? (
-				<div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<div className="stage-clips is-grid">
 					{Array.from({ length: 6 }).map((_, index) => (
 						<ClipSkeleton key={index} />
 					))}
 				</div>
 			) : data?.clips.length ? (
 				<>
-					<div className={`mt-7 grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${loading ? "opacity-55" : "opacity-100"}`}>
+					<div className={`stage-clips is-grid transition-opacity ${loading ? "opacity-55" : "opacity-100"}`}>
 						{data.clips.map((clip) => (
 							<TwitchClipCard key={clip.id} clip={clip} />
 						))}
 					</div>
 					{data.hasMore ? (
-						<div className="mt-8 flex justify-center">
+						<div className="mt-12 flex justify-center">
 							<button type="button" disabled={loading} onClick={loadMore} className="button primary">
 								{loading ? (
 									<>
@@ -125,8 +120,7 @@ export function ClipsArchive() {
 				</>
 			) : !loading && !error ? (
 				<div className="empty-state mt-7">
-					<span aria-hidden="true">✦</span>
-					<h2 className="mt-4 text-2xl font-black">Noch keine Clips gefunden.</h2>
+					<h2 className="mt-4 text-2xl font-bold">Noch keine Clips gefunden.</h2>
 					<p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-emerald-100/55">
 						Sobald auf Twitch ein Highlight entsteht, landet es automatisch in dieser Sammlung.
 					</p>
@@ -146,12 +140,9 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
 
 function ClipSkeleton() {
 	return (
-		<div aria-hidden="true" className="clip-card motion-safe:animate-pulse overflow-hidden">
-			<div className="aspect-video bg-emerald-900/30" />
-			<div className="space-y-3 p-5">
-				<div className="h-4 w-4/5 rounded-full bg-emerald-900/35" />
-				<div className="h-3 w-1/2 rounded-full bg-emerald-900/25" />
-			</div>
+		<div aria-hidden="true">
+			<div className="aspect-video rounded-xl bg-[var(--panel-solid)]" />
+			<div className="mt-3 h-4 w-4/5 rounded bg-[var(--panel-solid)]" />
 		</div>
 	);
 }

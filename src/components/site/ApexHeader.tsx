@@ -29,14 +29,8 @@ export async function ApexHeader({ apexUrl, tournamentUrl, brand }: { apexUrl: s
 				{ href: tournamentUrl, label: "Turnier", external: true },
 			]}
 			status={
-				<a
-					href="https://www.twitch.tv/lauchgruen"
-					target="_blank"
-					rel="noreferrer"
-					className="button small max-[760px]:hidden"
-					style={{ background: "#9146ff", color: "#fff" }}
-				>
-					Twitch <span aria-hidden="true">↗</span>
+				<a href="https://www.twitch.tv/lauchgruen" target="_blank" rel="noreferrer" className="button small ghost max-[760px]:hidden">
+					Twitch
 				</a>
 			}
 			account={<TournamentAccountControl account={account} accountUrl={`${apexUrl}/me?from=main`} />}

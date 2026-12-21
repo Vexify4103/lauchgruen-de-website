@@ -129,7 +129,7 @@ export function FearlessBoard({ teams, images, showFaced }: Props) {
 											key={game.key}
 											className="grid gap-1.5 border-t border-[var(--line)] pt-2 first:border-t-0 first:pt-0 sm:grid-cols-[8.5rem_1fr] sm:items-center sm:gap-3"
 										>
-											<div className="min-w-0 text-[11px] leading-4">
+											<div className="min-w-0 text-xs leading-4">
 												<div className="truncate font-bold text-[var(--text)]" title={game.round}>
 													{game.round}
 												</div>

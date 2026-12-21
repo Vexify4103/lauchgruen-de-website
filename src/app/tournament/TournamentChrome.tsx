@@ -126,7 +126,7 @@ function FocusedDraftNavigation({
 	return (
 		<div className="fixed left-1/2 top-0 z-50 -translate-x-1/2">
 			<details className="group relative">
-				<summary className="list-none rounded-b-2xl border-x border-b border-[var(--line)] bg-[var(--panel-solid)]/96 px-7 py-2 text-center font-display text-xs font-bold uppercase tracking-[0.18em] text-[var(--text)] shadow-2xl shadow-black/40 backdrop-blur-xl transition-colors hover:bg-[var(--panel-solid)] [&::-webkit-details-marker]:hidden">
+				<summary className="list-none rounded-b-2xl border-x border-b border-[var(--line)] bg-[var(--panel-solid)]/96 px-7 py-2 text-center font-display text-xs font-bold text-[var(--text)] shadow-2xl shadow-black/40 backdrop-blur-xl transition-colors hover:bg-[var(--panel-solid)] [&::-webkit-details-marker]:hidden">
 					Navigation
 				</summary>
 				<div className="absolute left-1/2 top-full mt-2 w-72 -translate-x-1/2 rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)]/96 p-2 shadow-2xl shadow-black/50 backdrop-blur-xl">

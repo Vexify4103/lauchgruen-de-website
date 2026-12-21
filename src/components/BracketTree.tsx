@@ -215,7 +215,12 @@ export function BracketTree({ matches }: { matches: BracketMatch[]; /** Kept for
 			const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${midX.toFixed(1)} ${y1.toFixed(1)}, ${midX.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 			next.push({ d, kind: conn.kind, decided, from: conn.from, to: conn.to });
 		}
-		setPaths((prev) => (prev.length === next.length && prev.every((path, index) => path.d === next[index]?.d && path.decided === next[index]?.decided && path.from === next[index]?.from && path.to === next[index]?.to) ? prev : next));
+		setPaths((prev) =>
+			prev.length === next.length &&
+			prev.every((path, index) => path.d === next[index]?.d && path.decided === next[index]?.decided && path.from === next[index]?.from && path.to === next[index]?.to)
+				? prev
+				: next
+		);
 	}, [matchIds, generated, generatedLayout, matches]);
 
 	useEffect(() => {
@@ -259,7 +264,19 @@ export function BracketTree({ matches }: { matches: BracketMatch[]; /** Kept for
 		const from = lookup(path.from);
 		return Boolean(selected && from?.winner === selected && involves(lookup(path.to)));
 	};
-	const teams = [...new Map(matches.flatMap((match) => [[match.teamAName, match.teamATag], [match.teamBName, match.teamBTag]] as const).filter(([name]) => name)).entries()]
+	const teams = [
+		...new Map(
+			matches
+				.flatMap(
+					(match) =>
+						[
+							[match.teamAName, match.teamATag],
+							[match.teamBName, match.teamBTag],
+						] as const
+				)
+				.filter(([name]) => name)
+		).entries(),
+	]
 		.map(([name, tag]) => ({ name: name!, tag: tag || name!.slice(0, 4).toUpperCase() }))
 		.sort((a, b) => a.tag.localeCompare(b.tag));
 	const view = { selected, select, involves };
@@ -294,10 +311,20 @@ export function BracketTree({ matches }: { matches: BracketMatch[]; /** Kept for
 		return (
 			<BracketFrame
 				picker={picker}
-				note={lower && finals ? (hasReset ? "Gewinnt das Team aus dem Lower Bracket das Grand Final, folgt ein Bracket Reset." : "Das Grand Final ist ein einzelnes Do-or-die-Match ohne Bracket Reset.") : null}
+				note={
+					lower && finals
+						? hasReset
+							? "Gewinnt das Team aus dem Lower Bracket das Grand Final, folgt ein Bracket Reset."
+							: "Das Grand Final ist ein einzelnes Do-or-die-Match ohne Bracket Reset."
+						: null
+				}
 			>
 				<div ref={scrollRef} className="themed-scrollbar overflow-x-auto pb-2">
-					<div ref={containerRef} className="relative mx-auto grid w-max gap-x-10" style={{ gridTemplateColumns: leftColumns ? "max-content max-content" : "max-content" }}>
+					<div
+						ref={containerRef}
+						className="relative mx-auto grid w-max gap-x-10"
+						style={{ gridTemplateColumns: leftColumns ? "max-content max-content" : "max-content" }}
+					>
 						<Connectors paths={paths} size={size} onPath={onPath} dim={Boolean(selected)} />
 						{leftColumns ? (
 							<div className="flex flex-col gap-6">
@@ -468,9 +495,17 @@ function BracketSection({
 	view: View;
 }) {
 	return (
-		<section aria-label={label} className="grid gap-x-10" style={{ gridTemplateColumns: `repeat(${columns}, ${COLUMN_WIDTH})`, gridTemplateRows: `auto repeat(${rows}, minmax(${rowHeight}, auto))` }}>
+		<section
+			aria-label={label}
+			className="grid gap-x-10"
+			style={{ gridTemplateColumns: `repeat(${columns}, ${COLUMN_WIDTH})`, gridTemplateRows: `auto repeat(${rows}, minmax(${rowHeight}, auto))` }}
+		>
 			{Array.from({ length: columns }, (_, index) => (
-				<h3 key={`head-${index}`} className={`pb-2 text-center text-xs font-medium ${tone === "final" ? "text-[var(--amber)]" : "text-[var(--muted)]"}`} style={{ gridColumn: index + 1, gridRow: 1 }}>
+				<h3
+					key={`head-${index}`}
+					className={`pb-2 text-center text-xs font-medium ${tone === "final" ? "text-[var(--amber)]" : "text-[var(--muted)]"}`}
+					style={{ gridColumn: index + 1, gridRow: 1 }}
+				>
 					{columnLabels[index] || label}
 				</h3>
 			))}
@@ -512,15 +547,31 @@ function BracketCard({ match, next, final, view }: { match: BracketMatch; next: 
 							: "border-[var(--line)]"
 			}`}
 		>
-			<div className="flex items-center justify-between gap-2 bg-[var(--bg-soft)] px-2.5 py-1 text-[11px]">
+			<div className="flex items-center justify-between gap-2 bg-[var(--bg-soft)] px-2.5 py-1 text-xs">
 				<span className="truncate font-medium text-[var(--text)]">{compactPlaceholder(title)}</span>
 				<span className={`shrink-0 ${live ? "font-semibold text-[var(--live)]" : "text-[var(--muted)]"}`}>
 					{live ? "Live" : match.bestOf && match.bestOf > 1 ? `Bo${match.bestOf}` : "Bo1"}
 					{match.conditional ? " · falls nötig" : ""}
 				</span>
 			</div>
-			<TeamRow name={match.teamAName} tag={match.teamATag} label={match.teamALabel} winner={winnerIsA} loser={winnerIsB} score={hasScore ? match.scoreA : undefined} view={view} />
-			<TeamRow name={match.teamBName} tag={match.teamBTag} label={match.teamBLabel} winner={winnerIsB} loser={winnerIsA} score={hasScore ? match.scoreB : undefined} view={view} />
+			<TeamRow
+				name={match.teamAName}
+				tag={match.teamATag}
+				label={match.teamALabel}
+				winner={winnerIsA}
+				loser={winnerIsB}
+				score={hasScore ? match.scoreA : undefined}
+				view={view}
+			/>
+			<TeamRow
+				name={match.teamBName}
+				tag={match.teamBTag}
+				label={match.teamBLabel}
+				winner={winnerIsB}
+				loser={winnerIsA}
+				score={hasScore ? match.scoreB : undefined}
+				view={view}
+			/>
 		</article>
 	);
 }
@@ -544,7 +595,9 @@ function TeamRow({
 }) {
 	const shown = name ? tag || name.slice(0, 4).toUpperCase() : "TBD";
 	return (
-		<div className={`flex h-7 items-center gap-2 border-t border-[var(--line)] px-2.5 text-sm ${view.selected && name === view.selected ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]" : ""}`}>
+		<div
+			className={`flex h-7 items-center gap-2 border-t border-[var(--line)] px-2.5 text-sm ${view.selected && name === view.selected ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]" : ""}`}
+		>
 			{name ? (
 				<button
 					type="button"
@@ -572,7 +625,12 @@ function compactPlaceholder(label: string): string {
 		.replace(/Halbfinale/g, "HF")
 		.replace(/^Swiss-Seed /, "Seed ");
 	// Still too long for half a card: "Sieger Upper R1 · M2" becomes "Sieger UB R1·M2".
-	return short.length <= 22 ? short : short.replace(/Upper /g, "UB ").replace(/Lower /g, "LB ").replace(/ · /g, "·");
+	return short.length <= 22
+		? short
+		: short
+				.replace(/Upper /g, "UB ")
+				.replace(/Lower /g, "LB ")
+				.replace(/ · /g, "·");
 }
 
 /** Generated brackets name the round in the column header; the card only needs the part after it. */

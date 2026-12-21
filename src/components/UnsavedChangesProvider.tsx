@@ -202,10 +202,10 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 					<div className="relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-amber-200/24 bg-gradient-to-br from-[#15261c] via-[#0b1b13] to-[#04100b] p-6 shadow-2xl shadow-black/60">
 						<div className="absolute -right-16 -top-20 size-48 rounded-full bg-amber-200/10 blur-3xl" />
 						<div className="relative">
-							<div className="inline-flex size-11 items-center justify-center rounded-2xl border border-amber-200/24 bg-amber-200/10 text-xl font-black text-amber-100">
+							<div className="inline-flex size-11 items-center justify-center rounded-2xl border border-amber-200/24 bg-amber-200/10 text-xl font-bold text-amber-100">
 								!
 							</div>
-							<h2 id="unsaved-changes-title" className="mt-4 text-2xl font-black tracking-tight text-emerald-50">
+							<h2 id="unsaved-changes-title" className="mt-4 text-2xl font-bold tracking-tight text-emerald-50">
 								Ungespeicherte Änderungen
 							</h2>
 							<p className="mt-2 text-sm leading-6 text-emerald-100/66">Wenn du jetzt weitergehst, gehen deine letzten Änderungen verloren.</p>
@@ -213,7 +213,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 								{dirtyRegistrations.map((registration) => (
 									<span
 										key={registration.label}
-										className="rounded-full border border-amber-200/16 bg-amber-200/[0.07] px-3 py-1 text-[10px] font-black uppercase tracking-[0.15em] text-amber-100/76"
+										className="rounded-full border border-amber-200/16 bg-amber-200/[0.07] px-3 py-1 text-xs font-bold text-amber-100/76"
 									>
 										{registration.label}
 									</span>
@@ -229,7 +229,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 									type="button"
 									disabled={saving}
 									onClick={() => setPendingNavigation(null)}
-									className="rounded-xl border border-white/12 bg-white/[0.04] px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-emerald-100 transition hover:border-lime-200/30 hover:text-lime-100 disabled:opacity-50"
+									className="rounded-xl border border-white/12 bg-white/[0.04] px-4 py-3 text-xs font-bold text-emerald-100 transition hover:border-lime-200/30 hover:text-lime-100 disabled:opacity-50"
 								>
 									Weiter bearbeiten
 								</button>
@@ -237,7 +237,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 									type="button"
 									disabled={saving}
 									onClick={() => continueNavigation(pendingNavigation)}
-									className="rounded-xl border border-red-300/20 bg-red-500/10 px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-red-100 transition hover:border-red-200/40 hover:bg-red-500/15 disabled:opacity-50"
+									className="rounded-xl border border-red-300/20 bg-red-500/10 px-4 py-3 text-xs font-bold text-red-100 transition hover:border-red-200/40 hover:bg-red-500/15 disabled:opacity-50"
 								>
 									Verwerfen & weiter
 								</button>
@@ -245,7 +245,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 									type="button"
 									disabled={saving}
 									onClick={saveAndContinue}
-									className="rounded-xl bg-gradient-to-r from-lime-200 via-emerald-300 to-cyan-200 px-4 py-3 text-xs font-black uppercase tracking-[0.14em] text-emerald-950 shadow-xl shadow-lime-300/15 transition hover:-translate-y-0.5 disabled:opacity-50"
+									className="rounded-xl bg-gradient-to-r from-lime-200 via-emerald-300 to-cyan-200 px-4 py-3 text-xs font-bold text-emerald-950 shadow-xl shadow-lime-300/15 transition hover:-translate-y-0.5 disabled:opacity-50"
 								>
 									{saving ? "Speichert…" : "Speichern & weiter"}
 								</button>

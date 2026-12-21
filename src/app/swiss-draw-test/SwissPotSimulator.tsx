@@ -349,7 +349,7 @@ function PoolBoard({
 					return (
 						<div key={row} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
 							<Slot index={row} name={first ? names[first] : null} draw={draw} busy={busy} onRevealComplete={onRevealComplete} />
-							<span className="text-[10px] text-[var(--muted)]">VS</span>
+							<span className="text-xs text-[var(--muted)]">VS</span>
 							<Slot index={row + half} name={second ? names[second] : null} draw={draw} busy={busy} onRevealComplete={onRevealComplete} />
 							{pair ? (
 								<div className="col-span-3 grid grid-cols-2 gap-2">
@@ -375,9 +375,7 @@ function PoolBoard({
 					);
 				})}
 			</div>
-			{pool.drawOrder.length ? (
-				<p className="mt-4 text-[11px] leading-6 text-[var(--muted)]">Ziehreihenfolge: {pool.drawOrder.map((key) => names[key]).join(" → ")}</p>
-			) : null}
+			{pool.drawOrder.length ? <p className="mt-4 text-xs leading-6 text-[var(--muted)]">Ziehreihenfolge: {pool.drawOrder.map((key) => names[key]).join(" → ")}</p> : null}
 			{pool.blockedRematches.length && !pool.rematchApproved ? (
 				<div role="alert" className="mt-4 rounded-xl border border-[var(--amber)]/30 bg-[var(--amber)]/5 p-4">
 					<p className="text-xs leading-6 text-[var(--amber)]">Rematch erkannt. Kein Ausweichslot im Zweier-Topf. Es wurde noch kein Match freigegeben.</p>

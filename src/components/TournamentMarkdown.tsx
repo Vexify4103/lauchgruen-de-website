@@ -19,14 +19,14 @@ function renderInline(value: string, keyPrefix: string): ReactNode[] {
 					href={match[3]}
 					target="_blank"
 					rel="noreferrer"
-					className="font-black text-lime-200 underline decoration-lime-200/35 underline-offset-4 transition hover:text-lime-100"
+					className="font-bold text-lime-200 underline decoration-lime-200/35 underline-offset-4 transition hover:text-lime-100"
 				>
 					{match[2]}
 				</a>
 			);
 		} else if (match[4] || match[6]) {
 			content.push(
-				<strong key={key} className="font-black text-amber-50">
+				<strong key={key} className="font-bold text-amber-50">
 					{renderInline(match[5] ?? match[7] ?? "", `${key}-strong`)}
 				</strong>
 			);
@@ -81,19 +81,19 @@ function renderBlocks(markdown: string, headingIds: readonly string[] = []) {
 			const content = renderInline(heading[2], `heading-${index}`);
 			if (level === 1) {
 				blocks.push(
-					<h1 id={id} key={`heading-${index}`} className="mt-5 text-2xl font-black leading-tight text-amber-50 first:mt-0">
+					<h1 id={id} key={`heading-${index}`} className="mt-5 text-2xl font-bold leading-tight text-amber-50 first:mt-0">
 						{content}
 					</h1>
 				);
 			} else if (level === 2) {
 				blocks.push(
-					<h2 id={id} key={`heading-${index}`} className="mt-5 text-xl font-black leading-snug text-amber-50 first:mt-0">
+					<h2 id={id} key={`heading-${index}`} className="mt-5 text-xl font-bold leading-snug text-amber-50 first:mt-0">
 						{content}
 					</h2>
 				);
 			} else {
 				blocks.push(
-					<h3 id={id} key={`heading-${index}`} className="mt-4 text-base font-black leading-snug text-amber-100 first:mt-0">
+					<h3 id={id} key={`heading-${index}`} className="mt-4 text-base font-bold leading-snug text-amber-100 first:mt-0">
 						{content}
 					</h3>
 				);

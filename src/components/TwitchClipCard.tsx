@@ -1,3 +1,5 @@
+import { clipThumbnail, clipTitle, formatClipDay, formatClipDuration } from "@/lib/clip-format";
+
 export interface TwitchClipCardData {
 	id: string;
 	url: string;
@@ -10,56 +12,18 @@ export interface TwitchClipCardData {
 	creatorName: string;
 }
 
-function formatDuration(seconds: number): string {
-	const total = Math.max(0, Math.round(seconds));
-	const minutes = Math.floor(total / 60);
-	const remaining = total % 60;
-	return minutes > 0 ? `${minutes}:${remaining.toString().padStart(2, "0")}` : `${remaining}s`;
-}
-
-function formatDate(iso: string): string {
-	return new Intl.DateTimeFormat("de-DE", {
-		day: "2-digit",
-		month: "short",
-		year: "numeric",
-		timeZone: "Europe/Berlin",
-	}).format(new Date(iso));
-}
-
 export function TwitchClipCard({ clip }: { clip: TwitchClipCardData }) {
 	return (
-		<a href={clip.url} target="_blank" rel="noreferrer" className="clip-card group flex min-w-0 flex-col overflow-hidden">
-			<div className="relative aspect-video overflow-hidden bg-emerald-950">
+		<a href={clip.url} target="_blank" rel="noreferrer">
+			<span className="stage-clip-image">
 				{/* eslint-disable-next-line @next/next/no-img-element */}
-				<img
-					src={clip.thumbnailUrl}
-					alt={clip.title}
-					width={480}
-					height={272}
-					loading="lazy"
-					className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.045]"
-				/>
-				<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/5" />
-				<div className="absolute left-3 top-3 rounded-full border border-white/10 bg-black/65 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-lime-100 backdrop-blur-md">
-					{formatDuration(clip.durationSec)}
-				</div>
-				<div className="absolute right-3 top-3 rounded-full border border-white/10 bg-black/65 px-2.5 py-1 text-[10px] font-bold text-emerald-100 backdrop-blur-md">
-					{clip.viewCount.toLocaleString("de-DE")} Views
-				</div>
-				<span className="absolute bottom-4 left-4 grid size-10 translate-y-2 place-items-center rounded-full border border-white/15 bg-lime-200 text-emerald-950 opacity-0 shadow-lg shadow-black/25 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-					<svg aria-hidden="true" viewBox="0 0 24 24" className="ml-0.5 size-4 fill-current">
-						<path d="M8 5v14l11-7z" />
-					</svg>
-				</span>
-			</div>
-
-			<div className="flex flex-1 flex-col justify-between gap-4 p-5">
-				<div className="line-clamp-2 text-base font-semibold leading-snug text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">{clip.title}</div>
-				<div className="flex items-center justify-between gap-3 text-xs text-[var(--muted)]">
-					<span className="truncate">von {clip.creatorName}</span>
-					<span className="shrink-0">{formatDate(clip.createdAt)}</span>
-				</div>
-			</div>
+				<img src={clipThumbnail(clip.thumbnailUrl, "640x360")} alt="" width={640} height={360} loading="lazy" />
+				<small>{formatClipDuration(clip.durationSec)}</small>
+			</span>
+			<strong>{clipTitle(clip)}</strong>
+			<span className="stage-clip-meta">
+				{formatClipDay(clip.createdAt, true)}, {clip.viewCount.toLocaleString("de-DE")} Aufrufe, geclippt von {clip.creatorName}
+			</span>
 		</a>
 	);
 }

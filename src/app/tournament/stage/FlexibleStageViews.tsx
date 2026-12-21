@@ -31,7 +31,7 @@ export function StageMatchList({ matches, title }: { matches: ControlMatch[]; ti
 								href={`/tournament/matches/${match.id}`}
 								className={`grid gap-1 rounded-xl border px-3 py-2.5 text-sm transition hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--line))] ${match.status === "Live" ? "border-[color-mix(in_srgb,var(--live)_40%,var(--line))]" : "border-[var(--line)]"}`}
 							>
-								<span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+								<span className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--muted)]">
 									<span className="truncate">{match.round}</span>
 									<span className="shrink-0">
 										{match.bestOf > 1 ? `${bestOfLabel(match.bestOf)} · ` : ""}

@@ -36,7 +36,7 @@ export function AccountLogoutButton({
 			aria-busy={pending}
 			className={
 				className ??
-				"rounded-2xl border border-white/12 bg-white/[0.04] px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-emerald-100/74 transition hover:border-red-200/30 hover:bg-red-500/10 hover:text-red-100 disabled:cursor-wait disabled:opacity-55"
+				"rounded-2xl border border-white/12 bg-white/[0.04] px-5 py-3 text-xs font-bold text-emerald-100/74 transition hover:border-red-200/30 hover:bg-red-500/10 hover:text-red-100 disabled:cursor-wait disabled:opacity-55"
 			}
 		>
 			{pending ? (

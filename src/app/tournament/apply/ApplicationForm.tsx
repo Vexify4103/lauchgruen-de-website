@@ -232,8 +232,8 @@ export function ApplicationForm({
 	if (!guildMember) {
 		return (
 			<div className="rounded-[1.7rem] border border-indigo-200/24 bg-indigo-300/[0.08] p-5">
-				<div className="text-xs font-black uppercase tracking-[0.24em] text-indigo-100/72">Discord erforderlich</div>
-				<h2 className="mt-3 text-2xl font-black text-indigo-50">Tritt dem Lauchgruen Discord bei, um fortzufahren.</h2>
+				<div className="text-xs font-bold text-indigo-100/72">Discord erforderlich</div>
+				<h2 className="mt-3 text-2xl font-bold text-indigo-50">Tritt dem Lauchgruen Discord bei, um fortzufahren.</h2>
 				<p className="mt-3 text-sm leading-7 text-emerald-100/72">
 					Turnierbewerbungen sind nur für Mitglieder des Discord-Servers möglich. Tritt zuerst bei und klicke danach auf den Prüfbutton. Du musst dich dafür nicht aus-
 					und wieder einloggen.
@@ -243,7 +243,7 @@ export function ApplicationForm({
 						href={discordInviteUrl}
 						target="_blank"
 						rel="noreferrer"
-						className="inline-flex rounded-2xl bg-indigo-200 px-5 py-3 text-xs font-black uppercase tracking-[0.18em] text-indigo-950 transition hover:-translate-y-0.5"
+						className="inline-flex rounded-2xl bg-indigo-200 px-5 py-3 text-xs font-bold text-indigo-950 transition hover:-translate-y-0.5"
 					>
 						Discord beitreten
 					</a>
@@ -251,7 +251,7 @@ export function ApplicationForm({
 						type="button"
 						onClick={recheckMembership}
 						disabled={membershipStatus.kind === "loading"}
-						className="inline-flex rounded-2xl border border-white/14 bg-white/[0.04] px-5 py-3 text-xs font-black uppercase tracking-[0.18em] text-emerald-100 transition hover:border-indigo-200/40 hover:text-indigo-50 disabled:opacity-60"
+						className="inline-flex rounded-2xl border border-white/14 bg-white/[0.04] px-5 py-3 text-xs font-bold text-emerald-100 transition hover:border-indigo-200/40 hover:text-indigo-50 disabled:opacity-60"
 					>
 						{membershipStatus.kind === "loading" ? "Prüfe…" : "Ich bin beigetreten, erneut prüfen"}
 					</button>
@@ -320,7 +320,7 @@ export function ApplicationForm({
 							<div>Du bist bereits angemeldet. Hier kannst du deine Bewerbung aktualisieren.</div>
 							<div className="mt-2 text-cyan-50/78">
 								Auf deiner{" "}
-								<Link href="/tournament/me" className="font-black text-cyan-100 underline decoration-cyan-200/40 underline-offset-4 hover:text-white">
+								<Link href="/tournament/me" className="font-bold text-cyan-100 underline decoration-cyan-200/40 underline-offset-4 hover:text-white">
 									Profilseite
 								</Link>{" "}
 								{preferenceGroupLimit > 0
@@ -331,14 +331,14 @@ export function ApplicationForm({
 					) : null}
 					{minimumLevelOverrideKind ? (
 						<div className="rounded-2xl border border-cyan-200/20 bg-cyan-300/10 px-4 py-3 text-sm font-bold leading-6 text-cyan-50">
-							<span className="font-black">Teilnahme-Freigabe aktiv:</span> Dein Account-Mindestlevel wird als{" "}
+							<span className="font-bold">Teilnahme-Freigabe aktiv:</span> Dein Account-Mindestlevel wird als{" "}
 							{minimumLevelOverrideKind === "regular" ? "Dauergast" : "Ausnahme"} nicht blockiert. Discord-Mitgliedschaft, Riot-Verifizierung und alle übrigen Regeln
 							gelten weiterhin.
 						</div>
 					) : null}
 
 					<div className="grid min-w-0 gap-2">
-						<div className="text-xs font-black uppercase tracking-[0.26em] text-lime-200/64">Angekündigte Turniertermine</div>
+						<div className="text-xs font-bold text-lime-200/64">Angekündigte Turniertermine</div>
 						<div className="min-w-0 rounded-2xl border border-white/10 bg-black/24 px-4 py-3 text-sm leading-6 text-emerald-50 [overflow-wrap:anywhere]">
 							{announcedDate}
 						</div>
@@ -362,7 +362,7 @@ export function ApplicationForm({
 					</div>
 
 					<div className="grid gap-2">
-						<div className="text-xs font-black uppercase tracking-[0.26em] text-lime-200/64">
+						<div className="text-xs font-bold text-lime-200/64">
 							Wunschrollen <RequiredMark />
 						</div>
 						<p className="text-xs leading-5 text-emerald-100/58">
@@ -383,10 +383,7 @@ export function ApplicationForm({
 						{preferredRoles.length ? (
 							<div className="flex flex-wrap gap-2">
 								{preferredRoles.map((role, index) => (
-									<span
-										key={role}
-										className="rounded-full border border-lime-200/18 bg-lime-200/[0.07] px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-lime-100"
-									>
+									<span key={role} className="rounded-full border border-lime-200/18 bg-lime-200/[0.07] px-3 py-1 text-xs font-bold text-lime-100">
 										<span className="mr-1.5 text-cyan-100">#{index + 1}</span>
 										{role}
 									</span>
@@ -411,7 +408,7 @@ export function ApplicationForm({
 						</label>
 						<div id="competitive-experience-details" hidden={!hasCompetitiveExperience}>
 							<label className="grid gap-2" htmlFor="competitive-experience">
-								<span className="text-xs font-black uppercase tracking-[0.2em] text-[var(--accent)]">
+								<span className="text-xs font-bold text-[var(--accent)]">
 									Deine Competitive-Erfahrung <RequiredMark />
 								</span>
 								<span id="competitive-experience-hint" className="text-sm leading-6 text-[var(--muted)]">
@@ -435,7 +432,7 @@ export function ApplicationForm({
 					</div>
 
 					<label className="grid gap-2">
-						<span className="text-xs font-black uppercase tracking-[0.26em] text-lime-200/64">
+						<span className="text-xs font-bold text-lime-200/64">
 							Notizen <OptionalMark />
 						</span>
 						<textarea
@@ -495,7 +492,7 @@ export function ApplicationForm({
 				{hasApplication && lateMode !== "locked" ? (
 					<div className="rounded-2xl border border-rose-300/14 bg-rose-400/[0.045] p-4 sm:flex sm:items-center sm:justify-between sm:gap-5">
 						<div>
-							<div className="text-xs font-black text-emerald-50">Du kannst doch nicht teilnehmen?</div>
+							<div className="text-xs font-bold text-emerald-50">Du kannst doch nicht teilnehmen?</div>
 							<p className="mt-1 text-xs leading-5 text-emerald-100/50">
 								{lateMode === "late"
 									? "Deine Nachmeldung kannst du jederzeit selbst zurückziehen."
@@ -515,11 +512,11 @@ export function ApplicationForm({
 				) : null}
 				<p className="text-xs leading-5 text-emerald-100/48">
 					Mit dem Absenden bestätigst du verbindlich die{" "}
-					<Link href="/tournament/terms" className="font-black text-lime-100 underline decoration-lime-200/40 underline-offset-4">
+					<Link href="/tournament/terms" className="font-bold text-lime-100 underline decoration-lime-200/40 underline-offset-4">
 						Teilnahmebedingungen
 					</Link>{" "}
 					und die{" "}
-					<Link href="/tournament/privacy" className="font-black text-lime-100 underline decoration-lime-200/40 underline-offset-4">
+					<Link href="/tournament/privacy" className="font-bold text-lime-100 underline decoration-lime-200/40 underline-offset-4">
 						Datenschutzhinweise
 					</Link>{" "}
 					für dieses Turnier.
@@ -563,10 +560,10 @@ function RiotVerifyPanel({
 			<div className="application-verification is-verified">
 				<div className="flex flex-wrap items-start justify-between gap-3">
 					<div>
-						<div className="text-xs font-black uppercase tracking-[0.2em] text-lime-100/68">Schritt 2 von 3 · abgeschlossen</div>
-						<div className="mt-2 text-sm font-black text-lime-50">Riot-Account verifiziert</div>
+						<div className="text-xs font-bold text-lime-100/68">Schritt 2 von 3 · abgeschlossen</div>
+						<div className="mt-2 text-sm font-bold text-lime-50">Riot-Account verifiziert</div>
 						<div className="mt-1 grid gap-1">
-							<div className="text-lg font-black text-lime-50">{verified.riotId}</div>
+							<div className="text-lg font-bold text-lime-50">{verified.riotId}</div>
 							<div className="text-xs text-lime-100/70">Aktueller Rang (von Riot): {verified.currentRankAuto ?? "Unranked"}</div>
 							<div className="text-xs text-lime-100/52">Verifiziert {new Date(verified.verifiedAt).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}</div>
 						</div>
@@ -575,7 +572,7 @@ function RiotVerifyPanel({
 								href={opggUrl(verified.riotId)}
 								target="_blank"
 								rel="noreferrer"
-								className="rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2 text-xs font-black uppercase tracking-[0.16em] text-lime-50/80 hover:text-lime-50"
+								className="rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2 text-xs font-bold text-lime-50/80 hover:text-lime-50"
 							>
 								OP.GG
 							</a>
@@ -583,7 +580,7 @@ function RiotVerifyPanel({
 								href={dpmUrl(verified.riotId)}
 								target="_blank"
 								rel="noreferrer"
-								className="rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2 text-xs font-black uppercase tracking-[0.16em] text-lime-50/80 hover:text-lime-50"
+								className="rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2 text-xs font-bold text-lime-50/80 hover:text-lime-50"
 							>
 								DPM
 							</a>
@@ -593,7 +590,7 @@ function RiotVerifyPanel({
 						type="button"
 						onClick={() => setConfirmOpen(true)}
 						disabled={disconnecting}
-						className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-100/62 underline decoration-lime-200/30 underline-offset-4 hover:text-lime-100 disabled:opacity-50"
+						className="text-xs font-bold text-emerald-100/62 underline decoration-lime-200/30 underline-offset-4 hover:text-lime-100 disabled:opacity-50"
 					>
 						{disconnecting ? "Trennen…" : "Falscher Account? Trennen"}
 					</button>
@@ -716,7 +713,7 @@ function RiotVerifyPanel({
 
 	return (
 		<div className="application-verification">
-			<div className="text-xs font-black uppercase tracking-[0.2em] text-amber-100/72">
+			<div className="text-xs font-bold text-amber-100/72">
 				Schritt 2 von 3 · Riot-Account verifizieren <RequiredMark />
 			</div>
 			<p className="mt-2 text-sm leading-6 text-emerald-100/72">
@@ -752,7 +749,7 @@ function RiotVerifyPanel({
 						<div className="grid gap-1 text-sm leading-6 text-emerald-100/76">
 							<div>Öffne im League-Client dein Profil und setze das gezeigte Icon.</div>
 							<div className="text-xs text-amber-100/70">
-								<strong className="font-black">Lass dieses Icon aktiv und klicke dann auf „Jetzt prüfen“.</strong> Ein Logout ist nicht nötig. Falls Riot die
+								<strong className="font-bold">Lass dieses Icon aktiv und klicke dann auf „Jetzt prüfen“.</strong> Ein Logout ist nicht nötig. Falls Riot die
 								Änderung noch nicht anzeigt, warte kurz und prüfe erneut. Erst nach der grünen Bestätigung kannst du dein altes Icon zurückstellen.
 							</div>
 							<div className="text-xs text-amber-100/52">Läuft ab um {new Date(challenge.expiresAt).toLocaleTimeString("de-DE", { timeZone: "Europe/Berlin" })}.</div>
@@ -801,8 +798,8 @@ function RiotIconState({ label, iconUrl, iconId, tone }: { label: string; iconUr
 				className={`size-22 rounded-2xl border ${tone === "expected" ? "border-amber-200/28" : "border-cyan-200/28"}`}
 			/>
 			<div>
-				<div className="text-[9px] font-black uppercase tracking-[0.16em] text-emerald-100/42">{label}</div>
-				<div className="mt-1 text-xs font-black text-emerald-50">Icon ID {iconId}</div>
+				<div className="text-xs font-bold text-emerald-100/42">{label}</div>
+				<div className="mt-1 text-xs font-bold text-emerald-50">Icon ID {iconId}</div>
 			</div>
 		</div>
 	);
@@ -816,7 +813,7 @@ function formatRiotCheckTime(value: string) {
 function Field({ label, name, placeholder, defaultValue }: { label: string; name: string; placeholder: string; defaultValue?: string }) {
 	return (
 		<label className="grid gap-2">
-			<span className="text-xs font-black uppercase tracking-[0.26em] text-lime-200/64">
+			<span className="text-xs font-bold text-lime-200/64">
 				{label} <RequiredMark />
 			</span>
 			<input name={name} required autoComplete="off" defaultValue={defaultValue} placeholder={placeholder} className="application-input" />
@@ -828,7 +825,7 @@ function ThemedSelectField({ label, name, options, initialValue = "" }: { label:
 	const [value, setValue] = useState(initialValue);
 	return (
 		<label className="grid gap-2">
-			<span className="text-xs font-black uppercase tracking-[0.26em] text-lime-200/64">
+			<span className="text-xs font-bold text-lime-200/64">
 				{label} <RequiredMark />
 			</span>
 			<ThemedSelect
@@ -847,7 +844,7 @@ function ThemedSelectField({ label, name, options, initialValue = "" }: { label:
 function ReadOnlyField({ label, value }: { label: string; value: string }) {
 	return (
 		<label className="grid gap-2">
-			<span className="text-xs font-black uppercase tracking-[0.26em] text-lime-200/64">{label}</span>
+			<span className="text-xs font-bold text-lime-200/64">{label}</span>
 			<input value={value} readOnly className="application-input" />
 		</label>
 	);
@@ -867,7 +864,7 @@ function Consent({ name, children, defaultChecked = false, required = true }: { 
 function RequiredMark() {
 	return (
 		<>
-			<span aria-hidden="true" className="ml-1 text-base font-black text-[#f9a8d4]">
+			<span aria-hidden="true" className="ml-1 text-base font-bold text-[#f9a8d4]">
 				*
 			</span>
 			<span className="sr-only"> (Pflichtfeld)</span>
@@ -877,8 +874,6 @@ function RequiredMark() {
 
 function OptionalMark() {
 	return (
-		<span className="ml-2 inline-block rounded-md border border-[var(--line)] px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-[var(--muted)]">
-			Optional
-		</span>
+		<span className="ml-2 inline-block rounded-md border border-[var(--line)] px-2 py-0.5 text-xs font-semibold normal-case tracking-normal text-[var(--muted)]">Optional</span>
 	);
 }

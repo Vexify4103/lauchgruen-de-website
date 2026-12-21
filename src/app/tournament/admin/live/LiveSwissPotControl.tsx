@@ -198,7 +198,7 @@ export function LiveSwissPotControl({
 													return (
 														<Fragment key={slot}>
 															{slot !== row ? (
-																<span aria-hidden="true" className="text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
+																<span aria-hidden="true" className="text-xs font-bold text-[var(--muted)]">
 																	vs
 																</span>
 															) : null}

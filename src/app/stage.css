@@ -5,7 +5,6 @@
 
 @layer components {
 	.stage {
-		--edge: 24px;
 		--soft: rgba(239, 251, 242, 0.07);
 		overflow-x: clip;
 	}
@@ -24,8 +23,7 @@
 		background: var(--accent-strong);
 	}
 	.stage-wrap {
-		/* Same formula as the header, so both start on one line. */
-		margin-inline: max(var(--edge), calc((100vw - var(--max)) / 2));
+		margin-inline: var(--gutter);
 	}
 	.stage-actions {
 		display: flex;
@@ -321,13 +319,32 @@
 		grid-template-columns: 2fr 1fr 1fr;
 		gap: 32px 24px;
 	}
+	.stage-page {
+		padding: 56px var(--gutter) 96px;
+	}
+	.stage-page > h1 {
+		font:
+			700 clamp(40px, 5vw, 68px) / 1 var(--font-display),
+			sans-serif;
+		letter-spacing: -0.045em;
+	}
+	.stage-page > p {
+		max-width: 60ch;
+		margin-top: 16px;
+		color: var(--muted);
+		font-size: 17px;
+		line-height: 1.65;
+	}
+	.stage-clips.is-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
 	.stage-clips[data-loading] {
 		min-height: 480px;
 	}
 	.stage-clips a {
 		min-width: 0;
 	}
-	.stage-clips a:first-child {
+	.stage-clips:not(.is-grid) a:first-child {
 		grid-row: span 2;
 	}
 	.stage-clip-image {
@@ -366,7 +383,7 @@
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 	}
-	.stage-clips a:first-child strong {
+	.stage-clips:not(.is-grid) a:first-child strong {
 		margin-top: 16px;
 		font:
 			700 24px/1.25 var(--font-display),
@@ -1179,10 +1196,11 @@
 	/* ---------- Smaller screens ---------- */
 
 	@media (max-width: 1000px) {
-		.stage-clips {
+		.stage-clips,
+		.stage-clips.is-grid {
 			grid-template-columns: 1fr 1fr;
 		}
-		.stage-clips a:first-child {
+		.stage-clips:not(.is-grid) a:first-child {
 			grid-row: auto;
 			grid-column: 1 / -1;
 		}
@@ -1220,9 +1238,6 @@
 		}
 	}
 	@media (max-width: 760px) {
-		.stage {
-			--edge: 16px;
-		}
 		.stage-first {
 			min-height: 0;
 		}
@@ -1276,6 +1291,12 @@
 		}
 		.stage-clips {
 			gap: 24px 16px;
+		}
+		.stage-page {
+			padding-block: 32px 64px;
+		}
+		.clip-toolbar {
+			margin-block: 28px 20px;
 		}
 		.stage-list li > * {
 			grid-template-columns: minmax(0, 1fr) auto;

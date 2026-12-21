@@ -155,7 +155,7 @@ function TriggerIcon({ open, loading }: { open: boolean; loading: boolean }) {
 }
 
 function triggerClass(open: boolean, disabled: boolean, error: boolean, compact: boolean, className = "") {
-	return `flex w-full items-center justify-between gap-3 border text-left outline-none transition ${compact ? "min-h-8 rounded-lg px-2.5 py-1.5 text-[11px]" : "min-h-12 rounded-2xl px-4 py-3 text-sm"} ${
+	return `flex w-full items-center justify-between gap-3 border text-left outline-none transition ${compact ? "min-h-8 rounded-lg px-2.5 py-1.5 text-xs" : "min-h-12 rounded-2xl px-4 py-3 text-sm"} ${
 		error
 			? "border-red-300/50 bg-red-500/[0.08] focus-visible:ring-2 focus-visible:ring-red-300/30"
 			: open
@@ -179,7 +179,7 @@ function Checkmark({ selected }: { selected: boolean }) {
 function SelectionOrder({ selected, order }: { selected: boolean; order: number }) {
 	return (
 		<span
-			className={`grid size-6 shrink-0 place-items-center rounded-full border text-[10px] font-black transition ${selected ? "border-lime-200/55 bg-lime-200 text-emerald-950" : "border-white/12 bg-black/15 text-emerald-100/24"}`}
+			className={`grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold transition ${selected ? "border-lime-200/55 bg-lime-200 text-emerald-950" : "border-white/12 bg-black/15 text-emerald-100/24"}`}
 		>
 			{selected ? order : "–"}
 		</span>
@@ -214,7 +214,7 @@ function OptionRows({
 		return (
 			<div key={`${option.group ?? ""}-${option.value}`}>
 				{showGroup ? (
-					<div role="presentation" className="px-3 pb-1 pt-3 text-[9px] font-black uppercase tracking-[0.2em] text-cyan-100/45 first:pt-1">
+					<div role="presentation" className="px-3 pb-1 pt-3 text-xs font-bold text-cyan-100/45 first:pt-1">
 						{option.group}
 					</div>
 				) : null}
@@ -237,7 +237,7 @@ function OptionRows({
 				>
 					<span className="min-w-0">
 						<span className={`block truncate ${selected ? "font-black" : "font-bold"}`}>{option.label}</span>
-						{option.description ? <span className="mt-0.5 block truncate text-[11px] text-emerald-100/45">{option.description}</span> : null}
+						{option.description ? <span className="mt-0.5 block truncate text-xs text-emerald-100/45">{option.description}</span> : null}
 					</span>
 					{multi && ordered ? <SelectionOrder selected={selected} order={selectionOrder} /> : multi || selected ? <Checkmark selected={selected} /> : null}
 				</button>
@@ -478,7 +478,7 @@ export function ThemedMultiSelect({
 			>
 				<span className={`min-w-0 truncate ${selected.length ? "font-bold text-emerald-50" : "text-emerald-100/36"}`}>{loading ? "Wird geladen…" : selectedText}</span>
 				<span className="flex shrink-0 items-center gap-2">
-					{selected.length ? <span className="rounded-full bg-lime-200/14 px-2 py-0.5 text-[10px] font-black text-lime-100">{selected.length}</span> : null}
+					{selected.length ? <span className="rounded-full bg-lime-200/14 px-2 py-0.5 text-xs font-bold text-lime-100">{selected.length}</span> : null}
 					<TriggerIcon open={open} loading={loading} />
 				</span>
 			</button>

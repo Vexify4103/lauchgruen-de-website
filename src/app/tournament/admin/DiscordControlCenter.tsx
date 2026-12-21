@@ -306,7 +306,7 @@ function ActionRow({ title, text, count, action, footer }: { title: string; text
 				<div className="flex items-center gap-2 text-sm font-medium">
 					{title}
 					{count !== undefined ? (
-						<span className="rounded-md bg-[var(--admin-step)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--muted)]" title="Betroffene Aktionen">
+						<span className="rounded-md bg-[var(--admin-step)] px-1.5 py-0.5 font-mono text-xs text-[var(--muted)]" title="Betroffene Aktionen">
 							{count}
 						</span>
 					) : null}

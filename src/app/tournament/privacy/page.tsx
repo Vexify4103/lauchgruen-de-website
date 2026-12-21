@@ -45,8 +45,8 @@ export default function TournamentPrivacyPage() {
 		<div className="px-5 py-10 sm:py-14">
 			<section className="mx-auto w-full max-w-5xl">
 				<div className="rounded-[2.4rem] border border-lime-200/14 bg-gradient-to-br from-lime-200/12 via-emerald-400/8 to-cyan-400/8 p-6 shadow-2xl shadow-black/30 sm:p-8">
-					<div className="text-xs font-black uppercase tracking-[0.3em] text-lime-200/64">Datenschutz</div>
-					<h1 className="mt-4 text-4xl font-black tracking-tight text-emerald-50 sm:text-5xl">Welche Daten wir für das Turnier verarbeiten.</h1>
+					<div className="text-xs font-bold text-lime-200/64">Datenschutz</div>
+					<h1 className="mt-4 text-4xl font-bold tracking-tight text-emerald-50 sm:text-5xl">Welche Daten wir für das Turnier verarbeiten.</h1>
 					<p className="mt-4 max-w-3xl text-sm leading-7 text-emerald-100/72">
 						Diese Seite erklärt transparent, welche Daten für das Lauchgruen League-of-Legends-Turnier verarbeitet werden. Sie ist keine anwaltliche Rechtsberatung,
 						sondern die praktische Datenschutzerklärung für dieses Community-Turnier.
@@ -65,7 +65,7 @@ export default function TournamentPrivacyPage() {
 						<div className="grid gap-3 md:grid-cols-2">
 							{dataItems.map((item) => (
 								<div key={item.title} className="rounded-2xl border border-white/8 bg-black/18 p-4">
-									<h2 className="text-sm font-black text-lime-100">{item.title}</h2>
+									<h2 className="text-sm font-bold text-lime-100">{item.title}</h2>
 									<p className="mt-2 text-sm leading-6 text-emerald-100/68">{item.text}</p>
 								</div>
 							))}
@@ -114,14 +114,11 @@ export default function TournamentPrivacyPage() {
 					<div className="flex flex-wrap gap-3">
 						<Link
 							href="/tournament/terms"
-							className="rounded-2xl border border-white/14 bg-white/[0.04] px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-emerald-100 transition hover:border-lime-200/30 hover:text-lime-100"
+							className="rounded-2xl border border-white/14 bg-white/[0.04] px-5 py-3 text-xs font-bold text-emerald-100 transition hover:border-lime-200/30 hover:text-lime-100"
 						>
 							Teilnahmebedingungen
 						</Link>
-						<Link
-							href="/tournament/apply"
-							className="rounded-2xl bg-lime-200 px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-emerald-950 transition hover:-translate-y-0.5"
-						>
+						<Link href="/tournament/apply" className="rounded-2xl bg-lime-200 px-5 py-3 text-xs font-bold text-emerald-950 transition hover:-translate-y-0.5">
 							Zur Bewerbung
 						</Link>
 					</div>
@@ -134,7 +131,7 @@ export default function TournamentPrivacyPage() {
 function InfoBlock({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<article className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-5 text-sm leading-7 text-emerald-100/72 shadow-xl shadow-black/20">
-			<h2 className="text-xs font-black uppercase tracking-[0.28em] text-lime-200/64">{title}</h2>
+			<h2 className="text-xs font-bold text-lime-200/64">{title}</h2>
 			<div className="mt-4">{children}</div>
 		</article>
 	);

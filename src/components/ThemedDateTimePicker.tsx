@@ -191,7 +191,7 @@ export function ThemedDateTimePicker({
 								>
 									‹
 								</button>
-								<div className="text-sm font-black capitalize text-emerald-50">
+								<div className="text-sm font-bold capitalize text-emerald-50">
 									{new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" }).format(month)}
 								</div>
 								<button
@@ -205,7 +205,7 @@ export function ThemedDateTimePicker({
 							</div>
 							<div className="mt-4 grid grid-cols-7 gap-1 text-center">
 								{WEEKDAYS.map((weekday) => (
-									<div key={weekday} className="py-1 text-[9px] font-black uppercase tracking-[0.14em] text-cyan-100/40">
+									<div key={weekday} className="py-1 text-xs font-bold text-cyan-100/40">
 										{weekday}
 									</div>
 								))}
@@ -225,7 +225,7 @@ export function ThemedDateTimePicker({
 											tabIndex={active ? 0 : -1}
 											onClick={() => selectDay(day)}
 											onKeyDown={(event) => moveDay(event, day)}
-											className={`grid aspect-square place-items-center rounded-xl text-xs font-black transition ${active ? "bg-lime-200 text-emerald-950 shadow-lg shadow-lime-300/15" : today ? "border border-cyan-200/35 bg-cyan-300/8 text-cyan-50" : outside ? "text-emerald-100/22 hover:bg-white/[0.035]" : "text-emerald-100/72 hover:bg-lime-200/10 hover:text-lime-50"}`}
+											className={`grid aspect-square place-items-center rounded-xl text-xs font-bold transition ${active ? "bg-lime-200 text-emerald-950 shadow-lg shadow-lime-300/15" : today ? "border border-cyan-200/35 bg-cyan-300/8 text-cyan-50" : outside ? "text-emerald-100/22 hover:bg-white/[0.035]" : "text-emerald-100/72 hover:bg-lime-200/10 hover:text-lime-50"}`}
 										>
 											{day.getDate()}
 										</button>
@@ -233,7 +233,7 @@ export function ThemedDateTimePicker({
 								})}
 							</div>
 							<div className="mt-4 border-t border-white/8 pt-4">
-								<div className="text-[9px] font-black uppercase tracking-[0.18em] text-cyan-100/45">Uhrzeit</div>
+								<div className="text-xs font-bold text-cyan-100/45">Uhrzeit</div>
 								<div className="mt-2 flex items-center gap-2">
 									<input
 										aria-label="Stunde"
@@ -242,9 +242,9 @@ export function ThemedDateTimePicker({
 										value={hour}
 										onChange={(event) => setHour(event.target.value.replace(/\D/g, "").slice(0, 2))}
 										onBlur={() => setHour(String(Math.min(23, Math.max(0, Number.parseInt(hour, 10) || 0))).padStart(2, "0"))}
-										className="h-11 w-16 rounded-xl border border-white/10 bg-black/24 text-center font-mono text-sm font-black text-emerald-50 outline-none focus:border-lime-200/40"
+										className="h-11 w-16 rounded-xl border border-white/10 bg-black/24 text-center font-mono text-sm font-bold text-emerald-50 outline-none focus:border-lime-200/40"
 									/>
-									<span className="font-black text-emerald-100/45">:</span>
+									<span className="font-bold text-emerald-100/45">:</span>
 									<input
 										aria-label="Minute"
 										inputMode="numeric"
@@ -252,7 +252,7 @@ export function ThemedDateTimePicker({
 										value={minute}
 										onChange={(event) => setMinute(event.target.value.replace(/\D/g, "").slice(0, 2))}
 										onBlur={() => setMinute(String(Math.min(59, Math.max(0, Number.parseInt(minute, 10) || 0))).padStart(2, "0"))}
-										className="h-11 w-16 rounded-xl border border-white/10 bg-black/24 text-center font-mono text-sm font-black text-emerald-50 outline-none focus:border-lime-200/40"
+										className="h-11 w-16 rounded-xl border border-white/10 bg-black/24 text-center font-mono text-sm font-bold text-emerald-50 outline-none focus:border-lime-200/40"
 									/>
 									<button
 										type="button"
@@ -263,7 +263,7 @@ export function ThemedDateTimePicker({
 											setHour(String(now.getHours()).padStart(2, "0"));
 											setMinute(String(now.getMinutes()).padStart(2, "0"));
 										}}
-										className="ml-auto rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-emerald-100 hover:border-cyan-200/28 hover:text-cyan-50"
+										className="ml-auto rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-bold text-emerald-100 hover:border-cyan-200/28 hover:text-cyan-50"
 									>
 										Jetzt
 									</button>
@@ -277,7 +277,7 @@ export function ThemedDateTimePicker({
 											onChange("");
 											close(true);
 										}}
-										className="rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-red-200/72 hover:bg-red-500/10 hover:text-red-100"
+										className="rounded-xl px-3 py-2 text-xs font-bold text-red-200/72 hover:bg-red-500/10 hover:text-red-100"
 									>
 										Löschen
 									</button>
@@ -288,14 +288,14 @@ export function ThemedDateTimePicker({
 									<button
 										type="button"
 										onClick={() => close(true)}
-										className="rounded-xl border border-white/10 bg-black/18 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-emerald-100"
+										className="rounded-xl border border-white/10 bg-black/18 px-3 py-2 text-xs font-bold text-emerald-100"
 									>
 										Abbrechen
 									</button>
 									<button
 										type="button"
 										onClick={apply}
-										className="rounded-xl bg-gradient-to-r from-lime-200 to-cyan-200 px-4 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-emerald-950"
+										className="rounded-xl bg-gradient-to-r from-lime-200 to-cyan-200 px-4 py-2 text-xs font-bold text-emerald-950"
 									>
 										Übernehmen
 									</button>

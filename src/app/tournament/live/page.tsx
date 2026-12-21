@@ -63,7 +63,7 @@ function LiveMatchCard({ match, active = false, kind }: { match: ControlMatch; a
 	const draftOpen = kind === "az" ? Boolean(match.poolAssignment) : kind === "fearless" && match.status !== "Scheduled";
 	return (
 		<article className={`content-panel tight ${active ? "border-[color-mix(in_srgb,var(--live)_40%,var(--line))]" : ""}`}>
-			<div className="flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+			<div className="flex items-center justify-between gap-3 text-xs font-bold text-[var(--muted)]">
 				<span>{match.round}</span>
 				<span className={active ? "text-[#ffb4ad]" : undefined}>{STATUS_LABELS[match.status] ?? match.status}</span>
 			</div>

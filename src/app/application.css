@@ -48,7 +48,7 @@
 		font:
 			700 clamp(32px, 4vw, 56px)/1.08 var(--font-display),
 			sans-serif;
-		letter-spacing: -0.05em;
+		letter-spacing: -0.04em;
 		color: var(--text);
 		text-wrap: balance;
 		overflow-wrap: anywhere;
@@ -68,7 +68,7 @@
 		padding: 24px;
 		border: 1px solid var(--line-strong);
 		border-radius: 20px;
-		background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, var(--panel-solid)), var(--panel-solid));
+		background: var(--panel-solid);
 	}
 	.application-deadline strong {
 		font:
@@ -97,7 +97,7 @@
 	}
 	.application-form-panel {
 		min-width: 0;
-		background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 3%, var(--panel-solid)), var(--panel-solid));
+		background: var(--panel-solid);
 	}
 	.application-note {
 		border-left: 2px solid var(--accent);
@@ -146,7 +146,7 @@
 		border: 1px solid var(--line-strong);
 		border-radius: 12px;
 		font:
-			600 12px var(--font-display),
+			600 13px var(--font-display),
 			sans-serif;
 		color: var(--muted);
 	}

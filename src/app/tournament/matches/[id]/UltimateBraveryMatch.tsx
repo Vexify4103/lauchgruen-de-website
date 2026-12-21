@@ -133,24 +133,24 @@ export function UltimateBraveryMatch({
 			<header className="border-b border-white/8 bg-gradient-to-r from-cyan-300/[0.08] via-transparent to-lime-300/[0.08] p-5 sm:p-7">
 				<div className="flex flex-wrap items-end justify-between gap-4">
 					<div>
-						<div className="text-xs font-black uppercase tracking-[0.25em] text-cyan-100/64">Ultimate-Bravery-Draft</div>
-						<h2 className="mt-2 text-3xl font-black text-emerald-50">Würfeln, prüfen, bestätigen.</h2>
+						<div className="text-xs font-bold text-cyan-100/64">Ultimate-Bravery-Draft</div>
+						<h2 className="mt-2 text-3xl font-bold text-emerald-50">Würfeln, prüfen, bestätigen.</h2>
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
-						<div className="rounded-full border border-cyan-200/18 bg-cyan-300/[0.055] px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-cyan-50">
+						<div className="rounded-full border border-cyan-200/18 bg-cyan-300/[0.055] px-4 py-2 text-xs font-bold text-cyan-50">
 							{lockedCount}/{totalPlayers} bestätigt
 						</div>
 						{adminMode && !readOnly ? (
 							<button
 								disabled={isPending}
 								onClick={() => setResetOpen(true)}
-								className="rounded-full border border-red-200/20 bg-red-500/8 px-4 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-red-100 disabled:opacity-50"
+								className="rounded-full border border-red-200/20 bg-red-500/8 px-4 py-2 text-xs font-bold text-red-100 disabled:opacity-50"
 							>
 								Rolls zurücksetzen
 							</button>
 						) : null}
 						<div
-							className={`rounded-full border px-4 py-2 text-xs font-black uppercase tracking-[0.14em] ${allLocked ? "border-lime-200/28 bg-lime-200/12 text-lime-100" : "border-amber-200/20 bg-amber-200/8 text-amber-100"}`}
+							className={`rounded-full border px-4 py-2 text-xs font-bold ${allLocked ? "border-lime-200/28 bg-lime-200/12 text-lime-100" : "border-amber-200/20 bg-amber-200/8 text-amber-100"}`}
 						>
 							{allLocked ? "Beide Teams aufgedeckt" : "Gegner bleibt verborgen"}
 						</div>
@@ -162,7 +162,7 @@ export function UltimateBraveryMatch({
 				</p>
 				{testMode && testOwner && !adminMode ? (
 					<div className="mt-5 rounded-2xl border border-cyan-200/14 bg-black/18 p-3">
-						<div className="mb-2 text-[9px] font-black uppercase tracking-[0.2em] text-cyan-100/52">Simulierte Spielerperspektive</div>
+						<div className="mb-2 text-xs font-bold text-cyan-100/52">Simulierte Spielerperspektive</div>
 						<div className="flex flex-wrap gap-2">
 							{players.map((player) => (
 								<button
@@ -176,7 +176,7 @@ export function UltimateBraveryMatch({
 											: "border-white/10 bg-white/[0.035] text-emerald-100/60 hover:border-cyan-200/24 hover:text-cyan-50"
 									}`}
 								>
-									<span className="block text-[8px] uppercase tracking-[0.14em] opacity-55">{player.teamName}</span>
+									<span className="block text-xs opacity-55">{player.teamName}</span>
 									{player.role}
 								</button>
 							))}
@@ -184,7 +184,7 @@ export function UltimateBraveryMatch({
 					</div>
 				) : null}
 				{adminMode && rolls.some((roll) => roll.rerollRequestedAt) ? (
-					<div className="mt-4 rounded-2xl border border-red-300/35 bg-red-500/12 px-4 py-3 text-sm font-black text-red-50 shadow-lg shadow-red-950/20">
+					<div className="mt-4 rounded-2xl border border-red-300/35 bg-red-500/12 px-4 py-3 text-sm font-bold text-red-50 shadow-lg shadow-red-950/20">
 						Achtung: {rolls.filter((roll) => roll.rerollRequestedAt).length} offene{" "}
 						{rolls.filter((roll) => roll.rerollRequestedAt).length === 1 ? "Reroll-Ausnahme" : "Reroll-Ausnahmen"} benötigen eine Admin-Entscheidung.
 					</div>
@@ -198,8 +198,8 @@ export function UltimateBraveryMatch({
 					return (
 						<div key={teamName} className="bg-[#08150f] p-4 sm:p-6">
 							<div className="mb-4 flex items-center justify-between">
-								<h3 className="text-2xl font-black text-emerald-50">{teamName}</h3>
-								<span className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-100/42">
+								<h3 className="text-2xl font-bold text-emerald-50">{teamName}</h3>
+								<span className="text-xs font-bold text-emerald-100/42">
 									{adminMode ? "Admin-Einsicht" : teamName === activeViewerTeam ? "Dein Team" : enemyHidden ? "Verdeckt" : "Aufgedeckt"}
 								</span>
 							</div>
@@ -291,7 +291,7 @@ function PlayerRoll({
 		return (
 			<div className="grid min-h-32 place-items-center rounded-2xl border border-white/8 bg-black/20 p-4">
 				<div className="text-center">
-					<div className="text-xs font-black uppercase tracking-[0.2em] text-emerald-100/32">{player.role}</div>
+					<div className="text-xs font-bold text-emerald-100/32">{player.role}</div>
 					<div className="mt-2 text-3xl text-emerald-100/16">?</div>
 					<div className="mt-1 text-xs font-bold text-emerald-100/28">Wartet auf alle Bestätigungen</div>
 				</div>
@@ -304,28 +304,26 @@ function PlayerRoll({
 				<button
 					disabled={pending || remaining === 0}
 					onClick={() => onAction("reroll")}
-					className="w-full rounded-xl border border-amber-200/24 bg-amber-200/10 px-2 py-2 text-[10px] font-black uppercase text-amber-50 disabled:opacity-40"
+					className="w-full rounded-xl border border-amber-200/24 bg-amber-200/10 px-2 py-2 text-xs font-bold text-amber-50 disabled:opacity-40"
 				>
 					Reroll · {remaining} übrig
 				</button>
 				<button
 					disabled={pending}
 					onClick={() => onAction("confirm")}
-					className="w-full rounded-xl bg-cyan-200 px-2 py-2 text-[10px] font-black uppercase text-emerald-950 disabled:opacity-50"
+					className="w-full rounded-xl bg-cyan-200 px-2 py-2 text-xs font-bold text-emerald-950 disabled:opacity-50"
 				>
 					Bestätigen
 				</button>
 			</div>
 		) : roll?.status === "locked" ? (
 			<div className="grid gap-2">
-				<div className="rounded-xl border border-lime-200/18 bg-lime-200/8 px-2 py-2 text-center text-[9px] font-black uppercase tracking-[0.12em] text-lime-100/76">
-					Bestätigt · #{roll.rollNumber}
-				</div>
+				<div className="rounded-xl border border-lime-200/18 bg-lime-200/8 px-2 py-2 text-center text-xs font-bold text-lime-100/76">Bestätigt · #{roll.rollNumber}</div>
 				{canControl && remaining === 0 ? (
 					<button
 						disabled={pending || Boolean(roll.rerollRequestedAt)}
 						onClick={() => onAction("request-reroll")}
-						className="rounded-xl border border-red-200/22 bg-red-500/9 px-2 py-2 text-[9px] font-black uppercase tracking-[0.1em] text-red-100 disabled:opacity-55"
+						className="rounded-xl border border-red-200/22 bg-red-500/9 px-2 py-2 text-xs font-bold text-red-100 disabled:opacity-55"
 					>
 						{roll.rerollRequestedAt ? "Ausnahme angefragt" : "Ausnahme-Reroll anfragen"}
 					</button>
@@ -334,7 +332,7 @@ function PlayerRoll({
 					<button
 						onClick={onAdminReroll}
 						disabled={pending}
-						className="rounded-xl bg-gradient-to-r from-red-300 to-amber-200 px-2 py-2 text-[9px] font-black uppercase tracking-[0.1em] text-red-950 shadow-lg shadow-red-950/20 disabled:opacity-50"
+						className="rounded-xl bg-gradient-to-r from-red-300 to-amber-200 px-2 py-2 text-xs font-bold text-red-950 shadow-lg shadow-red-950/20 disabled:opacity-50"
 					>
 						Geforderte Ausnahme prüfen
 					</button>
@@ -347,8 +345,8 @@ function PlayerRoll({
 		>
 			<div className="flex items-center justify-between gap-3">
 				<div className="min-w-0">
-					<div className="text-[9px] font-black uppercase tracking-[0.18em] text-cyan-100/48">{player.role}</div>
-					<div className="truncate text-sm font-black text-emerald-50">{player.name}</div>
+					<div className="text-xs font-bold text-cyan-100/48">{player.role}</div>
+					<div className="truncate text-sm font-bold text-emerald-50">{player.name}</div>
 				</div>
 				<div className={`size-2.5 rounded-full ${roll?.status === "locked" ? "bg-lime-300 shadow-[0_0_14px_rgba(190,242,100,.8)]" : "bg-amber-200/50"}`} />
 			</div>
@@ -365,7 +363,7 @@ function PlayerRoll({
 						<button
 							disabled={pending}
 							onClick={() => onAction("roll")}
-							className="mx-auto mt-3 block rounded-xl bg-gradient-to-r from-lime-200 to-cyan-200 px-4 py-2.5 text-xs font-black uppercase text-emerald-950 disabled:opacity-50"
+							className="mx-auto mt-3 block rounded-xl bg-gradient-to-r from-lime-200 to-cyan-200 px-4 py-2.5 text-xs font-bold text-emerald-950 disabled:opacity-50"
 						>
 							Würfeln
 						</button>
@@ -384,9 +382,9 @@ function EnemyChampion({ roll }: { roll: UltimateBraveryRoll }) {
 			{/* eslint-disable-next-line @next/next/no-img-element */}
 			<img src={roll.champion.imageUrl} alt={roll.champion.name} width={64} height={64} className="size-16 rounded-xl border border-white/12 object-cover" />
 			<div>
-				<div className="text-[9px] font-black uppercase tracking-[0.18em] text-red-100/48">Gegnerischer Champion</div>
-				<div className="mt-1 text-base font-black text-emerald-50">{roll.champion.name}</div>
-				<div className="mt-1 text-[10px] font-bold text-emerald-100/42">Build und Runen bleiben verborgen.</div>
+				<div className="text-xs font-bold text-red-100/48">Gegnerischer Champion</div>
+				<div className="mt-1 text-base font-bold text-emerald-50">{roll.champion.name}</div>
+				<div className="mt-1 text-xs font-bold text-emerald-100/42">Build und Runen bleiben verborgen.</div>
 			</div>
 		</div>
 	);
@@ -404,7 +402,7 @@ function RollDetails({ roll, controls }: { roll: UltimateBraveryRoll; controls: 
 						height={120}
 						className="aspect-square w-full object-cover" /* eslint-disable-line @next/next/no-img-element */
 					/>
-					<div className="p-1.5 text-center text-[10px] font-black text-lime-50">{roll.champion.name}</div>
+					<div className="p-1.5 text-center text-xs font-bold text-lime-50">{roll.champion.name}</div>
 				</div>
 				{controls}
 			</div>
@@ -435,7 +433,7 @@ function RunePage({ runes }: { runes: UltimateBraveryRoll["runes"] }) {
 function ItemRow({ label, items, numbered = false }: { label: string; items: Array<{ id: string; name: string; imageUrl: string }>; numbered?: boolean }) {
 	return (
 		<div className="mb-2">
-			<div className="mb-1 text-[8px] font-black uppercase tracking-[0.16em] text-emerald-100/38">{label}</div>
+			<div className="mb-1 text-xs font-bold text-emerald-100/38">{label}</div>
 			<div className="flex flex-wrap gap-1">
 				{items.map((item, index) => (
 					<div
@@ -452,7 +450,7 @@ function ItemRow({ label, items, numbered = false }: { label: string; items: Arr
 							className="size-full object-cover" /* eslint-disable-line @next/next/no-img-element */
 						/>
 						{numbered ? (
-							<span className="absolute left-0 top-0 grid size-3.5 place-items-center rounded-br bg-black/80 text-[8px] font-black text-white">{index + 1}</span>
+							<span className="absolute left-0 top-0 grid size-3.5 place-items-center rounded-br bg-black/80 text-xs font-bold text-white">{index + 1}</span>
 						) : null}
 					</div>
 				))}

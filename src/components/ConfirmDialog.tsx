@@ -55,7 +55,7 @@ export function ConfirmDialog({
 		<div role={tone === "danger" ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-[1050] grid place-items-center px-5">
 			<button type="button" aria-label="Dialog schließen" tabIndex={-1} onClick={onCancel} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 			<div className="relative w-full max-w-md rounded-[1.7rem] border border-white/12 bg-gradient-to-br from-emerald-950/95 via-emerald-950/95 to-black/95 p-6 shadow-2xl shadow-black/40">
-				<h2 id={titleId} className="text-xl font-black tracking-tight text-emerald-50">
+				<h2 id={titleId} className="text-xl font-bold tracking-tight text-emerald-50">
 					{title}
 				</h2>
 				<div className="mt-3 text-sm leading-6 text-emerald-100/72">{description}</div>
@@ -64,7 +64,7 @@ export function ConfirmDialog({
 						ref={cancelRef}
 						type="button"
 						onClick={onCancel}
-						className="rounded-xl border border-white/12 bg-white/[0.04] px-5 py-3 text-xs font-black uppercase tracking-[0.18em] text-emerald-100 transition-colors hover:border-lime-200/30 hover:text-lime-100"
+						className="rounded-xl border border-white/12 bg-white/[0.04] px-5 py-3 text-xs font-bold text-emerald-100 transition-colors hover:border-lime-200/30 hover:text-lime-100"
 					>
 						{cancelLabel}
 					</button>
@@ -72,7 +72,7 @@ export function ConfirmDialog({
 						ref={confirmRef}
 						type="button"
 						onClick={onConfirm}
-						className={`rounded-xl px-5 py-3 text-xs font-black uppercase tracking-[0.18em] shadow-xl transition-transform hover:-translate-y-0.5 ${confirmClass}`}
+						className={`rounded-xl px-5 py-3 text-xs font-bold shadow-xl transition-transform hover:-translate-y-0.5 ${confirmClass}`}
 					>
 						{confirmLabel}
 					</button>

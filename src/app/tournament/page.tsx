@@ -31,8 +31,8 @@ export default async function TournamentOverviewPage() {
 		<>
 			{settings.activeTournament.description?.trim() ? (
 				<section className="page-section compact-top">
-					<div className="content-panel">
-						<p className="panel-kicker">Über das Turnier</p>
+					<div className="plain-section">
+						<h2>Über das Turnier</h2>
 						<p className="whitespace-pre-wrap">{settings.activeTournament.description}</p>
 					</div>
 				</section>
@@ -43,8 +43,8 @@ export default async function TournamentOverviewPage() {
 				<aside className="grid gap-4" aria-label="Turnierablauf">
 					<Lifecycle settings={settings} rosterPublished={roster.published} />
 					{settings.structure.prizePool.trim() ? (
-						<div className="content-panel tight">
-							<p className="panel-kicker">Preise</p>
+						<div className="plain-section border-t border-[var(--line)] pt-6">
+							<h2 className="!text-[22px]">Preise</h2>
 							<div className="mt-4">
 								<TournamentMarkdown>{settings.structure.prizePool}</TournamentMarkdown>
 							</div>
@@ -70,8 +70,7 @@ function RulebookPanel({ settings, signupWindow }: { settings: TournamentSetting
 					: "Alle Teams in die Playoffs"
 				: `Top ${structure.advanceTeamCount} in die Playoffs`;
 	return (
-		<div className="content-panel">
-			<p className="panel-kicker">Regelwerk</p>
+		<div className="plain-section">
 			<h2>Tryhard. Aber fair.</h2>
 			<p>
 				Kein Esports-Turnier mit Millionenpreisgeld, sondern ein Community-Abend mit Anspruch. Seid fair, bleibt entspannt und habt Spaß. Das vollständige Regelwerk findest
@@ -136,7 +135,7 @@ function Lifecycle({ settings, rosterPublished }: { settings: TournamentSettings
 		<ol className="status-stack">
 			{LIFECYCLE_STEPS.map((label, index) => (
 				<li key={label} data-state={index < current ? "done" : index === current ? "current" : undefined} aria-current={index === current ? "step" : undefined}>
-					<span>{String(index + 1).padStart(2, "0")}</span>
+					<span aria-hidden="true">{index < current ? "✓" : index + 1}</span>
 					<p>{label}</p>
 				</li>
 			))}
@@ -228,7 +227,6 @@ function HubLinks({ settings, matches, teamCount, archiveCount }: { settings: To
 	return (
 		<section className="page-section compact-top" aria-labelledby="hub-title">
 			<div className="section-title">
-				<p>Turnier-Hub</p>
 				<h2 id="hub-title">Jede Runde im Blick.</h2>
 				<span>Die Detailseiten aktualisieren sich automatisch, sobald die Orga Roster, Paarungen und Ergebnisse veröffentlicht.</span>
 			</div>

@@ -11,10 +11,12 @@ function relativePath(path: string) {
 
 /** Same size on every hub tab, so the tab bar below never jumps. */
 export function TournamentHero({ hero }: { hero: TournamentHeroData }) {
+	// Before the roster is published the value is a word, not a number.
+	const hasTeams = /^\d+$/.test(hero.side.value);
 	return (
-		<section className="tournament-hero is-compact" aria-labelledby="tournament-hero-title">
-			<div className="tournament-hero-mark">
-				<Image src="/tournament-bear-mark.png" alt="" width={170} height={170} priority unoptimized />
+		<section className="tournament-hero" aria-labelledby="tournament-hero-title">
+			<div className="tournament-hero-mark" aria-hidden="true">
+				<Image src="/tournament-bear-mark.png" alt="" width={640} height={640} priority unoptimized />
 			</div>
 			<div className="tournament-hero-copy min-w-0">
 				<p className="eyebrow" data-tone={hero.eyebrow.tone === "live" ? "live" : undefined}>
@@ -24,22 +26,25 @@ export function TournamentHero({ hero }: { hero: TournamentHeroData }) {
 				<h1 id="tournament-hero-title">{hero.name}</h1>
 				<p className="line-clamp-2">{hero.tagline}</p>
 				<ul className="tournament-pills" aria-label="Eckdaten">
+					{hasTeams ? (
+						<li>
+							{hero.side.value} {hero.side.unit}
+						</li>
+					) : null}
 					{hero.pills.map((pill) => (
 						<li key={pill}>{pill}</li>
 					))}
 				</ul>
-			</div>
-			<div className="hero-side-action">
-				<strong>
-					{hero.side.value}
-					<small> {hero.side.unit}</small>
-				</strong>
-				{hero.side.cta ? (
-					<Link href={hero.side.cta.href} className={`button ${hero.side.cta.tone}`}>
-						{hero.side.cta.label} <span aria-hidden="true">↗</span>
-					</Link>
+				{hero.side.cta || hero.side.note ? (
+					<div className="hero-side-action">
+						{hero.side.cta ? (
+							<Link href={hero.side.cta.href} className={`button ${hero.side.cta.tone}`}>
+								{hero.side.cta.label}
+							</Link>
+						) : null}
+						{hero.side.note ? <span>{hero.side.note}</span> : null}
+					</div>
 				) : null}
-				{hero.side.note ? <small>{hero.side.note}</small> : null}
 			</div>
 		</section>
 	);

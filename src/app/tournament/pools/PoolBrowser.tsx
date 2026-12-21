@@ -34,14 +34,12 @@ export function PoolBrowser({ pools }: { pools: ChampionPool[] }) {
 					<article key={pool.pool} className="overflow-hidden rounded-[1.4rem] border border-white/10 bg-white/[0.04] shadow-xl shadow-black/18">
 						<div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 bg-black/18 px-4 py-3">
 							<div>
-								<div className="text-[10px] font-black uppercase tracking-[0.22em] text-lime-200/54">
+								<div className="text-xs font-bold text-lime-200/54">
 									Pool {String(pools.findIndex((entry) => entry.pool === pool.pool) + 1 || index + 1).padStart(2, "0")}
 								</div>
-								<h2 className="mt-1 text-2xl font-black text-emerald-50">{pool.label}</h2>
+								<h2 className="mt-1 text-2xl font-bold text-emerald-50">{pool.label}</h2>
 							</div>
-							<div className="rounded-full border border-white/10 bg-black/24 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-100/60">
-								{pool.champions.length} Champions
-							</div>
+							<div className="rounded-full border border-white/10 bg-black/24 px-3 py-1 text-xs font-bold text-emerald-100/60">{pool.champions.length} Champions</div>
 						</div>
 
 						{pool.champions.length === 0 ? (
@@ -63,7 +61,7 @@ export function PoolBrowser({ pools }: { pools: ChampionPool[] }) {
 												className="object-cover transition duration-300 group-hover:scale-105"
 											/>
 										</div>
-										<div className="mt-1 truncate text-center text-[11px] font-black text-emerald-50">{champion.name}</div>
+										<div className="mt-1 truncate text-center text-xs font-bold text-emerald-50">{champion.name}</div>
 									</div>
 								))}
 							</div>

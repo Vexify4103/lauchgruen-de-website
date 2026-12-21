@@ -33,11 +33,11 @@ export function NotFoundRedirect() {
 						/>
 						<div>
 							<div className="panel-kicker">Fehler 404</div>
-							<div className="mt-1 text-sm font-black uppercase tracking-[0.18em] text-emerald-100/80">Falscher Weg im Jungle</div>
+							<div className="mt-1 text-sm font-bold text-emerald-100/80">Falscher Weg im Jungle</div>
 						</div>
 					</div>
 
-					<h1 className="mt-8 max-w-xl text-4xl font-black leading-tight tracking-[-0.04em] sm:text-5xl">Diese Seite ist nicht auf der Map.</h1>
+					<h1 className="mt-8 max-w-xl text-4xl font-bold leading-tight tracking-[-0.04em] sm:text-5xl">Diese Seite ist nicht auf der Map.</h1>
 					<p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">
 						Der Link ist möglicherweise veraltet oder die Seite wurde verschoben. Wir bringen dich in {seconds} {seconds === 1 ? "Sekunde" : "Sekunden"} zurück zur
 						Lauchgruen-Startseite.
@@ -47,10 +47,10 @@ export function NotFoundRedirect() {
 						<button type="button" onClick={() => window.location.replace(mainSiteUrl())} className="button primary">
 							Jetzt zur Startseite
 						</button>
-						<span className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-100/35">Automatische Weiterleitung aktiv</span>
+						<span className="text-xs font-bold text-emerald-100/35">Automatische Weiterleitung aktiv</span>
 					</div>
 				</section>
-				<div className="flex justify-center text-[10px] font-bold tracking-wide text-emerald-100/45">
+				<div className="flex justify-center text-xs font-bold text-emerald-100/45">
 					<CreatorCredit />
 				</div>
 			</div>

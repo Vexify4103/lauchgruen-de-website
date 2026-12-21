@@ -52,7 +52,7 @@ export default async function TournamentArchivePage({ params, searchParams }: { 
 
 	return (
 		<>
-			<section className="tournament-hero is-compact" aria-labelledby="archive-title">
+			<section className="tournament-hero" aria-labelledby="archive-title">
 				<div className="tournament-hero-mark">
 					<Image src="/tournament-bear-mark.png" alt="" width={96} height={96} unoptimized />
 				</div>

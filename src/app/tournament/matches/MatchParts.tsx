@@ -107,7 +107,7 @@ export function DraftColumn({
 							<span
 								key={`skip-${index}`}
 								title="Kein Ban"
-								className="grid size-7 place-items-center rounded-md border border-dashed border-[var(--line)] text-[10px] text-[var(--muted)]"
+								className="grid size-7 place-items-center rounded-md border border-dashed border-[var(--line)] text-xs text-[var(--muted)]"
 							>
 								–
 							</span>
