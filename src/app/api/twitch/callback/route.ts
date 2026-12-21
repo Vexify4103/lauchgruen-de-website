@@ -37,6 +37,7 @@ export async function GET(request: Request) {
 			...identity,
 			showWhenLive: existing?.showWhenLive ?? true,
 			showInCommunityOverlay: existing?.twitchUserId === identity.twitchUserId ? (existing.showInCommunityOverlay ?? false) : false,
+			showInDiscord: existing?.showInDiscord ?? true,
 			linkedAt: existing?.linkedAt ?? now,
 			updatedAt: now,
 		});

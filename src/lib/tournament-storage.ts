@@ -104,6 +104,8 @@ export type TournamentTwitchLink = {
 	profileImageUrl: string;
 	showWhenLive: boolean;
 	showInCommunityOverlay?: boolean;
+	/** Live link next to the Discord name in the bot's infopanel and LP feed. Missing = on; the bot reads this field. */
+	showInDiscord?: boolean;
 	linkedAt: string;
 	updatedAt: string;
 };
@@ -649,7 +651,7 @@ export async function listTwitchLinksForDiscordIds(discordIds: string[]): Promis
 
 export async function updateTwitchLinkSettings(
 	discordId: string,
-	settings: Partial<Pick<TournamentTwitchLink, "showWhenLive" | "showInCommunityOverlay">>
+	settings: Partial<Pick<TournamentTwitchLink, "showWhenLive" | "showInCommunityOverlay" | "showInDiscord">>
 ): Promise<TournamentTwitchLink | null> {
 	const col = await twitchLinksCollection();
 	const doc = await col.findOneAndUpdate(

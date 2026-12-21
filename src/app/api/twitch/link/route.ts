@@ -10,8 +10,9 @@ const settingsSchema = z
 	.object({
 		showWhenLive: z.boolean().optional(),
 		showInCommunityOverlay: z.boolean().optional(),
+		showInDiscord: z.boolean().optional(),
 	})
-	.refine((value) => value.showWhenLive !== undefined || value.showInCommunityOverlay !== undefined);
+	.refine((value) => value.showWhenLive !== undefined || value.showInCommunityOverlay !== undefined || value.showInDiscord !== undefined);
 
 export async function PATCH(request: Request) {
 	const session = await auth();

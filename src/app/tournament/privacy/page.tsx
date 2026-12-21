@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 const dataItems = [
 	{
 		title: "Optionale Twitch-Verknüpfung",
-		text: "Wenn du Twitch freiwillig verbindest, speichern wir deine Twitch-ID, deinen Login, Anzeigenamen, dein Profilbild sowie deine Einstellung zur öffentlichen Live-Anzeige. Zugriffstoken werden nach der Verknüpfung nicht dauerhaft gespeichert. Während eines laufenden Matches prüfen wir über die Twitch-API, ob dein Kanal live ist.",
+		text: "Wenn du Twitch freiwillig verbindest, speichern wir deine Twitch-ID, deinen Login, Anzeigenamen, dein Profilbild sowie deine Einstellungen zur öffentlichen Live-Anzeige. Zugriffstoken werden nach der Verknüpfung nicht dauerhaft gespeichert. Während eines laufenden Matches und während du mit aktivem LoL-Tracking im Spiel bist, prüfen wir über die Twitch-API, ob dein Kanal live ist. Bist du live, verlinkt der LauchManager-Bot deinen Kanal im Discord neben deinem Namen. Das kannst du in deinem Konto unter /me jederzeit abschalten.",
 	},
 	{
 		title: "Discord-Daten",

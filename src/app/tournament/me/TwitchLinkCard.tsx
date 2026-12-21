@@ -15,7 +15,7 @@ const statusMessages: Record<string, string> = {
 	failed: "Twitch konnte nicht verbunden werden. Bitte versuche es erneut.",
 };
 
-type TwitchSetting = "showWhenLive" | "showInCommunityOverlay";
+type TwitchSetting = "showWhenLive" | "showInCommunityOverlay" | "showInDiscord";
 
 export function TwitchLinkCard({
 	initialLink,
@@ -121,6 +121,13 @@ export function TwitchLinkCard({
 							}
 							onChange={(value) => void updateSetting("showInCommunityOverlay", value)}
 						/>
+						<SettingToggle
+							checked={link.showInDiscord !== false}
+							disabled={busy}
+							title="Twitch-Link im Discord zeigen, wenn ich live bin"
+							description="Bist du live, verlinkt der LauchManager-Bot deinen Kanal neben deinem Discord-Namen: im Infopanel, solange du im Spiel bist, und unter deinen Highlight-Posts. Setzt LoL-Tracking voraus."
+							onChange={(value) => void updateSetting("showInDiscord", value)}
+						/>
 						<div className="connection-actions">
 							<a href={`https://twitch.tv/${encodeURIComponent(link.login)}`} target="_blank" rel="noreferrer" className="connection-action">
 								Kanal öffnen ↗
@@ -136,7 +143,7 @@ export function TwitchLinkCard({
 						</div>
 					</>
 				) : (
-					<p>Verbinde deinen Kanal, damit dein Stream bei Live-Matches und auf Wunsch in Community-Overlays erscheint. Du kannst die Freigaben jederzeit ändern.</p>
+					<p>Verbinde deinen Kanal, damit dein Stream bei Live-Matches, im Discord und auf Wunsch in Community-Overlays erscheint. Du kannst die Freigaben jederzeit ändern.</p>
 				)}
 				{message ? (
 					<p role="status" className="account-message">
@@ -147,7 +154,7 @@ export function TwitchLinkCard({
 			<ConfirmDialog
 				open={disconnectConfirmOpen}
 				title="Twitch-Verknüpfung entfernen?"
-				description="Dein Twitch-Kanal wird vom Profil getrennt und erscheint weder bei Live-Matches noch in Community-Overlays."
+				description="Dein Twitch-Kanal wird vom Profil getrennt und erscheint weder bei Live-Matches noch im Discord oder in Community-Overlays."
 				confirmLabel="Verbindung trennen"
 				cancelLabel="Abbrechen"
 				tone="danger"
