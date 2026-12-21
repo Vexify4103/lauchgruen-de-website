@@ -450,6 +450,7 @@
 		background: none;
 		color: inherit;
 		text-align: center;
+		container-type: inline-size;
 		content-visibility: auto;
 		contain-intrinsic-size: auto 6.2rem;
 	}
@@ -471,7 +472,9 @@
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-		font-size: 12px;
+		/* Long names (Heimerdinger, Nunu & Willump) shrink to the tile width; a bold letter is about 0.6em wide. */
+		font-size: clamp(9px, calc(100cqw / (var(--name-length, 1) * 0.6)), 12px);
+		line-height: 18px;
 		font-weight: 700;
 		color: var(--muted);
 	}

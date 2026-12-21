@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useDeferredValue, useEffect, useId, useRef, useState, useTransition, type DragEvent, type ReactElement } from "react";
+import { useDeferredValue, useEffect, useId, useRef, useState, useTransition, type CSSProperties, type DragEvent, type ReactElement } from "react";
 import { championFitsRole } from "@/lib/champion-roles";
 import { RoleIcon } from "@/components/RoleIcon";
 import type { ChampionPool, ChampionPoolEntry } from "@/lib/champion-pools";
@@ -408,7 +408,7 @@ export function ChampSelectClient({
 										<Image src={champion.imageUrl} alt="" fill sizes="5rem" />
 										{lock ? <i className="draft-tile-lock">{banTurn ? "Gesperrt" : fearlessLockBadge(lock)}</i> : null}
 									</div>
-									<span>{champion.name}</span>
+									<span style={{ "--name-length": champion.name.length } as CSSProperties}>{champion.name}</span>
 								</button>
 							);
 						})}
