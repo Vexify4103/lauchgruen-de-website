@@ -6,6 +6,7 @@ import { getMatchControlContext } from "@/lib/match-control";
 import { getSiteUrls } from "@/lib/site-urls";
 import { usesFlexibleEngine } from "@/lib/tournament-kind";
 import { getTournamentSettings } from "@/lib/tournament-settings";
+import { getMainCastView } from "@/lib/tournament-cast";
 import { listApplications, TOURNAMENT_OWNER_DISCORD_IDS } from "@/lib/tournament-storage";
 import { DiscordSignInButton } from "../DiscordSignInButton";
 import { AdminShell } from "./AdminShell";
@@ -33,18 +34,24 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 		);
 	}
 
-	const [settings, control, applications, requestHeaders] = await Promise.all([getTournamentSettings(), getMatchControlContext(), listApplications(), headers()]);
+	const [settings, control, applications, mainCast, requestHeaders] = await Promise.all([
+		getTournamentSettings(),
+		getMatchControlContext(),
+		listApplications(),
+		getMainCastView(discordId),
+		headers(),
+	]);
 	const playable = control.matches.filter((match) => match.teamAName && match.teamBName);
 	const counts = {
 		liveMatches: playable.filter((match) => match.status === "Live" || match.status === "Pending").length,
 		applications: applications.length,
-		attention: playable.filter((match) => match.status === "Finished" && (match.scoreA === undefined || match.scoreB === undefined)).length,
 	};
 	return (
 		<AdminShell
 			tournamentName={settings.activeTournament.name}
 			user={{ name: session.user.name ?? session.user.discordHandle ?? "Admin", handle: session.user.discordHandle ?? discordId }}
 			counts={counts}
+			mainCast={mainCast}
 			showSwissTest={usesFlexibleEngine(settings.activeTournament) && settings.structure.dayOneFormat === "swiss"}
 			accountUrl={`${getSiteUrls(requestHeaders.get("host")).apex}/me?from=tournament`}
 		>

@@ -6,6 +6,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import type { StoredTournamentMatch } from "@/lib/tournament-storage";
 import { formatGameDuration } from "@/lib/match-duration";
 import { ThemedNumberInput } from "@/components/ThemedNumberInput";
+import { adminMatchStatusLabel } from "@/lib/match-status";
 import { useUnsavedChanges } from "@/components/UnsavedChangesProvider";
 import { isAdminVersionConflict, useAdminConflict } from "@/components/AdminConflictProvider";
 
@@ -123,7 +124,10 @@ export function MatchAdminClient({
 	return (
 		<div className="grid gap-4">
 			{message ? (
-				<div role="status" className="rounded-[12px] border border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-4 py-3 text-sm text-[var(--accent)]">
+				<div
+					role="status"
+					className="rounded-[12px] border border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-4 py-3 text-sm text-[var(--accent)]"
+				>
 					{message}
 				</div>
 			) : null}
@@ -235,7 +239,7 @@ function MatchRow({
 						<span>{base.teamB}</span>
 					</div>
 				</div>
-				<span className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${tone}`}>{status}</span>
+				<span className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${tone}`}>{adminMatchStatusLabel(status)}</span>
 			</header>
 
 			<div className="grid gap-3 sm:grid-cols-2">
@@ -257,14 +261,18 @@ function MatchRow({
 
 				<div className="grid gap-2">
 					<span className="text-xs font-semibold text-[var(--muted)]">Status (automatisch)</span>
-					<div className="flex h-[42px] items-center rounded-xl border border-[var(--line)] bg-[var(--admin-inset)] px-3 text-sm font-semibold text-[var(--muted)]">{status}</div>
+					<div className="flex h-[42px] items-center rounded-xl border border-[var(--line)] bg-[var(--admin-inset)] px-3 text-sm font-semibold text-[var(--muted)]">
+						{adminMatchStatusLabel(status)}
+					</div>
 				</div>
 
 				<div className="grid min-w-0 gap-2">
 					<span className="text-xs font-semibold text-[var(--muted)]">Sieger (auto)</span>
 					<div
 						className={`flex h-[42px] items-center truncate rounded-xl border px-3 text-sm font-semibold ${
-							stored.winner ? "border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] text-[var(--accent)]" : "border-[var(--line)] bg-[var(--admin-inset)] text-[var(--muted)]"
+							stored.winner
+								? "border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] text-[var(--accent)]"
+								: "border-[var(--line)] bg-[var(--admin-inset)] text-[var(--muted)]"
 						}`}
 						title={stored.winner ?? "Wird aus den Scores berechnet"}
 					>

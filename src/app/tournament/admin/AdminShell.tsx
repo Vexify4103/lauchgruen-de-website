@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { TournamentLink as Link } from "../TournamentLink";
 import { ExternalIcon } from "./AdminIcons";
+import { MainCastBanner } from "./MainCastBanner";
+import type { MainCastView } from "@/lib/tournament-cast-shared";
 
-export type AdminNavCounts = { liveMatches: number; applications: number; attention: number };
+export type AdminNavCounts = { liveMatches: number; applications: number };
 
 const PAGE_HEADS: Array<{ match: RegExp; eyebrow: string; title: string }> = [
 	{ match: /^\/admin\/live/, eyebrow: "Operativer Betrieb", title: "Live-Cockpit" },
@@ -25,6 +27,7 @@ export function AdminShell({
 	tournamentName,
 	user,
 	counts,
+	mainCast,
 	showSwissTest,
 	accountUrl,
 	children,
@@ -32,15 +35,16 @@ export function AdminShell({
 	tournamentName: string;
 	user: { name: string; handle: string };
 	counts: AdminNavCounts;
+	mainCast: MainCastView;
 	showSwissTest: boolean;
 	accountUrl: string;
 	children: ReactNode;
 }) {
 	const path = relativePath(usePathname());
-	const head = PAGE_HEADS.find((entry) => entry.match.test(path)) ?? { eyebrow: "Control Room", title: "Übersicht" };
+	const head = PAGE_HEADS.find((entry) => entry.match.test(path)) ?? { eyebrow: "Turnier-Setup", title: "Übersicht" };
 	const matchId = path.startsWith("/admin/matches/") ? decodeURIComponent(path.split("/")[3] ?? "") : null;
 	const nav: Array<{ href: string; label: string; count?: number; exact?: boolean } | "divider"> = [
-		{ href: "/tournament/admin", label: "Übersicht", count: counts.attention, exact: true },
+		{ href: "/tournament/admin", label: "Übersicht", exact: true },
 		{ href: "/tournament/admin/live", label: "Live-Cockpit", count: counts.liveMatches },
 		{ href: "/tournament/admin/applicants", label: "Bewerbungen", count: counts.applications },
 		{ href: "/tournament/admin/roster", label: "Roster & Seeding" },
@@ -89,6 +93,7 @@ export function AdminShell({
 				</div>
 			</aside>
 			<div className="admin-content">
+				<MainCastBanner initial={mainCast} />
 				<header className="admin-page-head">
 					{matchId ? (
 						<Link href="/tournament/admin/live" className="text-sm font-medium text-[var(--muted)] hover:text-[var(--text)]">

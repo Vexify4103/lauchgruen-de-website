@@ -4,7 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { isAdminVersionConflict, useAdminConflict } from "@/components/AdminConflictProvider";
 import { formatTournamentApplicationDeadlineLabel, formatTournamentApplicationOpenLabel } from "@/lib/tournament-application-deadline";
 import type { TournamentSettings } from "@/lib/tournament-settings";
-import { TOURNAMENT_MODES, type TournamentMode } from "@/lib/tournament-mode";
+import { TOURNAMENT_MODES, tournamentModePatch, type TournamentMode } from "@/lib/tournament-mode";
 import { ThemedDateTimePicker } from "@/components/ThemedDateTimePicker";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { ThemedNumberInput } from "@/components/ThemedNumberInput";
@@ -144,12 +144,7 @@ export function TournamentModePanel({
 	function saveTournamentMode(mode: TournamentMode) {
 		if (mode === "finished" && !window.confirm("Turnier abschließen? Matchzugriff und Live-Betrieb werden deaktiviert, alle Ergebnisse bleiben erhalten.")) return;
 		const previousSettings = settings;
-		const safetyPatch: SettingsPatch =
-			mode === "registration"
-				? { tournamentMode: mode, tournamentLive: false, draftEnabled: false, applicationsOpen: true }
-				: mode === "live"
-					? { tournamentMode: mode, tournamentLive: true, draftEnabled: true, applicationsOpen: false }
-					: { tournamentMode: mode, tournamentLive: false, draftEnabled: false, applicationsOpen: false };
+		const safetyPatch: SettingsPatch = tournamentModePatch(mode);
 		setSettings((current) => ({
 			...current,
 			...safetyPatch,
@@ -447,7 +442,9 @@ export function TournamentModePanel({
 									ariaLabel={usesSwissCoinToss(structure, "day-one") ? "Seitenwahl in den Playoffs" : "Seitenwahl"}
 									options={SIDE_SELECTION_RULES.map((rule) => ({ value: rule, label: SIDE_SELECTION_LABELS[rule] }))}
 								/>
-								{usesSwissCoinToss(structure, "day-one") ? <span className="mt-1 block text-xs leading-5">In Swiss entscheidet vor jedem Match ein Münzwurf, welcher Captain die Seite wählen darf.</span> : null}
+								{usesSwissCoinToss(structure, "day-one") ? (
+									<span className="mt-1 block text-xs leading-5">In Swiss entscheidet vor jedem Match ein Münzwurf, welcher Captain die Seite wählen darf.</span>
+								) : null}
 							</label>
 							<p className="text-xs leading-5 text-[var(--muted)] sm:col-span-2">{describeTiebreakers(structure.tiebreakers)}.</p>
 						</FormatGroup>
@@ -460,12 +457,18 @@ export function TournamentModePanel({
 								))}
 							</ul>
 							{review.errors.map((error) => (
-								<div key={error} className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-xs font-medium text-[var(--danger)]">
+								<div
+									key={error}
+									className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] px-3 py-2 text-xs font-medium text-[var(--danger)]"
+								>
 									{error}
 								</div>
 							))}
 							{review.warnings.map((warning) => (
-								<div key={warning} className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--amber)_35%,transparent)] bg-[color-mix(in_srgb,var(--amber)_10%,transparent)] px-3 py-2 text-xs font-medium text-[var(--amber)]">
+								<div
+									key={warning}
+									className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--amber)_35%,transparent)] bg-[color-mix(in_srgb,var(--amber)_10%,transparent)] px-3 py-2 text-xs font-medium text-[var(--amber)]"
+								>
 									{warning}
 								</div>
 							))}
@@ -490,9 +493,7 @@ export function TournamentModePanel({
 									max={1000}
 									value={settings.structure.minimumSummonerLevel}
 									ariaLabel="Mindestlevel"
-									onChange={(value) =>
-										setSettings((current) => ({ ...current, structure: { ...current.structure, minimumSummonerLevel: Number(value) } }))
-									}
+									onChange={(value) => setSettings((current) => ({ ...current, structure: { ...current.structure, minimumSummonerLevel: Number(value) } }))}
 								/>
 							</label>
 							{usesUltimateBravery(settings.activeTournament) ? (
@@ -500,9 +501,7 @@ export function TournamentModePanel({
 									Rerolls pro Spieler
 									<ThemedSelect
 										value={String(settings.structure.rerollsPerPlayer)}
-										onChange={(value) =>
-											setSettings((current) => ({ ...current, structure: { ...current.structure, rerollsPerPlayer: Number(value) } }))
-										}
+										onChange={(value) => setSettings((current) => ({ ...current, structure: { ...current.structure, rerollsPerPlayer: Number(value) } }))}
 										ariaLabel="Rerolls pro Spieler"
 										options={[
 											{ value: "2", label: "2 Rerolls" },
@@ -626,7 +625,9 @@ export function TournamentModePanel({
 				) : null}
 				{show("applications") ? (
 					<>
-						<div className={`rounded-[16px] border p-5 ${settings.applicationsOpen ? "border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : "border-[var(--line)] bg-[var(--admin-inset)]"}`}>
+						<div
+							className={`rounded-[16px] border p-5 ${settings.applicationsOpen ? "border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : "border-[var(--line)] bg-[var(--admin-inset)]"}`}
+						>
 							<div className="flex flex-wrap items-start justify-between gap-4">
 								<div className="min-w-0">
 									<div className="text-xs font-semibold text-[var(--muted)]">Bewerbungen</div>
@@ -684,7 +685,10 @@ export function TournamentModePanel({
 					</>
 				) : null}
 				{message ? (
-					<div role="status" className="rounded-[12px] border border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-4 py-3 text-sm font-medium text-[var(--accent)]">
+					<div
+						role="status"
+						className="rounded-[12px] border border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-4 py-3 text-sm font-medium text-[var(--accent)]"
+					>
 						{message}
 					</div>
 				) : null}
@@ -736,7 +740,9 @@ function CompactSetting({
 	onClick: () => void;
 }) {
 	return (
-		<div className={`flex items-center justify-between gap-4 rounded-[12px] border px-4 py-3 ${active ? "border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : "border-[var(--line)] bg-[var(--admin-inset)]"}`}>
+		<div
+			className={`flex items-center justify-between gap-4 rounded-[12px] border px-4 py-3 ${active ? "border-[var(--line-strong)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : "border-[var(--line)] bg-[var(--admin-inset)]"}`}
+		>
 			<div className="min-w-0">
 				<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 					<div className="text-xs font-semibold text-[var(--muted)]">{label}</div>

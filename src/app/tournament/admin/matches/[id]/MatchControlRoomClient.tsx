@@ -16,6 +16,8 @@ import { formatGameDuration, parseGameDuration } from "@/lib/match-duration";
 import { useUnsavedChanges } from "@/components/UnsavedChangesProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isAdminVersionConflict, useAdminConflict } from "@/components/AdminConflictProvider";
+import { adminMatchStatusLabel } from "@/lib/match-status";
+import { MainCastButton } from "../../MainCastButton";
 import { ReplayReviewPanel, type ReplayPrefill } from "./ReplayReviewPanel";
 
 function opggMultiSearchUrl(riotIds: string[]) {
@@ -81,11 +83,11 @@ export function MatchControlRoomClient({
 	const [gameDuration, setGameDuration] = useState(formatGameDuration(match.gameDurationSeconds));
 	const [status, setStatus] = useState(match.status ?? "Scheduled");
 	const [blueSide, setBlueSide] = useState<"teamA" | "teamB">(match.blueSide);
-	const [isCasted, setIsCasted] = useState(Boolean(match.isCasted));
 	const [teamAChampions, setTeamAChampions] = useState(match.teamAChampions?.length ? match.teamAChampions : draftedPicks.teamA);
 	const [teamBChampions, setTeamBChampions] = useState(match.teamBChampions?.length ? match.teamBChampions : draftedPicks.teamB);
 	const [adminNote, setAdminNote] = useState(match.adminNote ?? "");
 	const [message, setMessage] = useState("");
+	const [castError, setCastError] = useState<string | null>(null);
 	const [coinTossing, setCoinTossing] = useState(false);
 	const [coinWinner, setCoinWinner] = useState<"teamA" | "teamB">(match.blueSide);
 	const [resetDraftConfirmOpen, setResetDraftConfirmOpen] = useState(false);
@@ -108,7 +110,6 @@ export function MatchControlRoomClient({
 			scoreB: match.scoreB?.toString() ?? "",
 			gameDuration: formatGameDuration(match.gameDurationSeconds),
 			blueSide: match.blueSide,
-			isCasted: Boolean(match.isCasted),
 			teamAChampions: match.teamAChampions?.length ? match.teamAChampions : draftedPicks.teamA,
 			teamBChampions: match.teamBChampions?.length ? match.teamBChampions : draftedPicks.teamB,
 			adminNote: match.adminNote ?? "",
@@ -119,7 +120,6 @@ export function MatchControlRoomClient({
 		scoreB,
 		gameDuration,
 		blueSide,
-		isCasted,
 		teamAChampions,
 		teamBChampions,
 		adminNote,
@@ -233,7 +233,6 @@ export function MatchControlRoomClient({
 				teamAChampions,
 				teamBChampions,
 				blueSide,
-				isCasted,
 				adminNote,
 			}),
 		});
@@ -279,7 +278,7 @@ export function MatchControlRoomClient({
 		}, 1400);
 	}
 
-	const statusLabel = STATUS_LABEL[status] ?? status;
+	const statusLabel = adminMatchStatusLabel(status);
 	const phaseLabel = ultimateBravery ? "Ultimate Bravery" : match.phase === "groups" ? "Tag 1" : match.phase === "play-in" ? "Play-in" : "Playoffs";
 
 	return (
@@ -311,6 +310,17 @@ export function MatchControlRoomClient({
 							{status === "Live" ? <i aria-hidden className="size-1.5 rounded-full bg-[var(--live)]" /> : null}
 							{statusLabel}
 						</span>
+						{teamA && teamB && status !== "Finished" ? (
+							<MainCastButton
+								matchId={match.id}
+								active={Boolean(match.isCasted)}
+								matchLabel={`${match.teamALabel} vs ${match.teamBLabel}`}
+								onMessage={(text, failed) => {
+									setMessage(text);
+									setCastError(failed ? text : null);
+								}}
+							/>
+						) : null}
 						<Link
 							href={ultimateBravery ? `/tournament/matches/${match.id}` : `/tournament/champ-select/${match.id}`}
 							className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--admin-step)] px-3 text-xs font-semibold text-[var(--text)] transition hover:border-[var(--line-strong)]"
@@ -551,16 +561,6 @@ export function MatchControlRoomClient({
 									]}
 								/>
 							</label>
-							<label className="col-span-2 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--admin-inset)] p-3 transition hover:border-[var(--line-strong)]">
-								<span>
-									<span className="block text-xs font-semibold text-[var(--muted)]">Live gecastet</span>
-									<span className="mt-1 block text-xs font-medium leading-5 text-[var(--muted)]">Zeigt dieses Match im Zeitplan als Cast-Match an.</span>
-								</span>
-								<span className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--admin-inset)] p-1">
-									<input type="checkbox" name="is-casted" checked={isCasted} onChange={(event) => setIsCasted(event.target.checked)} className="peer sr-only" />
-									<span className="h-5 w-5 rounded-full bg-[var(--admin-step)] transition peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accent)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--admin-bg)] peer-checked:translate-x-5 peer-checked:bg-[var(--muted)]" />
-								</span>
-							</label>
 						</div>
 						{(match.sideSelectionRule ? match.sideSelectionRule === "coin-flip" : !match.sideSelectionTeamName) ? (
 							<div className="mt-3">
@@ -605,7 +605,10 @@ export function MatchControlRoomClient({
 					</form>
 
 					{message ? (
-						<div role="status" className="rounded-xl bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-4 py-3 text-sm font-medium text-[var(--accent)]">
+						<div
+							role={message === castError ? "alert" : "status"}
+							className={`rounded-xl px-4 py-3 text-sm font-medium ${message === castError ? "bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] text-[var(--danger)]" : "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] text-[var(--accent)]"}`}
+						>
 							{message}
 						</div>
 					) : null}
@@ -739,8 +742,6 @@ function ScoreField({ label, value, onChange, disabled = false }: { label: strin
 		</label>
 	);
 }
-
-const STATUS_LABEL: Record<string, string> = { Scheduled: "Geplant", Pending: "Champ Select", Live: "Live", Finished: "Beendet", Locked: "Wartet" };
 
 /** Where the match stands: release, ready check, draft, result, finished. */
 function MatchStepper({ steps }: { steps: Array<{ label: string; done: boolean }> }) {

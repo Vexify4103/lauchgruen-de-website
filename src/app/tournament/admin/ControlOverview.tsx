@@ -80,9 +80,15 @@ export function ControlOverview({
 						</small>
 					</div>
 					<div className="control-status-actions">
-						<Link className="button ghost" href="/tournament" target="_blank" rel="noreferrer">
-							Vorschau <ExternalIcon />
-						</Link>
+						{active.mode === "live" || active.mode === "paused" ? (
+							<Link className="button primary" href="/tournament/admin/live">
+								Live-Cockpit
+							</Link>
+						) : (
+							<Link className="button ghost" href="/tournament" target="_blank" rel="noreferrer">
+								Vorschau <ExternalIcon />
+							</Link>
+						)}
 						<button className={archive.pending ? "button primary" : "button ghost"} type="button" onClick={() => setModal("lifecycle")}>
 							{archive.pending ? "Archivieren" : "Lebenszyklus"}
 						</button>
@@ -176,8 +182,8 @@ export function ControlOverview({
 			</AdminModal>
 			<AdminModal open={modal === "riot"} kicker="Daten & Discord" title="Riot-Profile abgleichen" onClose={close} wide keepMounted>
 				<p className="mb-4 text-sm leading-6 text-[var(--muted)]">
-					Aktualisiert Riot-ID, Rang und Summoner-Level sämtlicher gespeicherter Konten. Bewerbungen und Roster-Namen werden automatisch mitgezogen.
-					{" "}Du kannst dieses Fenster schließen und den Fortschritt später wieder öffnen. Bitte diesen Browser-Tab geöffnet lassen und die Seite nicht neu laden.
+					Aktualisiert Riot-ID, Rang und Summoner-Level sämtlicher gespeicherter Konten. Bewerbungen und Roster-Namen werden automatisch mitgezogen. Du kannst dieses
+					Fenster schließen und den Fortschritt später wieder öffnen. Bitte diesen Browser-Tab geöffnet lassen und die Seite nicht neu laden.
 				</p>
 				<RefreshRanksButton label="Alle Riot-Profile aktualisieren" confirmBulk scope="verified" />
 			</AdminModal>

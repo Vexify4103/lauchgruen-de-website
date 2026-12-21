@@ -818,6 +818,18 @@ export async function upsertMatch(id: string, patch: Partial<StoredTournamentMat
 	return doc ? (stripMongoId(doc) as StoredTournamentMatch) : ({ ...patch, id } as StoredTournamentMatch);
 }
 
+export async function readStoredMatch(id: string): Promise<StoredTournamentMatch | null> {
+	const doc = await (await matchesCollection()).findOne({ _id: id });
+	return doc ? (stripMongoId(doc) as StoredTournamentMatch) : null;
+}
+
+/** Only one unfinished match is casted at a time. Finished matches keep their mark for the schedule. */
+export async function setCastedMatch(match: { id: string; teamAName: string; teamBName: string } | null, updatedAt: string): Promise<void> {
+	const col = await matchesCollection();
+	await col.updateMany({ isCasted: true, status: { $ne: "Finished" }, ...(match ? { _id: { $ne: match.id } } : {}) }, { $set: { isCasted: false, updatedAt } });
+	if (match) await upsertMatch(match.id, { ...match, isCasted: true, updatedAt });
+}
+
 function blacklistId(input: { discordId?: string; riotId?: string }) {
 	const discordPart = input.discordId?.trim() || "-";
 	const riotPart = input.riotId?.trim().toLowerCase() || "-";

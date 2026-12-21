@@ -1,4 +1,3 @@
-import { TournamentLink as Link } from "../TournamentLink";
 import { computeGroupStandings, resolvePlayoffMatches } from "@/lib/bracket-resolver";
 import { listAuditLog } from "@/lib/tournament-audit";
 import { playoffFormatLabel } from "@/lib/tournament-format";
@@ -9,7 +8,7 @@ import { getTournamentContext } from "@/lib/tournament-runtime";
 import { getTournamentWheelState } from "@/lib/tournament-wheel";
 import { getAdminVersions } from "@/lib/admin-version";
 import { getTournamentArchive, listTournamentArchives } from "@/lib/tournament-next";
-import { getMatchControlContext, type ControlMatch } from "@/lib/match-control";
+import { getMatchControlContext } from "@/lib/match-control";
 import { resolveTournamentCompletion } from "@/lib/tournament-completion";
 import { getRosterPublicationStatus } from "@/lib/roster";
 import { usesFlexibleEngine, usesUltimateBravery } from "@/lib/tournament-kind";
@@ -18,10 +17,7 @@ import { MatchAdminClient, type AdminMatch } from "./MatchAdminClient";
 import { AuditLogPanel } from "./AuditLogPanel";
 import { WheelAdminClient } from "./WheelAdminClient";
 import { ControlOverview } from "./ControlOverview";
-import { CheckIcon } from "./AdminIcons";
 import { getDefaultRulesMarkdown } from "@/lib/tournament-rulebook";
-
-const STATUS_LABELS: Record<string, string> = { Pending: "Draft", Live: "Im Spiel", Scheduled: "Geplant", Finished: "Beendet", Locked: "Offen" };
 
 export default async function TournamentAdminPage() {
 	const [settings, audit, archives, control, applications, roster, context] = await Promise.all([
@@ -39,8 +35,6 @@ export default async function TournamentAdminPage() {
 	const completion = archivePending ? resolveTournamentCompletion(control.matches) : null;
 	const playable = control.matches.filter((match) => match.teamAName && match.teamBName);
 	const running = playable.filter((match) => match.status === "Live" || match.status === "Pending");
-	const upcoming = playable.filter((match) => match.status === "Scheduled").slice(0, 6);
-	const missingResults = playable.filter((match) => match.status === "Finished" && (match.scoreA === undefined || match.scoreB === undefined));
 
 	// Legacy A-Z events keep their inline match table and pool wheel.
 	const legacy = flexible ? null : await loadLegacyAdmin();
@@ -66,33 +60,6 @@ export default async function TournamentAdminPage() {
 
 			<div className="admin-split">
 				<div className="min-w-0">
-					<section className="admin-panel" aria-labelledby="match-desk-title">
-						<div className="admin-panel-head">
-							<div>
-								<span>Match Desk</span>
-								<h2 id="match-desk-title">Aktive & nächste Matches</h2>
-							</div>
-							<Link href="/tournament/admin/live" className="button ghost small">
-								Live-Cockpit öffnen
-							</Link>
-						</div>
-						{running.length + upcoming.length === 0 ? (
-							<div className="attention-clear">
-								<p>
-									{control.matches.length === 0
-										? "Noch keine Matches. Sobald Roster und Stage stehen, erscheinen sie hier."
-										: "Gerade läuft nichts und kein weiteres Match ist angesetzt"}
-								</p>
-							</div>
-						) : (
-							<ul className="attention-list match-desk">
-								{[...running, ...upcoming].map((match) => (
-									<MatchRow key={match.id} match={match} />
-								))}
-							</ul>
-						)}
-					</section>
-
 					{legacy ? (
 						<section className="admin-panel">
 							{legacy.tiebreakerGroups.length > 0 ? (
@@ -114,55 +81,14 @@ export default async function TournamentAdminPage() {
 							<WheelAdminClient initialState={legacy.wheel} matches={legacy.matches} />
 						</div>
 					) : null}
+					<AuditLogPanel key={audit[0]?.id ?? "empty"} initialEntries={audit} />
 				</div>
 
 				<aside className="min-w-0">
-					<section className="admin-panel" aria-labelledby="attention-title">
-						<div className="admin-panel-head">
-							<div>
-								<span>Braucht Aufmerksamkeit</span>
-								<h2 id="attention-title">Offene Ergebnisse</h2>
-							</div>
-							<b aria-label={`${missingResults.length} offen`}>{missingResults.length}</b>
-						</div>
-						{missingResults.length === 0 ? (
-							<div className="attention-clear">
-								<CheckIcon />
-								<p>Alle beendeten Matches haben ein Ergebnis</p>
-							</div>
-						) : (
-							<ul className="attention-list">
-								{missingResults.map((match) => (
-									<MatchRow key={match.id} match={match} warn />
-								))}
-							</ul>
-						)}
-					</section>
 					<ReadinessPanel settings={settings} teams={context.teams} rosterPublished={roster.published} latestArchiveTitle={archives[0]?.title ?? null} />
 				</aside>
 			</div>
-
-			<AuditLogPanel key={audit[0]?.id ?? "empty"} initialEntries={audit} />
 		</>
-	);
-}
-
-function MatchRow({ match, warn = false }: { match: ControlMatch; warn?: boolean }) {
-	const tone = warn ? "warn" : match.status === "Live" || match.status === "Pending" ? "live" : undefined;
-	return (
-		<li>
-			<Link href={`/tournament/admin/matches/${encodeURIComponent(match.id)}`}>
-				<div className="min-w-0">
-					<span>{match.round}</span>
-					<strong>
-						{match.teamALabel} <span className="match-versus">vs</span> {match.teamBLabel}
-					</strong>
-				</div>
-				<span className="tally" data-tone={tone}>
-					{warn ? "Ergebnis fehlt" : (STATUS_LABELS[match.status] ?? match.status)}
-				</span>
-			</Link>
-		</li>
 	);
 }
 

@@ -5,6 +5,7 @@ import { getMatchControlContext, type ControlMatch } from "@/lib/match-control";
 import { getDraftState } from "@/lib/tournament-draft";
 import { createDraftSequence, draftComplete, draftReady } from "@/lib/tournament-draft-shared";
 import { bonusBanSideForMatch } from "@/lib/tournament-rules";
+import type { TournamentMode } from "@/lib/tournament-mode";
 import { getTournamentSettings } from "@/lib/tournament-settings";
 import { TOURNAMENT_OWNER_DISCORD_IDS } from "@/lib/tournament-storage";
 import { compactPoolLabel } from "@/lib/tournament-wheel-shared";
@@ -17,7 +18,19 @@ import { PLAY_IN_GROUP } from "@/lib/tournament-runtime";
 import { resolveUltimateBraveryMatchPlayers } from "@/lib/ultimate-bravery-match";
 import { listUltimateBraveryRolls } from "@/lib/ultimate-bravery";
 import { getUltimateBraveryDraftStatus, type UltimateBraveryDraftStatus } from "@/lib/ultimate-bravery-state";
-import { usesUltimateBravery } from "@/lib/tournament-kind";
+import { usesFlexibleEngine, usesUltimateBravery } from "@/lib/tournament-kind";
+import { getAdminVersions } from "@/lib/admin-version";
+import { LiveMatchList, type LiveMatchItem } from "./LiveMatchList";
+import { TournamentPauseButton } from "./TournamentPauseButton";
+
+const MODE_LABEL: Record<TournamentMode, string> = {
+	teaser: "Ankündigung",
+	registration: "Anmeldung",
+	preparation: "Vorbereitung",
+	live: "Turnier live",
+	paused: "Turnier pausiert",
+	finished: "Abgeschlossen",
+};
 
 type LiveMatch = {
 	match: ControlMatch;
@@ -26,8 +39,6 @@ type LiveMatch = {
 	actions: number;
 	total: number;
 };
-
-const STATUS_LABEL: Record<string, string> = { Scheduled: "Geplant", Pending: "Wartet auf Start", Live: "Live", Finished: "Beendet", Locked: "Gesperrt" };
 
 export default async function AdminLiveDashboardPage() {
 	const session = await auth();
@@ -68,8 +79,8 @@ export default async function AdminLiveDashboardPage() {
 	const waiting = playable.filter((match) => match.status === "Pending");
 	const scheduled = playable.filter((match) => match.status === "Scheduled");
 	const finished = playable.filter((match) => match.status === "Finished");
-	const open = playable.filter((match) => match.status !== "Finished");
-	const nextMatches = getNextMatches(open.filter((match) => match.status !== "Live"));
+	const running = [...live, ...waiting];
+	const nextMatches = getNextMatches(scheduled);
 	const missingScores = playable.filter((match) => match.status === "Finished" && (match.scoreA === undefined || match.scoreB === undefined));
 	const unresolved = ctx.matches.filter((match) => !match.teamAName || !match.teamBName);
 	const ultimateBraveryStatuses = new Map<string, UltimateBraveryDraftStatus>(
@@ -82,8 +93,32 @@ export default async function AdminLiveDashboardPage() {
 				)
 			: []
 	);
-	const activeDrafts = isUltimateBravery ? live.map(emptyDraftState) : await Promise.all(live.map((match) => loadDraftState(match, settings.activeTournament)));
-	const tasks = buildTasks({ waiting, missingScores, matches: playable, ultimateBraveryStatuses });
+	const activeDrafts = isUltimateBravery ? [] : await Promise.all(running.map((match) => loadDraftState(match, settings.activeTournament)));
+	const versions = await getAdminVersions(["settings", ...[...running, ...nextMatches].map((match) => `match:${match.id}`)]);
+	const draftDetails = new Map(activeDrafts.map((entry) => [entry.match.id, draftDetail(entry)]));
+	const toItem = (match: ControlMatch): LiveMatchItem => ({
+		id: match.id,
+		round: match.round,
+		status: match.status,
+		detail: isUltimateBravery
+			? ultimateBraveryDetail(ultimateBraveryStatuses.get(match.id))
+			: (draftDetails.get(match.id) ??
+				(match.poolAssignment ? `Pools ${compactPoolLabel(match.poolAssignment.teamAPool)} · ${compactPoolLabel(match.poolAssignment.teamBPool)}` : null)),
+		teamA: match.teamALabel,
+		teamB: match.teamBLabel,
+		casted: Boolean(match.isCasted),
+		bestOf: match.bestOf,
+		gamesPlayed: match.games.length,
+		scoreA: match.scoreA ?? null,
+		scoreB: match.scoreB ?? null,
+		durationRequired: match.phase === "groups" && match.bestOf === 1,
+		poolsDrawn: Boolean(match.poolAssignment),
+		version: versions[`match:${match.id}`] ?? 0,
+	});
+	const mode = settings.activeTournament.mode;
+	const flow = isUltimateBravery ? "rolls" : usesFlexibleEngine(settings.activeTournament) ? "fearless" : "pools";
+	const tasks = buildTasks({ missingScores, matches: playable, ultimateBraveryStatuses });
+	const showTasks = tasks.length > 0 || unresolved.length > 0;
 	const ties = stages ? openStageTies(stages, config.advanceTeamCount) : [];
 	const decisions = stages ? Object.entries(stages.overrides).map(([key, order]) => ({ key, title: standingOverrideTitle(key), order })) : [];
 
@@ -91,7 +126,7 @@ export default async function AdminLiveDashboardPage() {
 		<div className="grid gap-5">
 			<section aria-label="Lage" className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-[var(--line)] bg-[var(--admin-step)] px-5 py-4">
 				<Figure value={live.length} label="live" tone={live.length ? "live" : undefined} />
-				<Figure value={waiting.length} label="warten auf Start" />
+				<Figure value={waiting.length} label="im Champ Select" />
 				<Figure value={scheduled.length} label="geplant" />
 				<Figure value={finished.length} label="beendet" />
 				<Figure value={tasks.length} label={tasks.length === 1 ? "Aufgabe" : "Aufgaben"} tone={tasks.length ? "amber" : undefined} />
@@ -99,77 +134,42 @@ export default async function AdminLiveDashboardPage() {
 					<a href="/obs/broadcast" target="_blank" rel="noreferrer" className="button ghost small">
 						OBS-Broadcast-Szenen ↗
 					</a>
-					<StateBadge active={settings.tournamentLive} label={settings.tournamentLive ? "Turnier öffentlich live" : "Turnier in Vorbereitung"} />
+					<StateBadge active={mode === "live"} label={MODE_LABEL[mode]} />
 					<StateBadge active={settings.draftEnabled} label={settings.draftEnabled ? "Matchzugriff aktiv" : "Matchzugriff pausiert"} />
+					{mode === "live" || mode === "paused" ? <TournamentPauseButton paused={mode === "paused"} version={versions.settings ?? 0} /> : null}
 				</div>
 				{stages?.dayOne.pendingReason ? <p className="m-0 w-full border-t border-[var(--line)] pt-3 text-sm text-[var(--muted)]">{stages.dayOne.pendingReason}</p> : null}
 			</section>
 
-			{stages ? <StageControlPanel pendingReason={null} playIn={playInPanel} ties={ties} decisions={decisions} /> : null}
+			<div className={`grid items-start gap-5 ${showTasks ? "xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+				<LiveMatchList running={running.map(toItem)} upcoming={nextMatches.map(toItem)} finished={[...finished].reverse().map(toItem)} flow={flow} />
 
-			<div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
-				<Panel title="Matches" aria="Live und als Nächstes">
-					{activeDrafts.length === 0 && nextMatches.length === 0 ? (
-						<p className="m-0 px-4 py-4 text-sm text-[var(--muted)]">
-							{playable.length === 0 ? "Sobald Teams und Matches erstellt sind, erscheinen sie hier." : "Alle spielbaren Matches sind abgeschlossen."}
-						</p>
-					) : (
-						<ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
-							{activeDrafts.map((entry) => (
-								<MatchRow
-									key={entry.match.id}
-									match={entry.match}
-									detail={
-										isUltimateBravery
-											? ultimateBraveryDetail(ultimateBraveryStatuses.get(entry.match.id))
-											: entry.draftComplete
-												? "Draft fertig, im Spiel"
-												: entry.draftReady
-													? `Draft ${entry.actions}/${entry.total}`
-													: "Wartet auf Captains"
-									}
-								/>
-							))}
-							{activeDrafts.length === 0 ? <li className="px-4 py-2.5 text-xs text-[var(--muted)]">Gerade läuft kein Match.</li> : null}
-							{nextMatches.map((match) => (
-								<MatchRow
-									key={match.id}
-									match={match}
-									detail={
-										isUltimateBravery
-											? ultimateBraveryDetail(ultimateBraveryStatuses.get(match.id))
-											: match.poolAssignment
-												? `Pools ${compactPoolLabel(match.poolAssignment.teamAPool)} · ${compactPoolLabel(match.poolAssignment.teamBPool)}`
-												: null
-									}
-								/>
-							))}
-						</ul>
-					)}
-				</Panel>
-
-				<Panel title="Orga-Aufgaben" aria="Orga-Aufgaben" count={tasks.length}>
-					{tasks.length === 0 ? (
-						<p className="m-0 px-4 py-4 text-sm text-[var(--accent)]">Nichts offen.</p>
-					) : (
-						<ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
-							{tasks.slice(0, 10).map((task) => (
-								<li key={`${task.matchId}-${task.label}`}>
-									<Link href={`/tournament/admin/matches/${task.matchId}`} className="block px-4 py-2.5 transition hover:bg-[var(--admin-inset)]">
-										<div className="truncate text-sm font-medium text-[var(--text)]">{task.title}</div>
-										<div className={`mt-0.5 text-xs ${task.tone === "amber" ? "text-[var(--amber)]" : "text-[var(--muted)]"}`}>{task.label}</div>
-									</Link>
-								</li>
-							))}
-						</ul>
-					)}
-					{unresolved.length ? (
-						<p className="m-0 border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--muted)]">
-							{unresolved.length} {unresolved.length === 1 ? "Match wartet" : "Matches warten"} noch auf Teams aus früheren Runden.
-						</p>
-					) : null}
-				</Panel>
+				{showTasks ? (
+					<Panel title="Orga-Aufgaben" aria="Orga-Aufgaben" count={tasks.length}>
+						{tasks.length === 0 ? (
+							<p className="m-0 px-4 py-4 text-sm text-[var(--accent)]">Nichts offen.</p>
+						) : (
+							<ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
+								{tasks.slice(0, 10).map((task) => (
+									<li key={`${task.matchId}-${task.label}`}>
+										<Link href={`/tournament/admin/matches/${task.matchId}`} className="block px-4 py-2.5 transition hover:bg-[var(--admin-inset)]">
+											<div className="truncate text-sm font-medium text-[var(--text)]">{task.title}</div>
+											<div className={`mt-0.5 text-xs ${task.tone === "amber" ? "text-[var(--amber)]" : "text-[var(--muted)]"}`}>{task.label}</div>
+										</Link>
+									</li>
+								))}
+							</ul>
+						)}
+						{unresolved.length ? (
+							<p className="m-0 border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--muted)]">
+								{unresolved.length} {unresolved.length === 1 ? "Match wartet" : "Matches warten"} noch auf Teams aus früheren Runden.
+							</p>
+						) : null}
+					</Panel>
+				) : null}
 			</div>
+
+			{stages ? <StageControlPanel pendingReason={null} playIn={playInPanel} ties={ties} decisions={decisions} /> : null}
 
 			{swissData ? (
 				<SwissDrawControl
@@ -192,8 +192,9 @@ async function loadDraftState(match: ControlMatch, active: Parameters<typeof bon
 	return { match, draftReady: draftReady(draft), draftComplete: draftComplete(draft, sequence), actions: draft.actions.length, total: sequence.length };
 }
 
-function emptyDraftState(match: ControlMatch): LiveMatch {
-	return { match, draftReady: false, draftComplete: false, actions: 0, total: 0 };
+function draftDetail(entry: LiveMatch) {
+	if (entry.draftComplete) return "Draft fertig, im Spiel";
+	return entry.draftReady ? `Draft ${entry.actions}/${entry.total}` : "Wartet auf Captains";
 }
 
 /** Play-in first, then Day 1 alternating between groups, then the playoffs. */
@@ -211,12 +212,10 @@ function getNextMatches(matches: ControlMatch[]) {
 }
 
 function buildTasks({
-	waiting,
 	missingScores,
 	matches,
 	ultimateBraveryStatuses,
 }: {
-	waiting: ControlMatch[];
 	missingScores: ControlMatch[];
 	matches: ControlMatch[];
 	ultimateBraveryStatuses: Map<string, UltimateBraveryDraftStatus>;
@@ -235,7 +234,6 @@ function buildTasks({
 				tone: "amber" as const,
 			})),
 		...missingScores.map((match) => ({ matchId: match.id, title: title(match, match.id), label: "Ergebnis fehlt", tone: "amber" as const })),
-		...waiting.map((match) => ({ matchId: match.id, title: title(match, match.id), label: "Wartet auf Start", tone: "neutral" as const })),
 	];
 }
 
@@ -263,41 +261,6 @@ function Panel({ title, aria, count, children }: { title: string; aria: string; 
 			</header>
 			{children}
 		</section>
-	);
-}
-
-function MatchRow({ match, detail }: { match: ControlMatch; detail: string | null }) {
-	const live = match.status === "Live";
-	return (
-		<li>
-			<Link
-				href={`/tournament/admin/matches/${match.id}`}
-				className={`group grid items-center gap-x-4 gap-y-1 px-4 py-3 transition hover:bg-[var(--admin-inset)] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] ${
-					live ? "bg-[color-mix(in_srgb,var(--live)_6%,transparent)]" : ""
-				}`}
-			>
-				<span
-					className={`inline-flex items-center gap-2 text-xs font-medium ${live ? "text-[var(--live)]" : match.status === "Pending" ? "text-[var(--text)]" : "text-[var(--muted)]"}`}
-				>
-					{live ? <i aria-hidden className="size-1.5 rounded-full bg-[var(--live)]" /> : null}
-					{STATUS_LABEL[match.status] ?? match.status}
-				</span>
-				<span className="min-w-0">
-					<span className="flex min-w-0 items-baseline gap-2 text-sm">
-						{match.teamATag ? <span className="font-mono text-xs font-semibold text-[var(--muted)]">{match.teamATag}</span> : null}
-						<span className="truncate font-medium text-[var(--text)]">{match.teamALabel}</span>
-						<span className="text-xs text-[var(--muted)]">vs</span>
-						<span className="truncate font-medium text-[var(--text)]">{match.teamBLabel}</span>
-						{match.teamBTag ? <span className="font-mono text-xs font-semibold text-[var(--muted)]">{match.teamBTag}</span> : null}
-					</span>
-					<span className="mt-0.5 block truncate text-xs text-[var(--muted)]">
-						{match.round}
-						{detail ? ` · ${detail}` : ""}
-					</span>
-				</span>
-				<span className="text-xs font-medium text-[var(--muted)] transition group-hover:text-[var(--text)]">Öffnen →</span>
-			</Link>
-		</li>
 	);
 }
 
