@@ -2,6 +2,7 @@
  * Public view of the challenge: leaderboard page, team pages and overlays all read this shape.
  * Never contains Discord ids or join codes.
  */
+import type { TwitchStream } from "@/lib/twitch";
 import { gamePlayMs, gameProgress, gamesDone } from "@/lib/winchallenge/actions";
 import { liveStatus } from "@/lib/winchallenge/live";
 import { rankTeams } from "@/lib/winchallenge/ranking";
@@ -9,7 +10,9 @@ import { getVisibleChallenge, listEvents, listParticipants, listPayouts, listTea
 import { clockRunning } from "@/lib/winchallenge/timer";
 import type { WinChallenge, WinGame, WinTeamStatus } from "@/lib/winchallenge/types";
 
-export type PublicMember = { name: string; twitch: string; live: boolean };
+export type PublicStream = { title: string; game: string; viewers: number; thumbnailUrl: string };
+
+export type PublicMember = { name: string; twitch: string; avatar: string | null; live: boolean; stream: PublicStream | null };
 
 /** `playMs` at `serverNow`; while `playing`, add the time since then. */
 export type PublicGameState = { id: string; count: number; tries: number; doneAt: string | null; playMs: number; playing: boolean };
@@ -56,6 +59,11 @@ function feedText(kind: string, gameTitle: string | undefined): string {
 	return "Challenge beendet";
 }
 
+function publicStream(stream: TwitchStream | undefined): PublicStream | null {
+	if (!stream) return null;
+	return { title: stream.title, game: stream.gameName, viewers: stream.viewerCount, thumbnailUrl: stream.thumbnailUrl };
+}
+
 export async function buildPublicChallenge(): Promise<PublicChallenge> {
 	const serverNow = Date.now();
 	const challenge = await getVisibleChallenge();
@@ -68,12 +76,16 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 		listPayouts(challenge.id),
 	]);
 	const members = participants.filter((participant) => participant.teamId);
-	const { live, logins, names } = await liveStatus(members).catch(() => ({
-		live: new Set<string>(),
-		logins: new Map<string, string>(),
-		names: new Map<string, string>(),
-		ok: false,
-	}));
+	const { live, logins, names, avatars, streams } = await liveStatus(members).catch(
+		(): Awaited<ReturnType<typeof liveStatus>> => ({
+			live: new Set<string>(),
+			logins: new Map<string, string>(),
+			names: new Map<string, string>(),
+			avatars: new Map<string, string>(),
+			streams: new Map(),
+			ok: false,
+		})
+	);
 	const byId = new Map(participants.map((participant) => [participant.id, participant]));
 	const teamName = new Map(teams.map((team) => [team.id, team.name]));
 	const gameTitle = new Map(challenge.games.map((game: WinGame) => [game.id, game.title]));
@@ -103,12 +115,16 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 			elapsedMs,
 			running: clockRunning(team, challenge),
 			finishedAt: team.finishedAt ?? null,
-			members: team.memberIds.map((id) => ({
-				// Players are shown by their Twitch name; Discord names stay in admin.
-				name: names.get(id) ?? byId.get(id)?.twitchLogin ?? "?",
-				twitch: logins.get(id) ?? byId.get(id)?.twitchLogin ?? "",
-				live: live.has(id),
-			})),
+			members: team.memberIds.map(
+				(id): PublicMember => ({
+					// Players are shown by their Twitch name; Discord names stay in admin.
+					name: names.get(id) ?? byId.get(id)?.twitchLogin ?? "?",
+					twitch: logins.get(id) ?? byId.get(id)?.twitchLogin ?? "",
+					avatar: avatars.get(id) ?? null,
+					live: live.has(id),
+					stream: publicStream(streams.get(id)),
+				})
+			),
 			currentGameId: team.currentGameId ?? null,
 			games: challenge.games.map((game) => {
 				const progress = gameProgress(team, game.id);

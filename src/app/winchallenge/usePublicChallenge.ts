@@ -5,8 +5,8 @@ import type { PublicChallenge, PublicGameState, PublicTeam } from "@/lib/winchal
 
 const POLL_MS = 5000;
 
-/** Polls the public challenge every 5 s while the tab is visible; `elapsed` runs locally between polls. */
-export function usePublicChallenge(initial: PublicChallenge | null) {
+/** Polls the public challenge while the tab is visible; `elapsed` and `serverTime` run locally between polls. */
+export function usePublicChallenge(initial: PublicChallenge | null, pollMs = POLL_MS) {
 	const [data, setData] = useState(initial);
 	const [received, setReceived] = useState(0);
 	const [now, setNow] = useState(0);
@@ -27,17 +27,19 @@ export function usePublicChallenge(initial: PublicChallenge | null) {
 				// Keep the last state.
 			}
 		}
-		const pollTimer = window.setInterval(poll, POLL_MS);
+		const pollTimer = window.setInterval(poll, pollMs);
 		const tick = window.setInterval(() => setNow(Date.now()), 1000);
 		return () => {
 			window.clearInterval(pollTimer);
 			window.clearInterval(tick);
 		};
-	}, []);
+	}, [pollMs]);
 
 	const elapsed = (team: PublicTeam) => (team.running ? team.elapsedMs + Math.max(0, now - received) : team.elapsedMs);
 	const playTime = (game: PublicGameState) => (game.playing ? game.playMs + Math.max(0, now - received) : game.playMs);
-	return { data, elapsed, playTime };
+	/** Current time on the server clock, so countdowns do not depend on the visitor's clock. */
+	const serverTime = (data?.serverNow ?? 0) + Math.max(0, now - received);
+	return { data, elapsed, playTime, serverTime };
 }
 
 export const TEAM_STATUS_LABEL: Record<PublicTeam["status"], string> = {

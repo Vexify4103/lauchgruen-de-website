@@ -2,116 +2,299 @@
 
 import Link from "next/link";
 import { formatElapsed } from "@/lib/winchallenge/timer";
-import type { PublicChallenge, PublicDebt, PublicTeam } from "@/lib/winchallenge/view";
+import type { PublicChallenge, PublicDebt, PublicMember, PublicTeam } from "@/lib/winchallenge/view";
+import { Countdown, DuoAvatars, formatEventDay, formatEventTime, memberNames } from "./parts";
 import { formatDateTime } from "./win-api";
 import { TEAM_STATUS_LABEL, usePublicChallenge } from "./usePublicChallenge";
 
+type Games = NonNullable<PublicChallenge["challenge"]>["games"];
+
 export function LeaderboardClient({ initial }: { initial: PublicChallenge | null }) {
-	const { data, elapsed } = usePublicChallenge(initial);
+	const { data, elapsed, serverTime } = usePublicChallenge(initial);
 	const challenge = data?.challenge;
 
 	if (!data || !challenge) {
 		return (
-			<section className="mx-auto max-w-2xl rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-6">
-				<h1 className="font-display text-3xl font-semibold text-[var(--text)]">Win Challenge</h1>
-				<p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-					Zweierteams spielen eine feste Liste an Spielen durch. Wer zuerst alles geschafft hat, gewinnt. Die nächste Runde ist noch nicht angekündigt.
-				</p>
+			<section className="stage wc-empty">
+				<h1>Win Challenge</h1>
+				<p>Zweierteams spielen eine feste Liste an Spielen durch. Wer zuerst alles geschafft hat, gewinnt. Die nächste Runde ist noch nicht angekündigt.</p>
 			</section>
 		);
 	}
 
-	const started = new Date(challenge.startAt).getTime() <= data.serverNow;
+	const startMs = new Date(challenge.startAt).getTime();
 	const ended = challenge.status !== "open";
+	const started = startMs <= serverTime;
+	const phase = ended ? "after" : started ? "during" : "before";
+	const podium = ended ? data.teams.filter((team) => team.finishedAt).slice(0, 3) : [];
+	const rest = data.teams.filter((team) => !podium.includes(team));
 
 	return (
-		<div className="grid gap-6">
-			<header className="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<p className="text-xs font-semibold text-[var(--accent)]">Win Challenge</p>
-					<h1 className="mt-1 font-display text-3xl font-semibold text-[var(--text)] sm:text-4xl">{challenge.name}</h1>
-					<p className="mt-2 text-sm text-[var(--muted)]">
-						{ended
-							? `Beendet ${formatDateTime(challenge.endedAt)}`
-							: started
-								? `Läuft seit ${formatDateTime(challenge.startAt)}`
-								: `Start ${formatDateTime(challenge.startAt)}`}{" "}
-						· {data.teams.length} Teams · {data.participants} Spieler · {data.pot} Subs im Pot
+		<div className="stage wc">
+			<header className="wc-hero" data-phase={phase}>
+				<div className="wc-hero-copy">
+					<h1>{challenge.name}</h1>
+					<p>
+						{phase === "before"
+							? `${formatEventDay(challenge.startAt)}, ${formatEventTime(challenge.startAt)}. Zweierteams spielen ${challenge.games.length} Spiele durch, wer zuerst alles geschafft hat, gewinnt.`
+							: phase === "during"
+								? "Alle Teams spielen dieselben Spiele, die Reihenfolge ist egal. Wer zuerst alles geschafft hat, gewinnt."
+								: `Beendet am ${formatDateTime(challenge.endedAt)}.`}
 					</p>
-					{ended && data.payouts.total ? (
-						<p className="mt-1 text-sm text-[var(--muted)]">
-							{data.payouts.done}/{data.payouts.total} Subs verschenkt
+					<div className="stage-actions">
+						{!ended && challenge.signupOpen ? (
+							<Link href="/winchallenge/mitmachen" className="button primary">
+								Mitmachen
+							</Link>
+						) : null}
+						{ended ? (
+							<Link href="/winchallenge/einsatz" className="button primary">
+								Mein Einsatz
+							</Link>
+						) : (
+							<Link href="/winchallenge/control" className="button ghost">
+								Steuerung
+							</Link>
+						)}
+					</div>
+				</div>
+				<div className="wc-hero-side">
+					{phase === "before" ? <Countdown target={challenge.startAt} now={serverTime} /> : null}
+					{phase === "during" ? (
+						<p className="wc-clock">
+							<b suppressHydrationWarning>{formatElapsed(serverTime - startMs)}</b>
+							<small>seit dem Start</small>
 						</p>
 					) : null}
-				</div>
-				<div className="flex flex-wrap gap-3">
-					{!ended && challenge.signupOpen ? (
-						<Link href="/winchallenge/mitmachen" className="button primary">
-							Mitmachen
-						</Link>
-					) : null}
-					{ended ? (
-						<Link href="/winchallenge/einsatz" className="button ghost">
-							Mein Einsatz
-						</Link>
-					) : (
-						<Link href="/winchallenge/control" className="button ghost">
-							Steuerung
-						</Link>
-					)}
+					<dl className="wc-facts">
+						<div>
+							<dt>Teams</dt>
+							<dd>{data.teams.length}</dd>
+						</div>
+						<div>
+							<dt>Spieler</dt>
+							<dd>{data.participants}</dd>
+						</div>
+						<div>
+							<dt>Subs im Pot</dt>
+							<dd>{data.pot}</dd>
+						</div>
+						{ended && data.payouts.total ? (
+							<div>
+								<dt>Verschenkt</dt>
+								<dd>
+									{data.payouts.done}/{data.payouts.total}
+								</dd>
+							</div>
+						) : null}
+					</dl>
 				</div>
 			</header>
 
-			<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-2 sm:p-4">
-				<h2 className="sr-only">Rangliste</h2>
-				{data.teams.length === 0 ? <p className="p-4 text-sm text-[var(--muted)]">Noch keine Teams. Sei das erste Team.</p> : null}
-				<ol className="grid">
-					{data.teams.map((team) => (
-						<TeamRow key={team.slug} team={team} elapsed={elapsed(team)} />
-					))}
-				</ol>
-			</section>
+			{podium.length ? <Podium teams={podium} elapsed={elapsed} /> : null}
+			{phase === "during" ? <LiveStreams teams={data.teams} games={challenge.games} /> : null}
 
-			{ended && data.payouts.total ? <DebtList debts={data.debts} /> : null}
-
-			<div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-				<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-					<h2 className="font-display text-lg font-semibold text-[var(--text)]">Die Spiele</h2>
-					<ol className="mt-4 grid gap-3">
-						{challenge.games.map((game, index) => (
-							<li key={game.id} className="grid grid-cols-[28px_1fr] gap-2 text-sm">
-								<span className="font-mono tabular-nums text-[var(--muted)]">{index + 1}</span>
-								<span>
-									<span className="font-semibold text-[var(--text)]">{game.title}</span>
-									<span className="block text-[var(--muted)]">{game.goal}</span>
-									{game.note ? <span className="mt-1 block text-xs text-[var(--text)]">Hinweis: {game.note}</span> : null}
-								</span>
-							</li>
-						))}
-					</ol>
-				</section>
-				<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-					<h2 className="font-display text-lg font-semibold text-[var(--text)]">Letzte Ereignisse</h2>
-					{data.feed.length === 0 ? <p className="mt-4 text-sm text-[var(--muted)]">Noch nichts passiert.</p> : null}
-					<ul className="mt-4 grid gap-2.5">
-						{data.feed.map((entry, index) => (
-							<li key={`${entry.at}-${index}`} className="text-sm">
-								<span className="font-semibold text-[var(--text)]">{entry.team}</span> <span className="text-[var(--muted)]">{entry.text}</span>
-								<span className="block text-xs tabular-nums text-[var(--muted)]">{formatDateTime(entry.at)}</span>
-							</li>
-						))}
-					</ul>
-				</section>
-			</div>
+			{phase === "before" ? (
+				<>
+					<GameList games={challenge.games} />
+					<TeamGrid teams={data.teams} />
+				</>
+			) : (
+				<>
+					{rest.length || !podium.length ? (
+						<Race teams={rest} games={challenge.games} elapsed={elapsed} ended={ended} title={podium.length ? "Alle weiteren Teams" : "Das Rennen"} />
+					) : null}
+					{ended && data.payouts.total ? <DebtList debts={data.debts} /> : null}
+					<div className="wc-split">
+						<GameList games={challenge.games} />
+						<Feed feed={data.feed} />
+					</div>
+				</>
+			)}
 		</div>
+	);
+}
+
+function GameList({ games }: { games: Games }) {
+	return (
+		<section className="wc-block">
+			<div className="stage-heading">
+				<h2>{games.length} Spiele, Reihenfolge egal</h2>
+			</div>
+			<ul className="wc-games">
+				{games.map((game) => (
+					<li key={game.id}>
+						<strong>{game.title}</strong>
+						<span>{game.goal}</span>
+						{game.note ? <small>{game.note}</small> : null}
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+function LiveLinks({ members }: { members: PublicMember[] }) {
+	const live = members.filter((member) => member.live);
+	return live.map((member) => (
+		<a key={member.twitch} href={`https://twitch.tv/${member.twitch}`} target="_blank" rel="noreferrer" className="wc-live" aria-label={`${member.name} ist live auf Twitch`}>
+			<i aria-hidden="true" /> live
+		</a>
+	));
+}
+
+/** Before the start there is no ranking yet, so teams get no places. */
+function TeamGrid({ teams }: { teams: PublicTeam[] }) {
+	return (
+		<section className="wc-block">
+			<div className="stage-heading">
+				<h2>Die Teams</h2>
+			</div>
+			{teams.length === 0 ? <p className="text-[var(--muted)]">Noch keine Teams. Sei das erste Team.</p> : null}
+			<ul className="wc-teams">
+				{teams.map((team) => (
+					<li key={team.slug}>
+						<DuoAvatars members={team.members} size={56} />
+						<span className="wc-team-name">
+							<Link href={`/winchallenge/team/${team.slug}`}>{team.name}</Link>
+							<small>{team.status === "forming" ? `${memberNames(team)} sucht noch einen Partner` : memberNames(team)}</small>
+						</span>
+						<LiveLinks members={team.members} />
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+function LiveStreams({ teams, games }: { teams: PublicTeam[]; games: Games }) {
+	const title = new Map(games.map((game) => [game.id, game.title]));
+	const streams = teams.flatMap((team) => team.members.flatMap((member) => (member.stream ? [{ team, member, stream: member.stream }] : []))).slice(0, 4);
+	if (streams.length === 0) return null;
+	return (
+		<section className="wc-block" aria-label="Live auf Twitch">
+			<ul className="wc-streams">
+				{streams.map(({ team, member, stream }) => (
+					<li key={member.twitch}>
+						<a href={`https://twitch.tv/${member.twitch}`} target="_blank" rel="noreferrer">
+							{/* eslint-disable-next-line @next/next/no-img-element */}
+							<img src={stream.thumbnailUrl} alt="" width={640} height={360} />
+							<strong>
+								{member.name} <span className="wc-live">live</span>
+							</strong>
+							<small>
+								{team.name}, {(team.currentGameId && title.get(team.currentGameId)) || stream.game}
+							</small>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
+/** One column per game, so everybody sees who is stuck where. Phones get the track without column titles. */
+function Race({ teams, games, elapsed, ended, title }: { teams: PublicTeam[]; games: Games; elapsed: (team: PublicTeam) => number; ended: boolean; title: string }) {
+	const gameTitle = new Map(games.map((game) => [game.id, game.title]));
+	return (
+		<section className="wc-block">
+			<div className="stage-heading">
+				<h2>{title}</h2>
+			</div>
+			<div className="wc-race" style={{ "--games": games.length } as React.CSSProperties}>
+				<div className="wc-race-head" aria-hidden="true">
+					<span className="wc-race-games">
+						{games.map((game) => (
+							<span key={game.id}>{game.title}</span>
+						))}
+					</span>
+				</div>
+				<ol>
+					{teams.map((team) => {
+						const current = !ended && !team.finishedAt && team.currentGameId ? gameTitle.get(team.currentGameId) : null;
+						return (
+							<li key={team.slug} data-status={team.status} data-leader={team.rank === 1 && team.done > 0 ? "" : undefined}>
+								<b>{team.status === "ready" || team.status === "forming" ? "–" : team.rank}</b>
+								<DuoAvatars members={team.members} size={40} />
+								<span className="wc-team-name">
+									<Link href={`/winchallenge/team/${team.slug}`}>{team.name}</Link>
+									<small>
+										{ended
+											? `${team.done} von ${team.total} geschafft`
+											: team.status === "running" && current
+												? `spielt ${current}`
+												: TEAM_STATUS_LABEL[team.status]}
+										{ended ? null : <LiveLinks members={team.members} />}
+									</small>
+								</span>
+								<span className="wc-race-games" role="img" aria-label={`${team.done} von ${team.total} Spielen geschafft`}>
+									{games.map((game) => {
+										const state = team.games.find((entry) => entry.id === game.id);
+										const playing = !ended && !state?.doneAt && !team.finishedAt && team.currentGameId === game.id;
+										return (
+											<i key={game.id} data-state={state?.doneAt ? "done" : playing ? "current" : "open"} title={game.title}>
+												{state?.doneAt ? "✓" : game.type === "counter" && state?.count ? `${state.count}/${Math.max(1, game.target ?? 1)}` : ""}
+											</i>
+										);
+									})}
+								</span>
+								<time>{team.status === "gave-up" ? "–" : formatElapsed(elapsed(team))}</time>
+							</li>
+						);
+					})}
+				</ol>
+			</div>
+		</section>
+	);
+}
+
+function Podium({ teams, elapsed }: { teams: PublicTeam[]; elapsed: (team: PublicTeam) => number }) {
+	return (
+		<section className="wc-block">
+			<h2 className="sr-only">Die ersten drei</h2>
+			<ol className="wc-podium">
+				{teams.map((team, index) => (
+					<li key={team.slug} data-place={index + 1}>
+						<DuoAvatars members={team.members} size={index === 0 ? 96 : 72} />
+						<Link href={`/winchallenge/team/${team.slug}`}>{team.name}</Link>
+						<small>{memberNames(team)}</small>
+						<div>
+							<b>{index + 1}</b>
+							<time>{formatElapsed(elapsed(team))}</time>
+						</div>
+					</li>
+				))}
+			</ol>
+		</section>
+	);
+}
+
+function Feed({ feed }: { feed: PublicChallenge["feed"] }) {
+	return (
+		<section className="wc-block">
+			<div className="stage-heading">
+				<h2>Zuletzt passiert</h2>
+			</div>
+			{feed.length === 0 ? <p className="text-[var(--muted)]">Noch nichts passiert.</p> : null}
+			<ul className="wc-feed">
+				{feed.slice(0, 10).map((entry, index) => (
+					<li key={`${entry.at}-${index}`}>
+						<span>
+							<strong>{entry.team}</strong> {entry.text}
+						</span>
+						<time>{formatDateTime(entry.at)}</time>
+					</li>
+				))}
+			</ul>
+		</section>
 	);
 }
 
 /** Public list of subs that are not confirmed yet. Not paying gets you banned from the next round. */
 function DebtList({ debts }: { debts: PublicDebt[] }) {
 	return (
-		<section className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
-			<h2 className="font-display text-lg font-semibold text-[var(--text)]">Offene Subs</h2>
+		<section className="wc-block">
+			<h2 className="wc-block-title">Offene Subs</h2>
 			{debts.length === 0 ? (
 				<p className="mt-2 text-sm text-[var(--muted)]">Alle Subs sind angekommen. Danke an alle.</p>
 			) : (
@@ -138,46 +321,5 @@ function DebtList({ debts }: { debts: PublicDebt[] }) {
 				</>
 			)}
 		</section>
-	);
-}
-
-function TeamRow({ team, elapsed }: { team: PublicTeam; elapsed: number }) {
-	const liveMember = team.members.find((member) => member.live);
-	return (
-		<li className="border-t border-[var(--line)] first:border-t-0">
-			<div className="grid grid-cols-[32px_1fr_auto] items-center gap-x-3 gap-y-2 px-3 py-3 sm:grid-cols-[40px_1.4fr_1fr_110px_100px]">
-				<span className="font-display text-lg font-semibold tabular-nums text-[var(--accent)]">{team.rank}</span>
-				<span className="min-w-0">
-					<Link href={`/winchallenge/team/${team.slug}`} className="font-semibold text-[var(--text)] underline-offset-2 hover:underline">
-						{team.name}
-					</Link>
-					<span className="block truncate text-xs text-[var(--muted)]">{team.members.map((member) => member.name).join(" + ")}</span>
-				</span>
-				<span className="font-mono text-sm tabular-nums text-[var(--text)] sm:order-last sm:text-right">{team.status === "gave-up" ? "–" : formatElapsed(elapsed)}</span>
-				<span className="col-span-2 col-start-2 flex items-center gap-2 sm:col-span-1 sm:col-start-auto">
-					<span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(239,251,242,0.1)]" aria-hidden="true">
-						<span className="block h-full rounded-full bg-[var(--accent)]" style={{ width: `${team.total ? (team.done / team.total) * 100 : 0}%` }} />
-					</span>
-					<span className="text-xs tabular-nums text-[var(--muted)]">
-						{team.done}/{team.total}
-					</span>
-				</span>
-				<span className="col-start-2 text-xs text-[var(--muted)] sm:col-start-auto">
-					{liveMember ? (
-						<a
-							href={`https://twitch.tv/${liveMember.twitch}`}
-							target="_blank"
-							rel="noreferrer"
-							className="inline-flex items-center gap-1.5 font-semibold text-[var(--text)]"
-						>
-							<span className="size-2 rounded-full bg-[var(--live)]" aria-hidden="true" />
-							live
-						</a>
-					) : (
-						TEAM_STATUS_LABEL[team.status]
-					)}
-				</span>
-			</div>
-		</li>
 	);
 }

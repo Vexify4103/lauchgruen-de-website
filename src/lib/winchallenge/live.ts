@@ -2,7 +2,7 @@
  * Stream rule (plan §4): one team member must be live on Twitch to start, resume or count progress.
  * The current Twitch link is read at check time, so a relink with a new login keeps working.
  */
-import { getStreamsChecked } from "@/lib/twitch";
+import { getStreamsChecked, type TwitchStream } from "@/lib/twitch";
 import { listTwitchLinksForDiscordIds } from "@/lib/tournament-storage";
 import type { WinParticipant } from "@/lib/winchallenge/types";
 
@@ -13,27 +13,37 @@ export async function currentTwitchLogins(participants: WinParticipant[]): Promi
 	return (await twitchIdentities(participants)).logins;
 }
 
-/** Current Twitch login (lowercase) and display name per participant id, from the linked account. */
-export async function twitchIdentities(participants: WinParticipant[]): Promise<{ logins: Map<string, string>; names: Map<string, string> }> {
+/** Current Twitch login (lowercase), display name and profile picture per participant id, from the linked account. */
+export async function twitchIdentities(participants: WinParticipant[]): Promise<{ logins: Map<string, string>; names: Map<string, string>; avatars: Map<string, string> }> {
 	const links = await listTwitchLinksForDiscordIds(participants.map((participant) => participant.discordId)).catch(() => []);
 	const byDiscord = new Map(links.map((link) => [link.discordId, link]));
 	const logins = new Map<string, string>();
 	const names = new Map<string, string>();
+	const avatars = new Map<string, string>();
 	for (const participant of participants) {
 		const link = byDiscord.get(participant.discordId);
 		const login = link?.login || participant.twitchLogin;
 		logins.set(participant.id, login.toLowerCase());
 		names.set(participant.id, link?.displayName || login);
+		if (link?.profileImageUrl) avatars.set(participant.id, link.profileImageUrl);
 	}
-	return { logins, names };
+	return { logins, names, avatars };
 }
 
 /** Live logins among the given participants, and whether Twitch answered at all. */
-export async function liveStatus(participants: WinParticipant[]): Promise<{ live: Set<string>; logins: Map<string, string>; names: Map<string, string>; ok: boolean }> {
-	const { logins, names } = await twitchIdentities(participants);
+export async function liveStatus(participants: WinParticipant[]): Promise<{
+	live: Set<string>;
+	logins: Map<string, string>;
+	names: Map<string, string>;
+	avatars: Map<string, string>;
+	/** Running stream per participant id. */
+	streams: Map<string, TwitchStream>;
+	ok: boolean;
+}> {
+	const { logins, names, avatars } = await twitchIdentities(participants);
 	const { streams, ok } = await getStreamsChecked([...logins.values()]);
-	const live = new Set([...logins.entries()].filter(([, login]) => streams.has(login)).map(([id]) => id));
-	return { live, logins, names, ok };
+	const byId = new Map([...logins.entries()].flatMap(([id, login]) => (streams.has(login) ? [[id, streams.get(login)!] as const] : [])));
+	return { live: new Set(byId.keys()), logins, names, avatars, streams: byId, ok };
 }
 
 /** "live" when a member streams, "twitch-down" when Twitch did not answer (the action is then allowed). */

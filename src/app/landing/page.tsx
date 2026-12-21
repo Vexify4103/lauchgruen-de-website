@@ -1,31 +1,29 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { SiteShell } from "@/components/site/SiteShell";
-import { PageIntro } from "@/components/site/PageIntro";
 import Link from "next/link";
+import { Suspense } from "react";
+import { SiteShell } from "@/components/site/SiteShell";
 import { normalizeTwitchLogin } from "@/lib/community-overlay-config";
 import { getSiteUrls } from "@/lib/site-urls";
-import { LiveStatus } from "./LiveStatus";
-import { getTournamentSettings } from "@/lib/tournament-settings";
-import { formatTournamentDay } from "@/lib/tournament-presentation";
 import type { TournamentKind } from "@/lib/tournament-kind";
+import { formatTournamentDay } from "@/lib/tournament-presentation";
+import { getTournamentSettings } from "@/lib/tournament-settings";
+import { getStream } from "@/lib/twitch";
+import { buildPublicChallenge } from "@/lib/winchallenge/view";
+import { ChallengeStage } from "./ChallengeStage";
+import { HomeHero } from "./HomeHero";
+import { RecentClips } from "./RecentClips";
 
 const TOURNAMENT_TEASERS: Record<TournamentKind, string> = {
 	fearless: "Jeder Champion zählt nur einmal. Zwei Abende, an denen euer Champion-Pool mit jeder Runde kleiner wird.",
 	"ultimate-bravery": "Zufällige Champions, zufällige Builds und zwei Abende, an denen ein guter Plan vermutlich trotzdem nicht schadet.",
 	az: "Ein Buchstabe, ein Champion-Pool und sehr viel Chaos.",
 };
-import { RecentClips } from "./RecentClips";
 
 const TWITCH_LOGIN = "lauchgruen";
-const TWITCH_URL = `https://twitch.tv/${TWITCH_LOGIN}`;
 const QUIZ_ENABLED = process.env.QUIZ_ENABLED !== "false";
-
-const STREAM_GAMES = [
-	{ index: "01", name: "League of Legends", detail: "Ranked · Community Cups" },
-	{ index: "02", name: "Teamfight Tactics", detail: "Sets · Meta · Grind" },
-	{ index: "03", name: "Chess", detail: "Blitz · Puzzle · Chat" },
-];
+/** How long a finished Win Challenge stays on the start page. */
+const RESULT_DAYS = 14;
 
 export const metadata: Metadata = {
 	title: { absolute: "Lauchgruen · Stream, Turniere und Shows" },
@@ -33,137 +31,94 @@ export const metadata: Metadata = {
 };
 
 export default async function LandingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-	const [requestHeaders, rawSearchParams, settings] = await Promise.all([headers(), searchParams, getTournamentSettings()]);
-	const tournament = settings.activeTournament;
-	const tournamentDays = [formatTournamentDay(settings.structure.startAt, false), formatTournamentDay(settings.structure.dayTwoStartAt, false)].filter(Boolean);
-	const tournamentLabel =
-		tournament.mode === "live" ? "Community-Turnier · jetzt live" : tournament.mode === "finished" ? "Letztes Community-Turnier" : "Nächstes Community-Turnier";
-	const siteUrls = getSiteUrls(requestHeaders.get("host"));
+	const [requestHeaders, rawSearchParams, settings, winChallenge] = await Promise.all([
+		headers(),
+		searchParams,
+		getTournamentSettings(),
+		buildPublicChallenge().catch(() => null),
+	]);
 	const requestedPreview = Array.isArray(rawSearchParams.previewTwitch) ? rawSearchParams.previewTwitch[0] : rawSearchParams.previewTwitch;
 	const previewLogin = process.env.NODE_ENV === "development" ? normalizeTwitchLogin(requestedPreview ?? "") : "";
-	const liveStatusLogin = previewLogin || TWITCH_LOGIN;
+	const login = previewLogin || TWITCH_LOGIN;
+	const stream = await getStream(login).catch(() => null);
+	const siteUrls = getSiteUrls(requestHeaders.get("host"));
+
+	const challenge = winChallenge?.challenge;
+	const showChallenge =
+		challenge && (challenge.status === "open" || Boolean(challenge.endedAt && winChallenge.serverNow - new Date(challenge.endedAt).getTime() < RESULT_DAYS * 86_400_000));
+
+	const tournament = settings.activeTournament;
+	const days = [formatTournamentDay(settings.structure.startAt, false), formatTournamentDay(settings.structure.dayTwoStartAt, false)].filter(Boolean);
+	const tournamentState =
+		tournament.mode === "live"
+			? "Läuft gerade"
+			: tournament.mode === "registration"
+				? "Anmeldung offen"
+				: tournament.mode === "finished"
+					? "Ergebnisse"
+					: days.length
+						? days.join(" & ")
+						: "Termin folgt";
 
 	return (
 		<SiteShell apexUrl={siteUrls.apex} tournamentUrl={siteUrls.tournament} brand="stream">
-			<section id="live" className="page-section home-hero home-reveal">
-				<div className="home-hero-copy">
-					<p className="eyebrow">
-						<i aria-hidden="true" /> Stream & Community
-					</p>
-					<h1>
-						Gute Games.<span>Leichtes Chaos.</span>
-					</h1>
-					<p>Luca streamt, veranstaltet Community-Turniere und lässt den Chat gelegentlich bessere Entscheidungen treffen.</p>
-					<div className="home-actions">
-						<a href={TWITCH_URL} target="_blank" rel="noreferrer" className="button primary">
-							Zu Twitch <span aria-hidden="true">↗</span>
-						</a>
-						<Link href={siteUrls.tournament} className="button ghost">
-							Turnier ansehen <span aria-hidden="true">→</span>
-						</Link>
-					</div>
-					<div className="home-games" aria-label="Spiele im Stream">
-						{STREAM_GAMES.map((game) => (
-							<span key={game.name}>{game.name}</span>
-						))}
-					</div>
-				</div>
-				<div className="relative min-w-0">
-					{previewLogin ? (
-						<span className="status-chip mb-3" data-tone="amber">
-							Lokale Vorschau · @{previewLogin}
-						</span>
+			<div className="stage">
+				<div className="stage-first">
+					<HomeHero login={login} initialStream={stream} tournamentUrl={siteUrls.tournament} />
+					{showChallenge ? (
+						<div className="stage-wrap">
+							<ChallengeStage initial={winChallenge} />
+						</div>
 					) : null}
-					<LiveStatus login={liveStatusLogin} />
 				</div>
-			</section>
 
-			<section id="projekte" className="page-section soft-section home-reveal">
-				<PageIntro as="h2" compact={false} kicker="Aktuell bei Lauchgruen" title="Mitmachen statt nur zuschauen.">
-					Community-Turniere, Quizshows und kostenlose Tools für deinen eigenen Stream. Hier geht es weiter.
-				</PageIntro>
-				<div className="home-projects">
-					<Link href={siteUrls.tournament} className="home-project featured">
-						<div>
-							<p className="panel-kicker">{tournamentLabel}</p>
-							<h2>{tournament.name}</h2>
-							<p className="whitespace-pre-wrap line-clamp-4">{tournament.description?.trim() || TOURNAMENT_TEASERS[tournament.kind]}</p>
-							<ul className="tournament-pills">
-								<li>{tournamentDays.length ? tournamentDays.join(" & ") : "Termin folgt"}</li>
-								<li>Community-Turnier</li>
-							</ul>
-						</div>
-						<div className="home-project-footer">
-							<span>{tournament.mode === "registration" ? "Ansehen und bewerben" : tournament.mode === "finished" ? "Ergebnisse ansehen" : "Turnier ansehen"}</span>
-							<span aria-hidden="true">→</span>
-						</div>
-					</Link>
-					<div className="home-project-stack">
-						{QUIZ_ENABLED ? (
-							<Link href={siteUrls.quiz} className="home-project">
-								<div>
-									<p className="panel-kicker">Quizshow</p>
-									<h2>Buzzer an.</h2>
-									<p>Die nächste Runde Wissen, Halbwissen und sehr schnelle Buzzer.</p>
-								</div>
-								<div className="home-project-footer">
-									<span>Zur Quizshow</span>
-									<span aria-hidden="true">→</span>
-								</div>
-							</Link>
-						) : (
-							<div className="home-project">
-								<div>
-									<p className="panel-kicker">Quizshow · pausiert</p>
-									<h2>Buzzer gerade aus.</h2>
-									<p>Die nächste Show wird hier wieder freigeschaltet.</p>
-								</div>
-							</div>
-						)}
-						<Link href="/overlay" className="home-project">
-							<div>
-								<p className="panel-kicker">Kostenlose OBS-Tools</p>
-								<h2>Dein League HUD.</h2>
-								<p>Rang, Session und Matchhistorie als eigene OBS-Browserquelle.</p>
-							</div>
-							<div className="home-project-footer">
-								<span>Overlay gestalten</span>
-								<span aria-hidden="true">→</span>
-							</div>
-						</Link>
+				<section id="clips" className="stage-wrap stage-section">
+					<div className="stage-heading">
+						<h2>Was der Chat behalten wollte</h2>
+						<Link href="/clips">Alle Clips</Link>
 					</div>
-				</div>
-			</section>
+					<Suspense fallback={<div className="stage-clips" aria-busy="true" data-loading="" />}>
+						<RecentClips login={TWITCH_LOGIN} />
+					</Suspense>
+				</section>
 
-			<section id="clips" className="page-section home-reveal">
-				<PageIntro
-					as="h2"
-					compact={false}
-					kicker="Frisch & beliebt"
-					title="Was der Chat behalten wollte."
-					aside={
-						<Link href="/clips" className="button ghost small">
-							Alle Clips <span aria-hidden="true">→</span>
-						</Link>
-					}
-				>
-					Neue Highlights der letzten 30 Tage. Falls es gerade ruhiger war, rücken die beliebtesten Klassiker nach.
-				</PageIntro>
-				<RecentClips login={TWITCH_LOGIN} count={6} />
-			</section>
-
-			<section className="page-section soft-section home-community">
-				<div>
-					<p className="eyebrow">
-						<i aria-hidden="true" /> Die Homebase
-					</p>
-					<h2 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Der nächste gute Abend beginnt im Chat.</h2>
-					<p className="mt-5 max-w-xl leading-7 text-[var(--muted)]">Folgen, Benachrichtigung an und beim nächsten Stream einfach dazukommen.</p>
-				</div>
-				<a href={TWITCH_URL} target="_blank" rel="noreferrer" className="button primary">
-					Auf Twitch folgen <span aria-hidden="true">↗</span>
-				</a>
-			</section>
+				<section id="projekte" className="stage-wrap stage-section">
+					<div className="stage-heading">
+						<h2>Mitmachen statt nur zuschauen</h2>
+					</div>
+					<ul className="stage-list">
+						<li>
+							<Link href={siteUrls.tournament}>
+								<strong>{tournament.name}</strong>
+								<span className="line-clamp-2">{tournament.description?.trim() || TOURNAMENT_TEASERS[tournament.kind]}</span>
+								<em>{tournamentState}</em>
+							</Link>
+						</li>
+						<li>
+							<Link href="/overlay">
+								<strong>Dein League HUD</strong>
+								<span>Rang, Session und Matchhistorie als Browserquelle für deinen eigenen Stream.</span>
+								<em>Kostenlos</em>
+							</Link>
+						</li>
+						<li>
+							{QUIZ_ENABLED ? (
+								<Link href={siteUrls.quiz}>
+									<strong>Quizshow</strong>
+									<span>Die nächste Runde Wissen, Halbwissen und sehr schnelle Buzzer.</span>
+									<em>Buzzer an</em>
+								</Link>
+							) : (
+								<div>
+									<strong>Quizshow</strong>
+									<span>Die nächste Show wird hier wieder freigeschaltet.</span>
+									<em>Pausiert</em>
+								</div>
+							)}
+						</li>
+					</ul>
+				</section>
+			</div>
 		</SiteShell>
 	);
 }

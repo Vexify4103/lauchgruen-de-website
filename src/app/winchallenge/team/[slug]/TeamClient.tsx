@@ -22,7 +22,8 @@ export function TeamClient({ slug, initial }: { slug: string; initial: PublicCha
 			</Link>
 			<header className="rounded-2xl border border-[var(--line)] bg-[var(--panel-solid)] p-5 sm:p-6">
 				<p className="text-xs font-semibold text-[var(--accent)]">
-					{challenge.name} · Platz {team.rank}
+					{challenge.name}
+					{team.status === "forming" || team.status === "ready" ? "" : ` · Platz ${team.rank}`}
 				</p>
 				<h1 className="mt-1 font-display text-3xl font-semibold text-[var(--text)]">{team.name}</h1>
 				<ul className="mt-3 flex flex-wrap gap-3">

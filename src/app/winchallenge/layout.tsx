@@ -14,7 +14,7 @@ export default async function WinChallengeLayout({ children }: { children: React
 	const urls = getSiteUrls(host);
 	return (
 		<SiteShell apexUrl={urls.apex} tournamentUrl={urls.tournament} brand="winchallenge">
-			<div className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 sm:py-12">{children}</div>
+			<div className="px-[max(16px,calc((100vw-var(--max))/2))] py-8 sm:px-[max(24px,calc((100vw-var(--max))/2))] sm:py-12">{children}</div>
 		</SiteShell>
 	);
 }

@@ -4,153 +4,6 @@
 		background: var(--bg);
 		color: var(--text);
 	}
-	.home-hero {
-		display: grid;
-		grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-		gap: 40px;
-		align-items: stretch;
-		padding-block: 64px;
-	}
-	.home-hero-copy {
-		align-self: center;
-		padding-block: 28px;
-	}
-	.home-hero h1 {
-		max-width: 10ch;
-		font:
-			700 clamp(52px, 6.8vw, 88px)/0.95 var(--font-display),
-			sans-serif;
-		letter-spacing: -0.065em;
-	}
-	.home-hero h1 span {
-		display: block;
-		color: var(--accent);
-	}
-	.home-hero-copy > p:not(.eyebrow) {
-		max-width: 480px;
-		margin-top: 26px;
-		color: var(--muted);
-		font-size: 16px;
-		line-height: 1.8;
-	}
-	.home-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-		margin-top: 30px;
-	}
-	.home-games {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-top: 32px;
-	}
-	.home-games span {
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		padding: 8px 12px;
-		color: var(--muted);
-		font-size: 12px;
-	}
-	.home-projects {
-		display: grid;
-		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-		gap: 18px;
-	}
-	.home-project-stack {
-		display: grid;
-		gap: 18px;
-	}
-	.home-project {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		gap: 24px;
-		min-width: 0;
-		padding: 32px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--panel);
-		transition:
-			transform 0.2s ease,
-			border-color 0.2s ease;
-	}
-	.home-project.featured {
-		background: linear-gradient(135deg, var(--panel-solid), color-mix(in srgb, var(--panel-solid) 88%, var(--accent)));
-	}
-	a.home-project:hover {
-		transform: translateY(-4px);
-		border-color: var(--line-strong);
-	}
-	.home-project h2 {
-		font:
-			700 clamp(30px, 3vw, 42px)/1.05 var(--font-display),
-			sans-serif;
-		letter-spacing: -0.05em;
-		margin-top: 16px;
-		overflow-wrap: anywhere;
-	}
-	.home-project.featured h2 {
-		font-size: clamp(42px, 4vw, 60px);
-	}
-	.home-project p:not(.panel-kicker) {
-		color: var(--muted);
-		line-height: 1.75;
-		margin-top: 16px;
-	}
-	.home-project-footer {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		padding-top: 20px;
-		border-top: 1px solid var(--line);
-		color: var(--accent);
-		font-size: 13px;
-		font-weight: 700;
-	}
-	.home-community {
-		display: flex;
-		gap: 40px;
-		align-items: center;
-		justify-content: space-between;
-	}
-	.home-community h2 {
-		max-width: 700px;
-	}
-	.home-community .button {
-		flex-shrink: 0;
-	}
-	.home-reveal {
-		animation: site-enter 0.55s ease-out both;
-	}
-	@keyframes site-enter {
-		from {
-			opacity: 0;
-			transform: translateY(12px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-	.stream-card {
-		position: relative;
-		display: flex;
-		min-height: 460px;
-		height: 100%;
-		overflow: hidden;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--panel-solid);
-		box-shadow: var(--shadow);
-		transition: border-color 0.2s ease;
-	}
-	a.stream-card:hover {
-		border-color: var(--line-strong);
-	}
 	.clip-card {
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
@@ -292,35 +145,13 @@
 		color: var(--text);
 	}
 	@media (max-width: 1000px) {
-		.home-hero {
-			gap: 24px;
-		}
 		.builder-layout {
 			grid-template-columns: 300px minmax(0, 1fr);
 		}
 	}
 	@media (max-width: 760px) {
-		.home-hero {
-			grid-template-columns: 1fr;
-			padding-block: 32px;
-		}
-		.home-hero-copy {
-			padding-block: 12px;
-		}
-		.home-projects,
 		.builder-layout {
 			grid-template-columns: 1fr;
-		}
-		.home-project {
-			padding: 24px;
-		}
-		.home-community {
-			align-items: flex-start;
-			flex-direction: column;
-			gap: 24px;
-		}
-		.stream-card {
-			min-height: 380px;
 		}
 		.builder-controls,
 		.builder-preview {
@@ -332,11 +163,6 @@
 		}
 		.builder-page {
 			padding-top: 32px;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.home-reveal {
-			animation: none;
 		}
 	}
 }

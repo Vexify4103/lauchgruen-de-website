@@ -1,69 +1,47 @@
-"use client";
+import { getClips, type TwitchClip } from "@/lib/twitch";
 
-import { useEffect, useState } from "react";
-import { LoadingIndicator } from "@/components/LoadingIndicator";
-import { TwitchClipCard, type TwitchClipCardData } from "@/components/TwitchClipCard";
-
-interface ApiResponse {
-	login: string;
-	clips: TwitchClipCardData[];
-	usedPopularFallback?: boolean;
+function formatDuration(seconds: number) {
+	const total = Math.max(0, Math.round(seconds));
+	return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function RecentClips({ login = "lauchgruen", count = 6 }: { login?: string; count?: number }) {
-	const [clips, setClips] = useState<TwitchClipCardData[] | null>(null);
-	const [loading, setLoading] = useState(true);
+function formatDay(iso: string) {
+	return new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", timeZone: "Europe/Berlin" }).format(new Date(iso));
+}
 
-	useEffect(() => {
-		let cancelled = false;
-		(async () => {
-			try {
-				const response = await fetch(`/api/twitch/clips?login=${encodeURIComponent(login)}&count=${count}&homepage=1`, { cache: "no-store" });
-				if (!response.ok) throw new Error(String(response.status));
-				const json = (await response.json()) as ApiResponse;
-				if (!cancelled) {
-					setClips(json.clips ?? []);
-					setLoading(false);
-				}
-			} catch {
-				if (!cancelled) {
-					setClips([]);
-					setLoading(false);
-				}
-			}
-		})();
-		return () => {
-			cancelled = true;
-		};
-	}, [login, count]);
+/** Clips often carry the stream title: drop chat commands and emojis, keep the words. */
+function clipTitle(clip: TwitchClip) {
+	const title = clip.title
+		.replace(/(^|[^\p{L}\p{N}])!\p{L}[\p{L}\p{N}_]*/gu, "$1")
+		.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "")
+		.replace(/\s+/g, " ")
+		.replace(/^[\s,.|·-]+|[\s,|·-]+$/g, "");
+	return title || `Clip vom ${formatDay(clip.createdAt)}`;
+}
 
-	if (loading) {
-		return (
-			<div aria-busy="true">
-				<LoadingIndicator label="Clips werden geladen…" state="searching" compact className="mb-5" />
-				<div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{Array.from({ length: count }).map((_, index) => (
-						<div key={index} className="content-panel motion-safe:animate-pulse p-4">
-							<div className="aspect-video w-full rounded-2xl bg-emerald-900/40" />
-							<div className="mt-4 h-4 w-3/4 rounded-full bg-emerald-900/40" />
-							<div className="mt-3 h-3 w-1/2 rounded-full bg-emerald-900/30" />
-						</div>
-					))}
-				</div>
-			</div>
-		);
-	}
+/** Twitch serves the same thumbnail in larger sizes. */
+function thumbnail(clip: TwitchClip, size: string) {
+	return clip.thumbnailUrl.replace(/480x272(?=\.jpg)/, size);
+}
 
-	if (!clips || clips.length === 0) {
-		return (
-			<div className="content-panel leading-7 text-[var(--muted)]">Aktuell sind keine Clips verfügbar. Schau später noch einmal vorbei oder besuche den Twitch-Kanal.</div>
-		);
-	}
-
+/** One large clip and four smaller ones. */
+export async function RecentClips({ login }: { login: string }) {
+	const { clips } = await getClips(login, 5).catch(() => ({ clips: [] as TwitchClip[] }));
+	if (clips.length === 0) return <p className="text-[var(--muted)]">Gerade sind keine Clips da. Auf Twitch gibt es alle vergangenen Streams.</p>;
 	return (
-		<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-			{clips.map((clip) => (
-				<TwitchClipCard key={clip.id} clip={clip} />
+		<div className="stage-clips">
+			{clips.map((clip, index) => (
+				<a key={clip.id} href={clip.url} target="_blank" rel="noreferrer">
+					<span className="stage-clip-image">
+						{/* eslint-disable-next-line @next/next/no-img-element */}
+						<img src={thumbnail(clip, index === 0 ? "1280x720" : "640x360")} alt="" width={640} height={360} loading="lazy" />
+						<small>{formatDuration(clip.durationSec)}</small>
+					</span>
+					<strong>{clipTitle(clip)}</strong>
+					<span className="stage-clip-meta">
+						{formatDay(clip.createdAt)}, geclippt von {clip.creatorName}
+					</span>
+				</a>
 			))}
 		</div>
 	);
