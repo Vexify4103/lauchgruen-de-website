@@ -16,7 +16,7 @@ const dataItems = [
 	},
 	{
 		title: "LoL-Tracking im Discord",
-		text: "Wenn du deinen Riot-Account verknüpft hast und Mitglied des Lauchgruen-Discords bist, fragt der LauchManager-Bot regelmäßig über die Riot-API deinen Rang, deine LP, deine letzten Ranked-Spiele und deinen Spielstatus ab. Wir speichern den aktuellen Stand und deinen LP-Verlauf und zeigen sie im Discord im Infopanel, im LP-Feed, in den Bestenlisten und im Rückblick. Du kannst das Tracking jederzeit unter /me oder mit /tracking off abschalten. Dann löschen wir deinen gespeicherten LP-Verlauf.",
+		text: "Wenn du deinen Riot-Account verknüpft hast und Mitglied des Lauchgruen-Discords bist, fragt der LauchManager-Bot regelmäßig über die Riot-API deinen Rang, deine LP, deine letzten Ranked-Spiele und deinen Spielstatus ab. Wir speichern den aktuellen Stand und deinen LP-Verlauf und zeigen sie im Discord im Infopanel, im LP-Feed, in den Bestenlisten und im Rückblick. Du kannst das Tracking jederzeit unter /me oder mit /tracking off abschalten. Dann löschen wir deinen gespeicherten LP-Verlauf. Verlässt du den Server oder trennst du deinen Riot-Account, löschen wir ihn nach 30 Tagen.",
 	},
 	{
 		title: "Bewerbungsdaten",
