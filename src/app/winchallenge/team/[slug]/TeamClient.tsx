@@ -1,8 +1,9 @@
 "use client";
 
+import { teamGames } from "@/lib/winchallenge/team-rules";
 import { formatElapsed } from "@/lib/winchallenge/timer";
 import type { PublicChallenge } from "@/lib/winchallenge/view";
-import { BackLink, DuoAvatars, SubpageHeader } from "../../parts";
+import { BackLink, DuoAvatars, SubpageHeader, TeamRuleNote } from "../../parts";
 import { formatDateTime } from "../../win-api";
 import { TEAM_STATUS_LABEL, usePublicChallenge } from "../../usePublicChallenge";
 
@@ -79,7 +80,7 @@ export function TeamClient({ slug, initial }: { slug: string; initial: PublicCha
 				<section className="wc-block">
 					<h2 className="wc-block-title">Spiele</h2>
 					<ul className="wc-tasks">
-						{challenge.games.map((game) => {
+						{teamGames(challenge.games, team.gameRules).map((game) => {
 							const state = states.get(game.id);
 							const done = Boolean(state?.doneAt);
 							const current = !done && !team.finishedAt && team.currentGameId === game.id;
@@ -96,6 +97,7 @@ export function TeamClient({ slug, initial }: { slug: string; initial: PublicCha
 												? `, ${state?.count ?? 0} von ${Math.max(1, game.target ?? 1)}, Versuch ${(state?.tries ?? 0) + 1}`
 												: ""}
 										</span>
+										{game.ruleReason ? <TeamRuleNote reason={game.ruleReason} /> : null}
 									</div>
 									<div className="wc-task-time">
 										<span>{done ? `geschafft ${formatDateTime(state?.doneAt)}` : current ? "spielen sie gerade" : "offen"}</span>

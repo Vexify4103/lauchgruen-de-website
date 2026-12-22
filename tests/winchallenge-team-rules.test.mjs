@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { applyTeamAction } from "../src/lib/winchallenge/actions.ts";
+import { teamGames, withTeamRule } from "../src/lib/winchallenge/team-rules.ts";
+
+const games = [
+	{ id: "lol", title: "LoL Duo Queue", goal: "3 Siege in Folge", type: "counter", target: 3, note: "Ranked Solo/Duo" },
+	{ id: "mc", title: "Minecraft", goal: "Durchspielen", type: "check" },
+];
+const rule = { title: "LoL Ranked Flex", goal: "3 Siege in Folge, ohne Urgot", reason: "Ränge zu weit auseinander" };
+const team = { id: "t", status: "running", segments: [{ start: "2027-01-02T14:00:00.000Z" }], adjustMs: 0, progress: {}, memberIds: ["a", "b"], version: 1 };
+
+test("a team rule changes only the text of that game", () => {
+	const [lol, mc] = teamGames(games, { lol: rule });
+	assert.deepEqual({ ...lol }, { ...games[0], title: rule.title, goal: rule.goal, note: undefined, ruleReason: rule.reason });
+	assert.equal(mc, games[1]);
+	assert.deepEqual(teamGames(games, undefined), games);
+	assert.deepEqual(teamGames(games, { gone: rule }), games);
+});
+
+test("a team rule survives progress and can be removed again", () => {
+	const ruled = withTeamRule(team, "lol", rule);
+	assert.equal(team.gameRules, undefined);
+	const played = applyTeamAction(ruled, { action: "plus", gameId: "lol" }, { games, startAt: "2027-01-02T14:00:00.000Z", now: new Date("2027-01-02T15:00:00.000Z") });
+	assert.equal(played.progress.lol.count, 1);
+	assert.deepEqual(played.gameRules, { lol: rule });
+	const cleared = withTeamRule(played, "lol", null);
+	assert.equal("gameRules" in cleared, false);
+	assert.equal(cleared.progress.lol.count, 1);
+});

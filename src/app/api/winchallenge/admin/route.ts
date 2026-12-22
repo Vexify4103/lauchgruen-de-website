@@ -1,7 +1,7 @@
 /**
  * Win Challenge admin (owners only).
  * GET:  full state incl. Discord ids, join codes, payouts and the last events.
- * POST: { action: save-challenge | team-correct | team-remove | team-assign | team-unassign | participant-remove | end | payout-set | payout-reassign | subcheck, ... }
+ * POST: { action: save-challenge | team-correct | team-rule | team-remove | team-assign | team-unassign | participant-remove | end | payout-set | payout-reassign | subcheck, ... }
  */
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/tournament-audit";
@@ -22,6 +22,7 @@ import {
 	removeTeam,
 	saveChallenge,
 	setPayoutStatus,
+	setTeamRule,
 } from "@/lib/winchallenge/store";
 import { gamePlayMs } from "@/lib/winchallenge/actions";
 import { twitchIdentities } from "@/lib/winchallenge/live";
@@ -118,6 +119,12 @@ const schema = z.discriminatedUnion("action", [
 		name: z.string().trim().min(2).max(40).optional(),
 		progress: z.record(z.string(), z.object({ count: z.number().int().min(0).max(1_000_000), tries: z.number().int().min(0).max(1_000_000), done: z.boolean() })).optional(),
 	}),
+	z.object({
+		action: z.literal("team-rule"),
+		teamId: z.string().min(1),
+		gameId: z.string().min(1),
+		rule: z.object({ title: z.string().trim().min(1).max(80), goal: z.string().trim().min(1).max(200), reason }).nullable(),
+	}),
 	z.object({ action: z.literal("team-remove"), teamId: z.string().min(1), reason }),
 	z.object({
 		action: z.literal("team-assign"),
@@ -177,6 +184,18 @@ export async function POST(request: Request) {
 				correction: { adjustMs: input.adjustMs, status: input.status, name: input.name, progress: input.progress },
 			});
 			await audit("team-correct", team.id, `Team "${team.name}" korrigiert: ${input.reason}`);
+			return winJson({ ok: true, team });
+		}
+		if (input.action === "team-rule") {
+			const existing = await getTeam(input.teamId);
+			if (!existing || existing.challengeId !== challenge.id) return winError(404, "Team nicht gefunden.");
+			if (!challenge.games.some((game) => game.id === input.gameId)) return winError(404, "Spiel nicht gefunden.");
+			const team = await setTeamRule({ teamId: input.teamId, challenge, gameId: input.gameId, rule: input.rule, actor: user.name });
+			await audit(
+				"team-rule",
+				team.id,
+				input.rule ? `Eigene Regel für "${team.name}" (${input.gameId}): ${input.rule.reason}` : `Eigene Regel für "${team.name}" (${input.gameId}) entfernt`
+			);
 			return winJson({ ok: true, team });
 		}
 		if (input.action === "team-remove") {

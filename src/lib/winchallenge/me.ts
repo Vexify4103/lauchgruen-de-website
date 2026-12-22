@@ -24,7 +24,7 @@ export type MyState = {
 		  })
 		| null;
 	team:
-		| (Pick<WinTeam, "id" | "slug" | "name" | "joinCode" | "status" | "progress" | "currentGameId" | "finishedAt" | "finalMs" | "version"> & {
+		| (Pick<WinTeam, "id" | "slug" | "name" | "joinCode" | "status" | "progress" | "gameRules" | "currentGameId" | "finishedAt" | "finalMs" | "version"> & {
 				elapsedMs: number;
 				running: boolean;
 				done: number;
@@ -98,6 +98,7 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 						joinCode: team.joinCode,
 						status: team.status,
 						progress: team.progress,
+						gameRules: team.gameRules,
 						currentGameId: team.currentGameId,
 						finishedAt: team.finishedAt,
 						finalMs: team.finalMs,

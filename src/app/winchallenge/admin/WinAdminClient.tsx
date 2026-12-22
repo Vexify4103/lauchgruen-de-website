@@ -368,6 +368,7 @@ function TeamsPanel({ state, run }: { state: AdminState; run: Run }) {
 							{openId === team.id ? (
 								<>
 									<TeamGameTimes team={team} games={games} />
+									<TeamRuleForm team={team} games={games} run={run} />
 									<TeamCorrectionForm team={team} games={games} run={run} />
 								</>
 							) : null}
@@ -440,6 +441,88 @@ function GameTimesPanel({ state }: { state: AdminState }) {
 				))}
 			</ul>
 		</Panel>
+	);
+}
+
+/** Own rule for one game of this team. Players and visitors see title, goal and reason; the counter target stays the same. */
+function TeamRuleForm({ team, games, run }: { team: AdminTeam; games: WinGame[]; run: Run }) {
+	const [gameId, setGameId] = useState("");
+	const [title, setTitle] = useState("");
+	const [goal, setGoal] = useState("");
+	const [reason, setReason] = useState("");
+	const [busy, setBusy] = useState(false);
+	const saved = gameId ? team.gameRules?.[gameId] : undefined;
+
+	function pick(id: string) {
+		const game = games.find((entry) => entry.id === id);
+		const rule = team.gameRules?.[id];
+		setGameId(id);
+		setTitle(rule?.title ?? game?.title ?? "");
+		setGoal(rule?.goal ?? game?.goal ?? "");
+		setReason(rule?.reason ?? "");
+	}
+
+	async function send(rule: { title: string; goal: string; reason: string } | null) {
+		setBusy(true);
+		const ok = await run(
+			{ action: "team-rule", teamId: team.id, gameId, rule },
+			rule ? `Eigene Regel für ${team.name} gespeichert.` : `Eigene Regel für ${team.name} entfernt.`
+		);
+		setBusy(false);
+		if (ok && !rule) setGameId("");
+	}
+
+	return (
+		<div className="grid gap-3 border-t border-[var(--line)] px-4 py-4">
+			<p className="text-xs text-[var(--muted)]">
+				Eigene Regel für ein Spiel, wenn das Team es nicht normal spielen kann. Alle sehen sie samt Begründung. Die Zielzahl des Zählers bleibt gleich.
+			</p>
+			<div className={label}>
+				Spiel
+				<ThemedSelect
+					value={gameId}
+					onChange={pick}
+					ariaLabel="Spiel mit eigener Regel"
+					options={[
+						{ value: "", label: "Spiel wählen" },
+						...games.map((game) => ({ value: game.id, label: team.gameRules?.[game.id] ? `${game.title} (eigene Regel)` : game.title })),
+					]}
+				/>
+			</div>
+			{gameId ? (
+				<>
+					<div className="grid gap-3 sm:grid-cols-2">
+						<label className={label}>
+							Titel für dieses Team
+							<input className={input} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} />
+						</label>
+						<label className={label}>
+							Ziel für dieses Team
+							<input className={input} value={goal} onChange={(event) => setGoal(event.target.value)} maxLength={200} />
+						</label>
+					</div>
+					<label className={label}>
+						Begründung (öffentlich)
+						<input className={input} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} />
+					</label>
+					<div className="flex flex-wrap gap-3">
+						<button
+							type="button"
+							className="button primary"
+							disabled={busy || !title.trim() || !goal.trim() || reason.trim().length < 3}
+							onClick={() => send({ title: title.trim(), goal: goal.trim(), reason: reason.trim() })}
+						>
+							Regel speichern
+						</button>
+						{saved ? (
+							<button type="button" className="button ghost" disabled={busy} onClick={() => send(null)}>
+								Regel entfernen
+							</button>
+						) : null}
+					</div>
+				</>
+			) : null}
+		</div>
 	);
 }
 

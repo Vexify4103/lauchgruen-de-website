@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MyState } from "@/lib/winchallenge/me";
 import { formatElapsed } from "@/lib/winchallenge/timer";
-import type { WinGame, WinTeamStatus } from "@/lib/winchallenge/types";
+import { teamGames, type WinTeamGame } from "@/lib/winchallenge/team-rules";
+import type { WinTeamStatus } from "@/lib/winchallenge/types";
 import { NeedsPartnerNotice } from "../NeedsPartnerNotice";
-import { BackLink, DuoAvatars, Message, SubpageHeader } from "../parts";
+import { BackLink, DuoAvatars, Message, SubpageHeader, TeamRuleNote } from "../parts";
 import { winFetch } from "../win-api";
 
 type MeResponse = ({ loggedIn: false } | ({ loggedIn: true } & MyState)) & { message?: string };
@@ -163,7 +164,7 @@ export function ControlClient() {
 			<section className="wc-block">
 				<h2 className="wc-block-title">Spiele</h2>
 				<ul className="wc-tasks">
-					{challenge.games.map((game) => (
+					{teamGames(challenge.games, team.gameRules).map((game) => (
 						<GameRow
 							key={game.id}
 							game={game}
@@ -231,7 +232,7 @@ function GameRow({
 	pending,
 	press,
 }: {
-	game: WinGame;
+	game: WinTeamGame;
 	team: Team;
 	disabled: boolean;
 	liveOk: boolean;
@@ -260,6 +261,7 @@ function GameRow({
 					{game.type === "counter" && !done ? `, Versuch ${progress.tries + 1}` : ""}
 				</span>
 				{game.note ? <small>{game.note}</small> : null}
+				{game.ruleReason ? <TeamRuleNote reason={game.ruleReason} /> : null}
 			</div>
 			<div className="wc-task-actions">
 				{game.type === "check" ? (

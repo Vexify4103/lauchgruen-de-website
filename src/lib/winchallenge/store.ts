@@ -10,9 +10,10 @@ import { applyTeamAction, settleFinish, settleGameTime, WinActionError, type Win
 import { generateJoinCode, normalizeJoinCode } from "@/lib/winchallenge/join-code";
 import { assignPayouts } from "@/lib/winchallenge/payout";
 import { rankTeams } from "@/lib/winchallenge/ranking";
+import { withTeamRule } from "@/lib/winchallenge/team-rules";
 import { channelTypes } from "@/lib/winchallenge/affiliate";
 import { resolvePayoutChannel, subChannelOf } from "@/lib/winchallenge/subs";
-import type { WinChallenge, WinGame, WinParticipant, WinPayout, WinPayoutStatus, WinSubTarget, WinTeam, WinTeamStatus } from "@/lib/winchallenge/types";
+import type { WinChallenge, WinGame, WinParticipant, WinPayout, WinPayoutStatus, WinSubTarget, WinTeam, WinTeamGameRules, WinTeamStatus } from "@/lib/winchallenge/types";
 
 const CHALLENGES = "winchallenge_challenges";
 const PARTICIPANTS = "winchallenge_participants";
@@ -465,6 +466,22 @@ export async function correctTeam(input: { teamId: string; challenge: WinChallen
 		before: summarizeTeam(before),
 		after: summarizeTeam(after),
 		reason: input.reason,
+	});
+	return after;
+}
+
+/** Gives one team its own rule for a game, or removes it (`rule: null`). Progress and time stay as they are. */
+export async function setTeamRule(input: { teamId: string; challenge: WinChallenge; gameId: string; rule: WinTeamGameRules[string] | null; actor: string }): Promise<WinTeam> {
+	const { before, after } = await mutateTeam(input.teamId, (team) => ({ ...withTeamRule(team, input.gameId, input.rule), updatedAt: new Date().toISOString() }));
+	await logEvent({
+		challengeId: input.challenge.id,
+		teamId: input.teamId,
+		actor: input.actor,
+		kind: "admin",
+		gameId: input.gameId,
+		before: before.gameRules?.[input.gameId],
+		after: after.gameRules?.[input.gameId],
+		reason: input.rule ? `Eigene Regel: ${input.rule.reason}` : "Eigene Regel entfernt",
 	});
 	return after;
 }

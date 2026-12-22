@@ -43,6 +43,9 @@ export type WinSegment = { start: string; end?: string };
 /** `playMs`: time this game was the current game while the team was running (see `settleGameTime`). */
 export type WinGameProgress = { count: number; tries: number; doneAt?: string; playMs?: number };
 
+/** A game played under a different rule by one team, e.g. because Riot does not let the duo queue together. Shown publicly. */
+export type WinTeamGameRules = Record<string, { title: string; goal: string; reason: string }>;
+
 export type WinTeam = {
 	id: string;
 	challengeId: string;
@@ -63,6 +66,8 @@ export type WinTeam = {
 	/** Since when `currentGameId` collects play time. Only set while running. */
 	currentSince?: string;
 	progress: Record<string, WinGameProgress>;
+	/** Own rules of this team by game id, set by an admin (see `team-rules.ts`). */
+	gameRules?: WinTeamGameRules;
 	version: number;
 	createdAt: string;
 	updatedAt: string;

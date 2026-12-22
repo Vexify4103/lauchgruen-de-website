@@ -65,6 +65,15 @@ export function Message({ tone, children }: { tone?: "danger" | "amber"; childre
 	);
 }
 
+/** Shown wherever a team plays a game under its own rule, so nobody wonders why it differs. */
+export function TeamRuleNote({ reason }: { reason: string }) {
+	return (
+		<small className="wc-rule">
+			<b>Eigene Regel</b> {reason}
+		</small>
+	);
+}
+
 export function memberNames(team: PublicTeam) {
 	return team.members.map((member) => member.name).join(" + ");
 }

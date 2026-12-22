@@ -7,8 +7,9 @@ import { gamePlayMs, gameProgress, gamesDone } from "@/lib/winchallenge/actions"
 import { liveStatus } from "@/lib/winchallenge/live";
 import { rankTeams } from "@/lib/winchallenge/ranking";
 import { getVisibleChallenge, listEvents, listParticipants, listPayouts, listTeams, payersFor } from "@/lib/winchallenge/store";
+import { teamGames } from "@/lib/winchallenge/team-rules";
 import { clockRunning } from "@/lib/winchallenge/timer";
-import type { WinChallenge, WinGame, WinTeamStatus } from "@/lib/winchallenge/types";
+import type { WinChallenge, WinTeamGameRules, WinTeamStatus } from "@/lib/winchallenge/types";
 
 export type PublicStream = { title: string; game: string; viewers: number; thumbnailUrl: string };
 
@@ -31,6 +32,8 @@ export type PublicTeam = {
 	members: PublicMember[];
 	currentGameId: string | null;
 	games: PublicGameState[];
+	/** Games this team plays under its own rule, by game id. */
+	gameRules: WinTeamGameRules;
 };
 
 export type PublicFeedEntry = { at: string; team: string; text: string };
@@ -88,7 +91,9 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 	);
 	const byId = new Map(participants.map((participant) => [participant.id, participant]));
 	const teamName = new Map(teams.map((team) => [team.id, team.name]));
-	const gameTitle = new Map(challenge.games.map((game: WinGame) => [game.id, game.title]));
+	const rulesByTeam = new Map(teams.map((team) => [team.id, team.gameRules]));
+	const gameTitle = (teamId: string | undefined, gameId: string) =>
+		teamGames(challenge.games, teamId ? rulesByTeam.get(teamId) : undefined).find((game) => game.id === gameId)?.title;
 
 	const ranked = rankTeams(teams, challenge.games, serverNow, challenge);
 	// Per-game play time stops when the challenge ends.
@@ -126,6 +131,8 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 				})
 			),
 			currentGameId: team.currentGameId ?? null,
+			// Rules of games that were removed from the challenge are left out.
+			gameRules: Object.fromEntries(Object.entries(team.gameRules ?? {}).filter(([gameId]) => challenge.games.some((game) => game.id === gameId))),
 			games: challenge.games.map((game) => {
 				const progress = gameProgress(team, game.id);
 				return {
@@ -156,7 +163,7 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 			.map((event) => ({
 				at: event.at,
 				team: event.teamId ? (teamName.get(event.teamId) ?? "") : "",
-				text: feedText(event.kind, event.gameId ? gameTitle.get(event.gameId) : undefined),
+				text: feedText(event.kind, event.gameId ? gameTitle(event.teamId, event.gameId) : undefined),
 			})),
 	};
 }

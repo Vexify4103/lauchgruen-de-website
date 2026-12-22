@@ -1059,6 +1059,33 @@
 	.wc-task-text small {
 		font-size: 14px;
 	}
+	.wc-rule {
+		color: var(--muted);
+		line-height: 1.5;
+	}
+	.wc-rule b {
+		margin-right: 4px;
+		color: var(--accent);
+		font-weight: 600;
+	}
+	.wc-rules {
+		display: grid;
+		margin-top: 16px;
+	}
+	.wc-rules li {
+		display: grid;
+		gap: 4px;
+		padding-block: 16px;
+		border-top: 1px solid var(--line);
+	}
+	.wc-rules a {
+		font-weight: 700;
+	}
+	.wc-rules small {
+		color: var(--muted);
+		font-size: 14px;
+		line-height: 1.5;
+	}
 	.wc-task-actions {
 		display: flex;
 		flex-wrap: wrap;
