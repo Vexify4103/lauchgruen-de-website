@@ -61,7 +61,7 @@ function getAuthRedirectProxyUrl() {
 	}
 }
 
-function authStateCookieName() {
+export function authStateCookieName() {
 	const publicAuthUrl = (process.env.AUTH_URL ?? process.env.NEXTAUTH_URL)?.trim();
 	const secure = publicAuthUrl?.startsWith("https://") ?? false;
 	return `${secure ? "__Secure-" : ""}lauchgruen.authjs.state`;
