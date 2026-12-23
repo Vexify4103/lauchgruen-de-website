@@ -4,14 +4,15 @@ import type { WinGame, WinTeam, WinTeamGameRules } from "@/lib/winchallenge/type
 export type WinTeamGame = WinGame & { ruleReason?: string };
 
 /**
- * The game list as it applies to one team. A team rule replaces title and goal; the general note goes away
- * with it, because it describes the normal version. Id, type and target never change, so progress and ranking stay comparable.
+ * The game list as it applies to one team. A team rule replaces title, goal and (for counters, if set) the target;
+ * the general note goes away with it, because it describes the normal version. Id and type never change.
  */
 export function teamGames(games: WinGame[], rules: WinTeamGameRules | undefined): WinTeamGame[] {
 	return games.map((game) => {
 		const rule = rules?.[game.id];
 		if (!rule) return game;
-		return { ...game, title: rule.title, goal: rule.goal, note: undefined, ruleReason: rule.reason };
+		const target = game.type === "counter" ? (rule.target ?? game.target) : game.target;
+		return { ...game, title: rule.title, goal: rule.goal, target, note: undefined, ruleReason: rule.reason };
 	});
 }
 

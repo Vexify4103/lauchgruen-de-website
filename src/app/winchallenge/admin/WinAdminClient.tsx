@@ -444,14 +444,18 @@ function GameTimesPanel({ state }: { state: AdminState }) {
 	);
 }
 
-/** Own rule for one game of this team. Players and visitors see title, goal and reason; the counter target stays the same. */
+/** Own rule for one game of this team. Players and visitors see title, goal and reason. Counter games can also get their own target. */
 function TeamRuleForm({ team, games, run }: { team: AdminTeam; games: WinGame[]; run: Run }) {
 	const [gameId, setGameId] = useState("");
 	const [title, setTitle] = useState("");
 	const [goal, setGoal] = useState("");
+	const [target, setTarget] = useState("");
 	const [reason, setReason] = useState("");
 	const [busy, setBusy] = useState(false);
 	const saved = gameId ? team.gameRules?.[gameId] : undefined;
+	const isCounter = games.find((entry) => entry.id === gameId)?.type === "counter";
+	const targetNumber = Number(target);
+	const targetOk = !isCounter || (Number.isInteger(targetNumber) && targetNumber >= 1 && targetNumber <= 100_000);
 
 	function pick(id: string) {
 		const game = games.find((entry) => entry.id === id);
@@ -459,10 +463,11 @@ function TeamRuleForm({ team, games, run }: { team: AdminTeam; games: WinGame[];
 		setGameId(id);
 		setTitle(rule?.title ?? game?.title ?? "");
 		setGoal(rule?.goal ?? game?.goal ?? "");
+		setTarget(String(rule?.target ?? game?.target ?? 1));
 		setReason(rule?.reason ?? "");
 	}
 
-	async function send(rule: { title: string; goal: string; reason: string } | null) {
+	async function send(rule: { title: string; goal: string; reason: string; target?: number } | null) {
 		setBusy(true);
 		const ok = await run(
 			{ action: "team-rule", teamId: team.id, gameId, rule },
@@ -474,9 +479,7 @@ function TeamRuleForm({ team, games, run }: { team: AdminTeam; games: WinGame[];
 
 	return (
 		<div className="grid gap-3 border-t border-[var(--line)] px-4 py-4">
-			<p className="text-xs text-[var(--muted)]">
-				Eigene Regel für ein Spiel, wenn das Team es nicht normal spielen kann. Alle sehen sie samt Begründung. Die Zielzahl des Zählers bleibt gleich.
-			</p>
+			<p className="text-xs text-[var(--muted)]">Eigene Regel für ein Spiel, wenn das Team es nicht normal spielen kann. Alle sehen sie samt Begründung.</p>
 			<div className={label}>
 				Spiel
 				<ThemedSelect
@@ -501,6 +504,12 @@ function TeamRuleForm({ team, games, run }: { team: AdminTeam; games: WinGame[];
 							<input className={input} value={goal} onChange={(event) => setGoal(event.target.value)} maxLength={200} />
 						</label>
 					</div>
+					{isCounter ? (
+						<label className={label}>
+							Zielzahl für dieses Team (Zähler)
+							<input className={input} type="number" min={1} max={100000} value={target} onChange={(event) => setTarget(event.target.value)} />
+						</label>
+					) : null}
 					<label className={label}>
 						Begründung (öffentlich)
 						<input className={input} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} />
@@ -509,8 +518,8 @@ function TeamRuleForm({ team, games, run }: { team: AdminTeam; games: WinGame[];
 						<button
 							type="button"
 							className="button primary"
-							disabled={busy || !title.trim() || !goal.trim() || reason.trim().length < 3}
-							onClick={() => send({ title: title.trim(), goal: goal.trim(), reason: reason.trim() })}
+							disabled={busy || !title.trim() || !goal.trim() || !targetOk || reason.trim().length < 3}
+							onClick={() => send({ title: title.trim(), goal: goal.trim(), reason: reason.trim(), ...(isCounter ? { target: targetNumber } : {}) })}
 						>
 							Regel speichern
 						</button>

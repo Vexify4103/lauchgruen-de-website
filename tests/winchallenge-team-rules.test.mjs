@@ -28,3 +28,21 @@ test("a team rule survives progress and can be removed again", () => {
 	assert.equal("gameRules" in cleared, false);
 	assert.equal(cleared.progress.lol.count, 1);
 });
+
+test("a team rule can raise the counter target", () => {
+	const own = { ...rule, target: 4 };
+	assert.equal(teamGames(games, { lol: own })[0].target, 4);
+	assert.equal(teamGames(games, { mc: own })[1].target, undefined);
+	const ctx = { games, startAt: "2027-01-02T14:00:00.000Z", now: new Date("2027-01-02T15:00:00.000Z") };
+	const press = (from, times) => Array.from({ length: times }).reduce((current) => applyTeamAction(current, { action: "plus", gameId: "lol" }, ctx), from);
+	const three = press(withTeamRule(team, "lol", own), 3);
+	assert.equal(three.progress.lol.count, 3);
+	assert.equal(three.progress.lol.doneAt, undefined);
+	const four = press(three, 1);
+	assert.equal(four.progress.lol.count, 4);
+	assert.ok(four.progress.lol.doneAt);
+	const undone = applyTeamAction(four, { action: "undo", gameId: "lol" }, ctx);
+	assert.equal(undone.progress.lol.count, 3);
+	assert.equal(undone.progress.lol.doneAt, undefined);
+	assert.ok(press(team, 3).progress.lol.doneAt, "teams without a rule still need three");
+});

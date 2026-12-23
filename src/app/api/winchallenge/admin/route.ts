@@ -123,7 +123,9 @@ const schema = z.discriminatedUnion("action", [
 		action: z.literal("team-rule"),
 		teamId: z.string().min(1),
 		gameId: z.string().min(1),
-		rule: z.object({ title: z.string().trim().min(1).max(80), goal: z.string().trim().min(1).max(200), reason }).nullable(),
+		rule: z
+			.object({ title: z.string().trim().min(1).max(80), goal: z.string().trim().min(1).max(200), reason, target: z.number().int().min(1).max(100000).optional() })
+			.nullable(),
 	}),
 	z.object({ action: z.literal("team-remove"), teamId: z.string().min(1), reason }),
 	z.object({

@@ -44,7 +44,10 @@ export type WinSegment = { start: string; end?: string };
 export type WinGameProgress = { count: number; tries: number; doneAt?: string; playMs?: number };
 
 /** A game played under a different rule by one team, e.g. because Riot does not let the duo queue together. Shown publicly. */
-export type WinTeamGameRules = Record<string, { title: string; goal: string; reason: string }>;
+export type WinTeamGameRules = Record<
+	string,
+	{ title: string; goal: string; reason: string; /** Counter games: own count needed to finish. Unset means the normal target. */ target?: number }
+>;
 
 export type WinTeam = {
 	id: string;

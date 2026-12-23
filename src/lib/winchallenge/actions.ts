@@ -1,4 +1,5 @@
 import { closeSegment, elapsedMs, openSegment } from "@/lib/winchallenge/timer";
+import { teamGames } from "@/lib/winchallenge/team-rules";
 import type { WinGame, WinGameProgress, WinTeam, WinTeamStatus } from "@/lib/winchallenge/types";
 
 export type WinTeamAction =
@@ -48,10 +49,11 @@ function counterTarget(game: WinGame): number {
 
 /**
  * Applies one control action. Returns the new team (without version bump) or throws WinActionError.
+ * `ctx.games` is the general list; the team's own rules (e.g. a higher target) are applied here.
  * `now` is the server time. Finishing happens here: the last done game stops the clock and freezes the time.
  */
 export function applyTeamAction(team: WinTeam, input: WinTeamAction, ctx: { games: WinGame[]; startAt: string; now: Date }): WinTeam {
-	const next = applyAction(team, input, ctx);
+	const next = applyAction(team, input, { ...ctx, games: teamGames(ctx.games, team.gameRules) });
 	return next === team ? team : settleGameTime(team, next, ctx.now.toISOString());
 }
 
