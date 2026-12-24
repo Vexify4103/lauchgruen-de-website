@@ -337,7 +337,7 @@ function OverlayLinks({ slug }: { slug: string }) {
 	const links = [
 		{ key: "main", label: "Tracker (Seitenleiste, 420 × 900)", url: `${origin}/obs/winchallenge/${slug}/main` },
 		{ key: "bar", label: "Leiste (1920 × 80)", url: `${origin}/obs/winchallenge/${slug}/bar` },
-		{ key: "leaderboard", label: "Rangliste aller Teams (560 × 600)", url: `${origin}/obs/winchallenge/leaderboard` },
+		{ key: "leaderboard", label: "Rangliste aller Teams (560 × 600)", url: `${origin}/obs/winchallenge/leaderboard?team=${encodeURIComponent(slug)}` },
 	];
 	async function copy(key: string, url: string) {
 		await navigator.clipboard.writeText(url).catch(() => undefined);
@@ -347,13 +347,13 @@ function OverlayLinks({ slug }: { slug: string }) {
 	return (
 		<section className="wc-block">
 			<h2 className="wc-block-title">Overlays für OBS</h2>
-			<p className="mt-2 text-[var(--muted)]">Als Browserquelle einfügen. Die Links zeigen nur euren Fortschritt und sind ungefährlich.</p>
+			<p className="mt-2 text-[var(--muted)]">Als Browserquelle einfügen, mit der angegebenen Größe. „Vorschau“ zeigt einen Probelauf mit erfundenen Zahlen.</p>
 			<ul className="wc-rows">
 				{links.map((link) => (
 					<li key={link.key}>
 						<span>{link.label}</span>
 						<span className="flex gap-2">
-							<a href={link.url} target="_blank" rel="noreferrer" className="button small ghost">
+							<a href={`${link.url}${link.url.includes("?") ? "&" : "?"}demo=1`} target="_blank" rel="noreferrer" className="button small ghost">
 								Vorschau
 							</a>
 							<button type="button" className="button small ghost" onClick={() => void copy(link.key, link.url)}>

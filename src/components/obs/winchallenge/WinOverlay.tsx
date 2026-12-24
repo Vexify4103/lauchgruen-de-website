@@ -1,126 +1,140 @@
 "use client";
 
 /**
- * Win Challenge OBS overlays: team tracker (`main`), slim bar (`bar`) and the leaderboard.
- * Transparent background, polls every 2 s, timer runs locally on the server clock.
- * Query options: ?scale=1.2 ?align=left|right ?hideList=1 ?pot=1 ?limit=5 ?bg=55 (panel opacity in %, 0 = no panel)
+ * Win Challenge OBS overlays: team tracker (`main`, 420 x 900), slim bar (`bar`, 1920 x 80) and the leaderboard (560 x 600).
+ * Transparent background, timer runs locally on the server clock. Polls every 2 s (leaderboard 4 s) during the race, slower before and after.
+ * Query options: ?scale=1.2 ?align=left|right ?hideList=1 ?pot=1 ?limit=5 (visible rows) ?bg=55 (panel opacity in %, 0 = no panel)
+ * ?team=slug (highlight in the leaderboard) ?demo=1 (made-up run to place the source in OBS)
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import {
+	DEMO_STEP_MS,
+	demoLeaderboard,
+	demoTeamFeed,
+	formatCountdown,
+	hasStarted,
+	leaderboardSlots,
+	MOMENT_MS,
+	pollDelay,
+	raceText,
+	teamMoments,
+	type TeamFeed,
+	type WinMoment,
+} from "@/lib/winchallenge/overlay";
 import { formatElapsed } from "@/lib/winchallenge/timer";
 import type { WinGame } from "@/lib/winchallenge/types";
 import type { PublicChallenge, PublicTeam } from "@/lib/winchallenge/view";
+import { WIN_OVERLAY_CSS } from "./win-overlay-css";
 
-export type WinOverlayMode = "main" | "bar" | "leaderboard";
-export type WinOverlayOptions = { scale: number; align: "left" | "right"; hideList: boolean; showPot: boolean; limit: number; bg: number };
+export type WinOverlayOptions = {
+	scale: number;
+	align: "left" | "right";
+	hideList: boolean;
+	showPot: boolean;
+	limit: number;
+	bg: number;
+	team: string;
+	demo: boolean;
+};
 
-type TeamFeed = { serverNow: number; challenge: { name: string; status: string; games: WinGame[] }; team: PublicTeam; teamCount: number };
-type Banner = { key: number; title: string; sub: string; big: boolean };
+const ACTIVE_MS = 2000;
+const BOARD_MS = 4000;
+const RETRY_MS = 5000;
+const PAGE_MS = 10_000;
+const ROW_HEIGHT = 58;
+const MAX_SLOTS = 12;
 
-const POLL_MS = 2000;
+type FeedConfig<T> = { delay: (data: T) => number; demo: (data: T, tick: number) => T; moments?: (before: T, after: T) => WinMoment[] };
 
-const CSS = `
-.wco { --bg: rgba(7, 17, 12, 0.55); --line: rgba(217, 249, 157, 0.16); --text: #effbf2; --muted: #a2bfac; --accent: #bef264; --live: #ff6b6b;
-  color: var(--text); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); font-family: "DM Sans", "Segoe UI", Arial, sans-serif; transform-origin: top left; }
-.wco * { box-sizing: border-box; }
-.wco-panel { background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
-.wco-kicker { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
-.wco-title { margin: 4px 0 0; font-size: 26px; font-weight: 800; line-height: 1.15; }
-.wco-members { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; color: var(--muted); }
-.wco-dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: #4b5d52; margin-right: 6px; vertical-align: 1px; }
-.wco-dot.is-live { background: var(--live); box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.2); }
-.wco-timer { margin-top: 14px; font-family: "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; font-size: 54px; font-weight: 700; line-height: 1; }
-.wco-timer.is-paused { color: var(--muted); }
-.wco-state { margin-top: 8px; display: flex; gap: 10px; align-items: center; font-size: 15px; color: var(--muted); }
-.wco-pill { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; }
-.wco-pill.pause { background: #fcd34d; color: #2a1d02; }
-.wco-pill.done { background: var(--accent); color: #0a1f12; }
-.wco-pill.out { background: #4b5d52; color: var(--text); }
-.wco-bar-track { margin-top: 12px; height: 6px; border-radius: 99px; background: rgba(239, 251, 242, 0.1); overflow: hidden; }
-.wco-bar-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.6s ease; }
-.wco-current { margin-top: 16px; padding: 14px; border-radius: 14px; border: 1px solid var(--accent); background: rgba(190, 242, 100, 0.08); }
-.wco-current-game { font-size: 20px; font-weight: 800; }
-.wco-current-sub { margin-top: 2px; font-size: 14px; color: var(--muted); }
-.wco-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.wco-list li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: baseline; font-size: 15px; }
-.wco-list .is-done { color: var(--muted); }
-.wco-list .is-done .wco-mark { color: var(--accent); }
-.wco-list .is-current { color: var(--accent); font-weight: 700; }
-.wco-list .wco-count { font-family: "Cascadia Code", Consolas, monospace; font-size: 13px; color: var(--muted); }
-.wco-foot { margin-top: 12px; font-size: 13px; color: var(--muted); }
-.wco-banner { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: var(--accent); color: #0a1f12; animation: wco-in 0.45s cubic-bezier(.2,.9,.3,1.3); }
-.wco-banner b { display: block; font-size: 20px; }
-.wco-banner.big b { font-size: 30px; }
-.wco-banner span { font-size: 14px; font-weight: 600; }
-@keyframes wco-in { from { transform: translateY(10px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
-.wco-bar { display: flex; align-items: center; gap: 22px; height: 72px; padding: 0 24px; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; white-space: nowrap; }
-.wco-bar .wco-timer { margin: 0; font-size: 36px; }
-.wco-bar-sep { width: 1px; height: 32px; background: var(--line); }
-.wco-bar-label { font-size: 12px; font-weight: 700; color: var(--muted); }
-.wco-bar-value { font-size: 20px; font-weight: 800; }
-.wco-lb-row { display: grid; grid-template-columns: 28px 1fr 56px 104px; gap: 12px; align-items: center; padding: 9px 4px; border-top: 1px solid var(--line); font-size: 16px; }
-.wco-lb-row:first-of-type { border-top: 0; }
-.wco-lb-rank { font-weight: 800; color: var(--accent); }
-.wco-lb-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wco-lb-num { font-family: "Cascadia Code", Consolas, monospace; font-variant-numeric: tabular-nums; text-align: right; }
-@media (prefers-reduced-motion: reduce) { .wco-banner { animation: none; } .wco-bar-fill { transition: none; } }
-`;
+// Module constants, so the polling effect only restarts when the address changes.
+const TEAM_FEED: FeedConfig<TeamFeed> = {
+	delay: (data) => pollDelay({ serverNow: data.serverNow, status: data.challenge.status, startAt: data.challenge.startAt, teamStatus: data.team.status }, ACTIVE_MS),
+	demo: demoTeamFeed,
+	moments: teamMoments,
+};
+const BOARD_FEED: FeedConfig<PublicChallenge> = {
+	delay: (data) => (data.challenge ? pollDelay({ serverNow: data.serverNow, status: data.challenge.status, startAt: data.challenge.startAt }, BOARD_MS) : 60_000),
+	demo: demoLeaderboard,
+};
 
-function useFeed<T extends { serverNow: number }>(url: string) {
-	const [data, setData] = useState<T | null>(null);
+function useFeed<T extends { serverNow: number }>(url: string, config: FeedConfig<T>, demo: boolean) {
+	const [state, setState] = useState<{ data: T; received: number } | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [received, setReceived] = useState(0);
+	const [queue, setQueue] = useState<(WinMoment & { key: number })[]>([]);
+
 	useEffect(() => {
 		if (!url) return;
 		let stopped = false;
+		let timer = 0;
+		let previous: T | null = null;
+		let key = 0;
+		function show(data: T) {
+			const fresh = previous && config.moments ? config.moments(previous, data) : [];
+			previous = data;
+			setState({ data, received: Date.now() });
+			setError(null);
+			if (fresh.length) setQueue((current) => [...current, ...fresh.map((moment) => ({ ...moment, key: ++key }))].slice(-4));
+		}
 		async function poll() {
+			let wait = RETRY_MS;
 			try {
 				const response = await fetch(url, { cache: "no-store" });
 				const body = await response.json();
 				if (stopped) return;
 				if (!response.ok) setError(body?.message ?? "Nicht gefunden");
-				else {
-					setData(body);
-					setReceived(Date.now());
-					setError(null);
+				else if (demo) {
+					// One request is enough, the rest is made up.
+					let tick = 0;
+					const step = () => {
+						show(config.demo(body, tick++));
+						timer = window.setTimeout(step, DEMO_STEP_MS);
+					};
+					step();
+					return;
+				} else {
+					show(body);
+					wait = config.delay(body);
 				}
 			} catch {
 				// Keep the last state on network hiccups.
 			}
+			if (!stopped) timer = window.setTimeout(poll, wait);
 		}
 		void poll();
-		const timer = window.setInterval(poll, POLL_MS);
 		return () => {
 			stopped = true;
-			window.clearInterval(timer);
+			window.clearTimeout(timer);
 		};
-	}, [url]);
-	return { data, error, received };
+	}, [url, config, demo]);
+
+	const moment = queue[0] ?? null;
+	useEffect(() => {
+		if (!moment) return;
+		const timer = window.setTimeout(() => setQueue((current) => current.slice(1)), demo ? Math.min(MOMENT_MS[moment.kind], DEMO_STEP_MS - 800) : MOMENT_MS[moment.kind]);
+		return () => window.clearTimeout(timer);
+	}, [moment, demo]);
+
+	return { data: state?.data ?? null, received: state?.received ?? 0, error, moment };
 }
 
-function useNow() {
-	const [now, setNow] = useState(() => Date.now());
+/** Milliseconds since the last answer. Only the clocks re-render with it. */
+function useSince(received: number) {
+	const [now, setNow] = useState(received);
 	useEffect(() => {
 		const timer = window.setInterval(() => setNow(Date.now()), 250);
 		return () => window.clearInterval(timer);
 	}, []);
-	return now;
+	return Math.max(0, now - received);
 }
 
-function liveElapsed(team: PublicTeam, received: number, now: number) {
-	return team.running ? team.elapsedMs + Math.max(0, now - received) : team.elapsedMs;
-}
-
-function Frame({ options, children }: { options: WinOverlayOptions; children: React.ReactNode }) {
+function Frame({ options, children }: { options: WinOverlayOptions; children: ReactNode }) {
+	const right = options.align === "right";
 	return (
-		<div style={{ display: "flex", justifyContent: options.align === "right" ? "flex-end" : "flex-start", padding: 12 }}>
-			<style>{CSS}</style>
+		<div style={{ display: "flex", justifyContent: right ? "flex-end" : "flex-start", padding: 8 }}>
+			<style>{WIN_OVERLAY_CSS}</style>
 			<div
 				className="wco"
-				style={{
-					transform: `scale(${options.scale})`,
-					transformOrigin: options.align === "right" ? "top right" : "top left",
-					["--bg" as string]: `rgba(7, 17, 12, ${options.bg / 100})`,
-				}}
+				style={{ transform: `scale(${options.scale})`, transformOrigin: right ? "top right" : "top left", ["--bg" as string]: `rgba(7, 17, 12, ${options.bg / 100})` }}
 			>
 				{children}
 			</div>
@@ -128,193 +142,327 @@ function Frame({ options, children }: { options: WinOverlayOptions; children: Re
 	);
 }
 
-/** Places only mean something once a team has started; before that the order is just alphabetical. */
-function placeOf(team: PublicTeam) {
-	return team.status === "forming" || team.status === "ready" ? "–" : String(team.rank);
+function TeamClock({ feed, received }: { feed: TeamFeed; received: number }) {
+	const since = useSince(received);
+	const { team, challenge } = feed;
+	const untilStart = Date.parse(challenge.startAt) - feed.serverNow - since;
+	if (!hasStarted(team) && team.status !== "gave-up" && untilStart > 0) {
+		const text = formatCountdown(untilStart);
+		return <div className={`wco-num wco-time${text.includes(" ") ? " is-days" : ""}`}>{text}</div>;
+	}
+	const tone = team.status === "finished" ? " is-finished" : team.running ? "" : " is-still";
+	return <div className={`wco-num wco-time${tone}`}>{formatElapsed(team.elapsedMs + (team.running ? since : 0))}</div>;
 }
 
-function stateLabel(team: PublicTeam) {
-	if (team.status === "finished") return <span className="wco-pill done">FERTIG</span>;
-	if (team.status === "gave-up") return <span className="wco-pill out">AUFGEGEBEN</span>;
-	if (team.status === "paused") return <span className="wco-pill pause">PAUSE</span>;
-	if (team.status === "forming" || team.status === "ready") return <span className="wco-pill out">NOCH NICHT GESTARTET</span>;
-	return null;
+function RaceClock({ view, received }: { view: PublicChallenge; received: number }) {
+	const since = useSince(received);
+	if (!view.challenge) return null;
+	const end = view.challenge.endedAt ? Date.parse(view.challenge.endedAt) : view.serverNow + since;
+	const elapsed = end - Date.parse(view.challenge.startAt);
+	return (
+		<div>
+			{elapsed < 0 ? "Start in" : "Seit Start"}
+			<b className="wco-num">{elapsed < 0 ? formatCountdown(-elapsed) : formatElapsed(elapsed)}</b>
+		</div>
+	);
 }
 
-function counterText(game: WinGame, state: PublicTeam["games"][number] | undefined) {
-	if (game.type !== "counter") return "";
-	return `${state?.count ?? 0}/${Math.max(1, game.target ?? 1)} · Versuch ${(state?.tries ?? 0) + 1}`;
+/** Status under the clock: what the time means, or where the team stands. */
+function statusLine(feed: TeamFeed): string {
+	const { status } = feed.team;
+	if (status === "finished") return `Im Ziel, Platz ${feed.team.rank} von ${feed.teamCount}`;
+	if (status === "gave-up") return "Aufgegeben";
+	if (!hasStarted(feed.team)) return Date.parse(feed.challenge.startAt) > feed.serverNow ? "bis zum Start" : "Wartet auf den Start";
+	return raceText(feed) || "Seit dem offiziellen Start";
 }
 
-/** Shows a short banner when a game gets done, a bigger one at the finish. */
-function useBanners(team: PublicTeam | undefined, games: WinGame[]) {
-	const previous = useRef<Map<string, boolean> | null>(null);
-	const previousStatus = useRef<string | null>(null);
-	const [banner, setBanner] = useState<Banner | null>(null);
-	useEffect(() => {
-		if (!team) return;
-		const done = new Map(team.games.map((game) => [game.id, Boolean(game.doneAt)]));
-		if (previous.current) {
-			if (team.status === "finished" && previousStatus.current !== "finished") {
-				setBanner({ key: Date.now(), title: "FERTIG!", sub: `Alle ${games.length} Spiele geschafft`, big: true });
-			} else {
-				const fresh = games.find((game) => done.get(game.id) && !previous.current?.get(game.id));
-				if (fresh) setBanner({ key: Date.now(), title: `${fresh.title} geschafft`, sub: fresh.goal, big: false });
-			}
-		}
-		previous.current = done;
-		previousStatus.current = team.status;
-	}, [team, games]);
-	useEffect(() => {
-		if (!banner) return;
-		const timer = window.setTimeout(() => setBanner(null), banner.big ? 12_000 : 6000);
-		return () => window.clearTimeout(timer);
-	}, [banner]);
-	return banner;
+function Slots({ count, target }: { count: number; target: number }) {
+	if (target > MAX_SLOTS)
+		return (
+			<b className="wco-num">
+				{count} / {target}
+			</b>
+		);
+	return (
+		<span className="wco-slots">
+			{Array.from({ length: target }, (_, index) => (
+				<i key={index} className={`wco-slot${index < count ? " is-won" : ""}`} />
+			))}
+		</span>
+	);
+}
+
+function gameState(team: PublicTeam, id: string) {
+	return team.games.find((game) => game.id === id);
+}
+
+function GameStrip({ team, games }: { team: PublicTeam; games: WinGame[] }) {
+	return (
+		<div className="wco-strip">
+			{games.map((game) => {
+				const state = gameState(team, game.id);
+				const current = game.id === team.currentGameId;
+				const part = game.type === "counter" ? Math.round(((state?.count ?? 0) / Math.max(1, game.target ?? 1)) * 100) : 0;
+				return <i key={game.id} className={state?.doneAt ? "is-done" : current ? "is-current" : ""} style={{ "--part": `${part}%` } as CSSProperties} />;
+			})}
+		</div>
+	);
+}
+
+/** Current game with its win slots. A moment takes its place for a few seconds. */
+function Focus({ feed, moment, className }: { feed: TeamFeed; moment: (WinMoment & { key: number }) | null; className: string }) {
+	const { team, challenge } = feed;
+	if (moment) {
+		return (
+			<div key={moment.key} className={`${className} wco-moment is-${moment.kind}`}>
+				<p className="wco-focus-title wco-cut">{moment.title}</p>
+				<p className="wco-focus-goal wco-cut">{moment.sub}</p>
+				{moment.slots ? (
+					<div className="wco-focus-foot">
+						<Slots {...moment.slots} />
+					</div>
+				) : null}
+			</div>
+		);
+	}
+	const current = challenge.games.find((game) => game.id === team.currentGameId);
+	if (!current) return null;
+	const state = gameState(team, current.id);
+	const attempt = (state?.tries ?? 0) + 1;
+	return (
+		<div className={className}>
+			<p className="wco-focus-title wco-cut">{current.title}</p>
+			<p className="wco-focus-goal">{current.goal}</p>
+			{current.type === "counter" ? (
+				<div className="wco-focus-foot">
+					<Slots count={state?.count ?? 0} target={Math.max(1, current.target ?? 1)} />
+					{attempt > 1 ? <span>Versuch {attempt}</span> : null}
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+/* eslint-disable @next/next/no-img-element -- Twitch pictures in an OBS source, the optimizer has no use here. */
+function Faces({ team }: { team: PublicTeam }) {
+	return (
+		<div className="wco-faces">
+			{team.members.map((member) => (
+				<span key={member.twitch} className={`wco-face${member.live ? " is-live" : ""}`}>
+					{member.avatar ? <img src={member.avatar} alt="" width={44} height={44} /> : null}
+				</span>
+			))}
+		</div>
+	);
+}
+
+function Place({ team, teamCount }: { team: PublicTeam; teamCount: number }) {
+	// Places only mean something once a team has started; before that the order is just alphabetical.
+	if (!hasStarted(team)) return null;
+	return (
+		<div className="wco-place">
+			<b className="wco-num">{team.rank}.</b>
+			von {teamCount}
+		</div>
+	);
+}
+
+function Tracker({ feed, received, moment, options }: { feed: TeamFeed; received: number; moment: (WinMoment & { key: number }) | null; options: WinOverlayOptions }) {
+	const { team, challenge } = feed;
+	const open = challenge.games.filter((game) => !gameState(team, game.id)?.doneAt && game.id !== team.currentGameId);
+	const playing = Boolean(moment || team.currentGameId);
+	return (
+		<div className="wco-panel wco-tracker">
+			<div className="wco-head">
+				<Faces team={team} />
+				<div className="wco-names">
+					<h1 className="wco-cut">{team.name}</h1>
+					<p className="wco-cut">{team.members.map((member) => member.name).join(" + ")}</p>
+				</div>
+				<Place team={team} teamCount={feed.teamCount} />
+			</div>
+			<TeamClock feed={feed} received={received} />
+			<div className="wco-line">
+				{team.status === "paused" ? <span className="wco-tag">Pause</span> : null}
+				<span className="wco-cut">{statusLine(feed)}</span>
+			</div>
+			<Focus feed={feed} moment={moment} className="wco-focus" />
+			<div className="wco-progress">
+				<div>
+					<span>
+						<b>
+							{team.done} von {team.total}
+						</b>{" "}
+						Spielen geschafft
+					</span>
+				</div>
+				<GameStrip team={team} games={challenge.games} />
+				{playing && open.length && !options.hideList ? (
+					<p className="wco-next wco-cut">
+						Danach:{" "}
+						{open
+							.slice(0, 2)
+							.map((game) => game.title)
+							.join(", ")}
+					</p>
+				) : null}
+			</div>
+			{!playing && !options.hideList && team.status !== "finished" ? (
+				<ul className="wco-games">
+					{challenge.games.map((game) => (
+						<li key={game.id} className={gameState(team, game.id)?.doneAt ? "is-done" : ""}>
+							<span className="wco-cut">{game.title}</span>
+							<span>
+								{gameState(team, game.id)?.doneAt
+									? "geschafft"
+									: game.type === "counter"
+										? `${gameState(team, game.id)?.count ?? 0} von ${Math.max(1, game.target ?? 1)}`
+										: ""}
+							</span>
+						</li>
+					))}
+				</ul>
+			) : null}
+		</div>
+	);
+}
+
+function Bar({ feed, received, moment }: { feed: TeamFeed; received: number; moment: (WinMoment & { key: number }) | null }) {
+	const { team, challenge } = feed;
+	const started = hasStarted(team);
+	const line = statusLine(feed);
+	return (
+		<div className="wco-panel wco-bar">
+			<TeamClock feed={feed} received={received} />
+			{team.status === "paused" ? <span className="wco-tag">Pause</span> : null}
+			{moment || team.currentGameId ? (
+				<BarFocus feed={feed} moment={moment} />
+			) : (
+				<div>
+					<p className="wco-focus-title" style={{ fontSize: 21 }}>
+						{team.name}
+					</p>
+					{started ? null : <p style={{ color: "var(--muted)", fontSize: 15 }}>{line}</p>}
+				</div>
+			)}
+			<div className="wco-bar-games">
+				<span>
+					<b>
+						{team.done} von {team.total}
+					</b>{" "}
+					geschafft
+				</span>
+				<GameStrip team={team} games={challenge.games} />
+			</div>
+			{started ? (
+				<div className="wco-bar-place">
+					<b className="wco-num">{team.rank}.</b>
+					<span className="wco-cut">{line}</span>
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+function BarFocus({ feed, moment }: { feed: TeamFeed; moment: (WinMoment & { key: number }) | null }) {
+	const current = feed.challenge.games.find((game) => game.id === feed.team.currentGameId);
+	if (moment || !current) return <Focus feed={feed} moment={moment} className="wco-bar-main" />;
+	const state = gameState(feed.team, current.id);
+	const attempt = (state?.tries ?? 0) + 1;
+	return (
+		<div className="wco-bar-main">
+			<p className="wco-focus-title wco-cut">{current.title}</p>
+			<div className="wco-focus-foot">
+				{current.type === "counter" ? <Slots count={state?.count ?? 0} target={Math.max(1, current.target ?? 1)} /> : <span className="wco-cut">{current.goal}</span>}
+				{current.type === "counter" && attempt > 1 ? <span>Versuch {attempt}</span> : null}
+			</div>
+		</div>
+	);
 }
 
 export function WinTeamOverlay({ slug, mode, options }: { slug: string; mode: "main" | "bar"; options: WinOverlayOptions }) {
-	const { data, error, received } = useFeed<TeamFeed>(`/api/obs/winchallenge/${encodeURIComponent(slug)}`);
-	const pot = useFeed<PublicChallenge>(options.showPot ? "/api/obs/winchallenge/leaderboard?limit=1" : "");
-	const now = useNow();
-	const banner = useBanners(data?.team, data?.challenge.games ?? []);
-
-	if (!data)
+	const { data, error, received, moment } = useFeed(`/api/obs/winchallenge/${encodeURIComponent(slug)}`, TEAM_FEED, options.demo);
+	const pot = useFeed(options.showPot && mode === "main" ? "/api/obs/winchallenge/leaderboard?limit=1" : "", BOARD_FEED, false);
+	if (!data) {
 		return error ? (
 			<Frame options={options}>
-				<div className="wco-panel" style={{ fontSize: 14 }}>
+				<div className="wco-panel" style={{ padding: 16 }}>
 					Win Challenge: {error}
 				</div>
 			</Frame>
 		) : null;
-	const { team, challenge } = data;
-	const games = challenge.games;
-	const stateById = new Map(team.games.map((game) => [game.id, game]));
-	const current = games.find((game) => game.id === team.currentGameId);
-	const elapsed = liveElapsed(team, received, now);
-	const timerClass = `wco-timer${team.running ? "" : " is-paused"}`;
-
-	if (mode === "bar") {
-		return (
-			<Frame options={options}>
-				<div className="wco-bar">
-					<span className={timerClass}>{formatElapsed(elapsed)}</span>
-					{stateLabel(team)}
-					<span className="wco-bar-sep" />
-					<span>
-						<div className="wco-bar-label">{current ? "Aktuell" : team.name}</div>
-						<div className="wco-bar-value">
-							{current ? `${current.title}${current.type === "counter" ? ` · ${counterText(current, stateById.get(current.id))}` : ""}` : "Win Challenge"}
-						</div>
-					</span>
-					<span className="wco-bar-sep" />
-					<span>
-						<div className="wco-bar-label">Geschafft</div>
-						<div className="wco-bar-value">
-							{team.done}/{team.total}
-						</div>
-					</span>
-					<span className="wco-bar-sep" />
-					<span>
-						<div className="wco-bar-label">Platz</div>
-						<div className="wco-bar-value">
-							{placeOf(team)} / {data.teamCount}
-						</div>
-					</span>
-				</div>
-			</Frame>
-		);
 	}
-
 	return (
 		<Frame options={options}>
-			<div className="wco-panel" style={{ width: 420 }}>
-				<div className="wco-kicker">{challenge.name}</div>
-				<h1 className="wco-title">{team.name}</h1>
-				<div className="wco-members">
-					{team.members.map((member) => (
-						<span key={member.twitch}>
-							<i className={`wco-dot${member.live ? " is-live" : ""}`} />
-							{member.name}
-						</span>
-					))}
+			{mode === "bar" ? <Bar feed={data} received={received} moment={moment} /> : <Tracker feed={data} received={received} moment={moment} options={options} />}
+			{pot.data ? (
+				<div className="wco-panel" style={{ marginTop: 8, padding: "10px 20px" }}>
+					Im Pot: {pot.data.pot} Subs
 				</div>
-				<div className={timerClass}>{formatElapsed(elapsed)}</div>
-				<div className="wco-state">
-					{stateLabel(team)}
-					<span>
-						{team.done} / {team.total} geschafft · Platz {placeOf(team)}
-					</span>
-				</div>
-				<div className="wco-bar-track">
-					<div className="wco-bar-fill" style={{ width: `${team.total ? (team.done / team.total) * 100 : 0}%` }} />
-				</div>
-				{banner ? (
-					<div key={banner.key} className={`wco-banner${banner.big ? " big" : ""}`}>
-						<b>{banner.big ? `${banner.title} ${formatElapsed(elapsed)}` : banner.title}</b>
-						<span>{banner.sub}</span>
-					</div>
-				) : current ? (
-					<div className="wco-current">
-						<div className="wco-current-game">▶ {current.title}</div>
-						<div className="wco-current-sub">
-							{current.goal}
-							{current.type === "counter" ? ` · ${counterText(current, stateById.get(current.id))}` : ""}
-						</div>
-					</div>
-				) : null}
-				{options.hideList ? null : (
-					<ul className="wco-list">
-						{games.map((game) => {
-							const state = stateById.get(game.id);
-							const done = Boolean(state?.doneAt);
-							const isCurrent = game.id === team.currentGameId;
-							return (
-								<li key={game.id} className={done ? "is-done" : isCurrent ? "is-current" : ""}>
-									<span className="wco-mark">{done ? "✓" : isCurrent ? "▶" : "○"}</span>
-									<span>{game.title}</span>
-									<span className="wco-count">{game.type === "counter" && !done ? `${state?.count ?? 0}/${Math.max(1, game.target ?? 1)}` : ""}</span>
-								</li>
-							);
-						})}
-					</ul>
-				)}
-				{options.showPot && pot.data ? <div className="wco-foot">Pot: {pot.data.pot} Subs</div> : null}
-			</div>
+			) : null}
 		</Frame>
 	);
 }
 
+function rowNote(team: PublicTeam, games: WinGame[]): string {
+	if (team.status === "gave-up") return "aufgegeben";
+	if (team.status === "finished") return "im Ziel";
+	if (!hasStarted(team)) return team.members.map((member) => member.name).join(" + ");
+	const title = team.currentGameId ? (team.gameRules[team.currentGameId]?.title ?? games.find((game) => game.id === team.currentGameId)?.title) : undefined;
+	return [team.status === "paused" ? "Pause" : "", title ?? ""].filter(Boolean).join(", ") || team.members.map((member) => member.name).join(" + ");
+}
+
 export function WinLeaderboardOverlay({ options }: { options: WinOverlayOptions }) {
-	const { data, received } = useFeed<PublicChallenge>(`/api/obs/winchallenge/leaderboard?limit=${options.limit}`);
-	const now = useNow();
+	const { data, received } = useFeed("/api/obs/winchallenge/leaderboard?limit=50", BOARD_FEED, options.demo);
+	const [page, setPage] = useState(0);
+	useEffect(() => {
+		const timer = window.setInterval(() => setPage((current) => current + 1), PAGE_MS);
+		return () => window.clearInterval(timer);
+	}, []);
 	if (!data?.challenge) return null;
+	const { games } = data.challenge;
 	// Half teams cannot play, so they stay off the stream.
 	const teams = data.teams.filter((team) => team.status !== "forming");
+	const slots = leaderboardSlots(teams.length, options.limit, page);
+	// Fixed DOM order: rows move with a transform, so a place change slides instead of jumping.
+	const rows = teams.map((team, index) => ({ team, ...slots[index] })).sort((a, b) => a.team.slug.localeCompare(b.team.slug));
 	return (
 		<Frame options={options}>
-			<div className="wco-panel" style={{ width: 520 }}>
-				<div className="wco-kicker">{data.challenge.name}</div>
-				<h1 className="wco-title" style={{ fontSize: 22 }}>
-					Rangliste
-				</h1>
-				<div style={{ marginTop: 10 }}>
-					{teams.length === 0 ? <div className="wco-foot">Noch keine Teams</div> : null}
-					{teams.map((team) => (
-						<div key={team.slug} className="wco-lb-row">
-							<span className="wco-lb-rank">{placeOf(team)}</span>
-							<span className="wco-lb-name">
-								<i className={`wco-dot${team.members.some((member) => member.live) ? " is-live" : ""}`} />
-								{team.name}
-							</span>
-							<span className="wco-lb-num">
-								{team.done}/{team.total}
-							</span>
-							<span className="wco-lb-num">{team.status === "gave-up" ? "aufgeg." : formatElapsed(liveElapsed(team, received, now))}</span>
-						</div>
-					))}
+			<div className="wco-panel wco-board">
+				<div className="wco-board-head">
+					<img src="/tournament-bear-mark.png" alt="" width={38} height={38} />
+					<h1 className="wco-cut">{data.challenge.name}</h1>
+					<RaceClock view={data} received={received} />
 				</div>
-				{options.showPot ? <div className="wco-foot">Pot: {data.pot} Subs</div> : null}
+				{teams.length === 0 ? <p className="wco-foot">Noch keine Teams</p> : null}
+				<ol className="wco-rows" style={{ height: Math.min(teams.length, options.limit) * ROW_HEIGHT }}>
+					{rows.map(({ team, slot, visible }) => (
+						<li
+							key={team.slug}
+							aria-hidden={!visible}
+							className={`wco-row${visible ? " is-visible" : ""}${team.slug === options.team ? " is-own" : ""}${team.status === "gave-up" ? " is-out" : ""}`}
+							style={{ transform: `translateY(${slot * ROW_HEIGHT}px)` }}
+						>
+							<span className={`wco-num wco-row-place${team.rank === 1 ? " is-first" : ""}`}>{hasStarted(team) ? team.rank : "–"}</span>
+							<div style={{ minWidth: 0 }}>
+								<p className="wco-row-name wco-cut">
+									{team.members.some((member) => member.live) ? <i className="wco-dot" /> : null}
+									{team.name}
+								</p>
+								<p className="wco-row-sub wco-cut">{rowNote(team, games)}</p>
+							</div>
+							<GameStrip team={team} games={games} />
+							{team.status === "finished" ? (
+								<span className="wco-num wco-row-end is-time">{formatElapsed(team.elapsedMs)}</span>
+							) : (
+								<span className="wco-num wco-row-end">
+									{team.done}/{team.total}
+								</span>
+							)}
+						</li>
+					))}
+				</ol>
+				{options.showPot ? <p className="wco-foot">Im Pot: {data.pot} Subs</p> : null}
 			</div>
 		</Frame>
 	);

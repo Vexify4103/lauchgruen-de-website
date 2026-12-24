@@ -5,14 +5,14 @@
 import { after } from "next/server";
 import { handleWinError, winJson } from "@/lib/winchallenge/http";
 import { autoCheckSubs } from "@/lib/winchallenge/subcheck";
-import { buildPublicChallenge } from "@/lib/winchallenge/view";
+import { sharedPublicChallenge } from "@/lib/winchallenge/public-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
 	try {
-		const view = await buildPublicChallenge();
+		const view = await sharedPublicChallenge();
 		if (view.challenge && view.challenge.status !== "open" && view.payouts.done < view.payouts.total) after(autoCheckSubs);
 		return winJson(view);
 	} catch (error) {
