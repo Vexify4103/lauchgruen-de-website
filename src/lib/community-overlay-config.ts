@@ -1,13 +1,44 @@
-const COMMUNITY_OVERLAY_STYLES = ["default", "compact", "session", "banner", "rail", "portrait", "floating", "freeform", "crest", "crest-compact", "score", "strip"] as const;
+const COMMUNITY_OVERLAY_STYLES = [
+	// First generation. No longer offered, but links that streamers already use keep their look.
+	"default",
+	"compact",
+	"session",
+	"banner",
+	"rail",
+	"portrait",
+	"floating",
+	"freeform",
+	"crest",
+	"crest-compact",
+	"score",
+	"strip",
+	"overview",
+	"mini",
+	"wide",
+	"billboard",
+	"tower",
+	"hud",
+] as const;
 export const COMMUNITY_OVERLAY_URL_VERSION = 1;
 export type CommunityOverlayStyle = (typeof COMMUNITY_OVERLAY_STYLES)[number];
 
 /** Styles built around the rank crest and rotating rank/winrate/goal lines. Older styles ignore their extra options. */
 const CREST_STYLES: ReadonlySet<CommunityOverlayStyle> = new Set(["crest", "crest-compact", "score", "strip"]);
-const STYLES_WITHOUT_LIVE_GAME: ReadonlySet<CommunityOverlayStyle> = new Set(["banner", "rail", "portrait", ...CREST_STYLES]);
+/** Cards that show rank, goal, score and games at once. */
+const PANEL_STYLES: ReadonlySet<CommunityOverlayStyle> = new Set(["overview", "mini", "wide", "billboard", "tower", "hud"]);
+const STYLES_WITHOUT_LIVE_GAME: ReadonlySet<CommunityOverlayStyle> = new Set(["banner", "rail", "portrait", "billboard", "tower", ...CREST_STYLES]);
 
 export function isCrestStyle(style: CommunityOverlayStyle) {
 	return CREST_STYLES.has(style);
+}
+
+export function isPanelStyle(style: CommunityOverlayStyle) {
+	return PANEL_STYLES.has(style);
+}
+
+/** Crest and panel styles share their parts, colors, size setting and example data. */
+export function isModernStyle(style: CommunityOverlayStyle) {
+	return isCrestStyle(style) || isPanelStyle(style);
 }
 
 export function supportsLiveGame(style: CommunityOverlayStyle) {
@@ -137,6 +168,32 @@ export const DEFAULT_FREEFORM_LAYOUT: FreeformOverlayElement[] = [
 	},
 ];
 
+/** Start layout for the redrawn blocks, which need less room than the first generation. */
+export const MODERN_FREEFORM_LAYOUT: FreeformOverlayElement[] = (
+	[
+		["identity", 40, 40, 420, 84],
+		["rank", 40, 140, 420, 116],
+		["goal", 40, 272, 420, 96],
+		["session", 980, 40, 260, 210],
+		["liveGame", 980, 266, 260, 180],
+		["history", 40, 580, 700, 100],
+	] as const
+).map(([type, x, y, width, height], index) => ({
+	type,
+	x,
+	y,
+	width,
+	height,
+	zIndex: index + 1,
+	textColor: "",
+	accentColor: "",
+	backgroundColor: "",
+	borderColor: "",
+	backgroundOpacity: 86,
+	showBackground: true,
+	showBorder: true,
+}));
+
 export const COMMUNITY_OVERLAY_GOALS = [
 	{ value: "auto", label: "Automatisch · nächstes Tier" },
 	{ value: "BRONZE", label: "Bronze IV" },
@@ -224,6 +281,8 @@ export type CommunityOverlayConfig = {
 	showScore: boolean;
 	/** Burning wings around the crest. */
 	animateCrest: boolean;
+	/** Only freeform: redrawn blocks. Links from before stay on the first version. */
+	modernBlocks: boolean;
 };
 
 export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
@@ -266,9 +325,10 @@ export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
 	showTag: true,
 	showScore: true,
 	animateCrest: true,
+	modernBlocks: false,
 };
 
-/** Neutral colors for the crest styles, so the rank color carries the design. */
+/** Neutral colors for the crest and panel styles, so the rank color carries the design. */
 export const CREST_STYLE_COLORS = { primary: "#b7f36b", text: "#f4f7f5", background: "#0c1210", border: "#3a4640", backgroundOpacity: 88 } as const;
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -367,6 +427,7 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 	const styleValue = params.get("style") as CommunityOverlayStyle | null;
 	const style = COMMUNITY_OVERLAY_STYLES.includes(styleValue ?? "default") ? (styleValue ?? "default") : "default";
 	const crestStyle = isCrestStyle(style);
+	const modernStyle = isModernStyle(style);
 	const streamer = normalizeTwitchLogin(params.get("streamer") ?? "");
 	const goalValue = params.get("goaltier") as CommunityOverlayGoal | null;
 	const goalStartParam = params.get("goalstart");
@@ -400,8 +461,8 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 		goalStartLabel: (params.get("goalstartlabel") ?? "").trim().slice(0, 32),
 		goalStartLp: Number.isFinite(goalStartLp) ? Math.max(0, Math.min(10_000, Math.round(goalStartLp))) : null,
 		showHistory: enabled(params.get("history"), true),
-		// Without a Twitch channel there is no session. Crest styles then count recent games instead of staying at 0-0.
-		sessionOnly: enabled(params.get("session"), true) && !(crestStyle && !streamer),
+		// Without a Twitch channel there is no session. The newer styles then count recent games instead of staying at 0-0.
+		sessionOnly: enabled(params.get("session"), true) && !(modernStyle && !streamer),
 		historyRows: rows === 2 || rows === 3 ? rows : 1,
 		showLp: enabled(params.get("lp"), true),
 		showBadges: enabled(params.get("badges"), true),
@@ -417,6 +478,7 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 		showTag: enabled(params.get("tag"), true),
 		showScore: enabled(params.get("score"), true),
 		animateCrest: enabled(params.get("fire"), true),
+		modernBlocks: style === "freeform" && params.get("blocks") === "2",
 	};
 }
 
@@ -454,13 +516,16 @@ export function communityOverlayParams(config: CommunityOverlayConfig, preview =
 	});
 	if (config.accountId) params.set("account", config.accountId);
 	else params.set("ingame", config.ingame);
+	if (config.style === "freeform" && config.modernBlocks) params.set("blocks", "2");
 	if (config.style === "freeform") params.set("layout", serializeFreeformLayout(config.freeformLayout));
 	if (isCrestStyle(config.style)) {
 		params.set("modes", config.displayModes.join(","));
 		params.set("interval", String(config.rotationSeconds));
+		params.set("score", config.showScore ? "1" : "0");
+	}
+	if (isModernStyle(config.style)) {
 		params.set("scale", String(config.scale));
 		params.set("tag", config.showTag ? "1" : "0");
-		params.set("score", config.showScore ? "1" : "0");
 		params.set("fire", config.animateCrest ? "1" : "0");
 	}
 	if (config.goalStartScore !== null) params.set("goalstart", String(config.goalStartScore));

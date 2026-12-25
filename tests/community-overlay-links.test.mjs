@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
 import * as overlayConfig from "../src/lib/community-overlay-config.ts";
-import { previewData, overlaySize, withStyle, galleryConfig } from "../src/app/overlay/builder/style-meta.ts";
+import { FEATURED_STYLES, MORE_STYLES, previewData, overlaySize, withStyle, galleryConfig } from "../src/app/overlay/builder/style-meta.ts";
 import { RANK_LABELS, rankCrestVideoUrl } from "../src/components/obs/shared/rank-visuals.ts";
 import { DEMO_OVERLAY_SNAPSHOT } from "../src/lib/community-overlay-demo.ts";
 
@@ -99,6 +99,33 @@ test("the score is still counted when the game history is hidden", async () => {
 test("every rank has a crest video and unranked has none", () => {
 	for (const tier of Object.keys(RANK_LABELS)) assert.ok(existsSync(new URL(`../public${rankCrestVideoUrl(tier)}`, import.meta.url)), tier);
 	assert.equal(rankCrestVideoUrl("UNRANKED"), null);
+});
+
+test("first generation designs are no longer offered, but their links keep working", () => {
+	const offered = [...FEATURED_STYLES, ...MORE_STYLES];
+	for (const style of ["default", "compact", "session", "banner", "rail", "portrait", "floating"]) {
+		assert.ok(!offered.includes(style), style);
+		assert.equal(overlayConfig.parseCommunityOverlayConfig(new URLSearchParams({ style })).style, style);
+	}
+	assert.equal(overlayConfig.parseCommunityOverlayConfig(new URLSearchParams()).style, "default");
+});
+
+test("own layouts from old links keep the old blocks, new ones get the redrawn blocks", () => {
+	const parse = overlayConfig.parseCommunityOverlayConfig;
+	assert.equal(parse(new URLSearchParams("style=freeform")).modernBlocks, false);
+	const picked = withStyle(parse(new URLSearchParams("style=crest")), "freeform");
+	const loaded = parse(overlayConfig.communityOverlayParams(picked));
+	assert.equal(loaded.modernBlocks, true);
+	assert.deepEqual(loaded.freeformLayout, overlayConfig.MODERN_FREEFORM_LAYOUT);
+});
+
+test("every offered design survives the way through its link", () => {
+	for (const style of [...FEATURED_STYLES, ...MORE_STYLES]) {
+		const config = { ...galleryConfig(style), scale: style === "freeform" ? 1 : 1.5, flip: !["freeform", "tower"].includes(style), showTag: style === "freeform" };
+		const loaded = overlayConfig.parseCommunityOverlayConfig(overlayConfig.communityOverlayParams(config));
+		assert.equal(loaded.style, style);
+		for (const key of ["scale", "flip", "showTag", "background"]) assert.equal(loaded[key], config[key], `${style} ${key}`);
+	}
 });
 
 test("design changes keep own colors and reset options the design cannot show", () => {

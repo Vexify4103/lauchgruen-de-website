@@ -6,11 +6,15 @@ import { DEMO_OVERLAY_CLOCK, DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overl
 import { goalProgress } from "@/lib/community-overlay-goal";
 import { CrestOverlay } from "@/components/obs/community/CrestOverlay";
 import { withOpacity } from "@/components/obs/community/color";
+import { ModernBlock, PanelOverlay } from "@/components/obs/community/PanelOverlay";
+import { duration, formatSeconds, liveGameDuration } from "@/components/obs/community/time";
 import { RankPortraitOverlay } from "@/components/obs/shared/RankPortraitOverlay";
 import {
 	FREEFORM_CANVAS,
 	communityOverlayParams,
 	isCrestStyle,
+	isModernStyle,
+	isPanelStyle,
 	parseCommunityOverlayConfig,
 	type CommunityOverlayConfig,
 	type FreeformElementType,
@@ -77,7 +81,7 @@ export function CommunityPerformanceOverlay({
 	// A saved overlay never shows an error on stream. It stays empty until its data is there.
 	if (!config) return null;
 	if (!demo && !config.accountId && !config.ingame) return linkId ? null : <OverlayNotice text="Riot-ID im Overlay-Builder eintragen." />;
-	if (!data) return linkId || (isCrestStyle(config.style) && !preview) ? null : <OverlayNotice text={error || "Overlay wird geladen…"} />;
+	if (!data) return linkId || (isModernStyle(config.style) && !preview) ? null : <OverlayNotice text={error || "Overlay wird geladen…"} />;
 	if (config.hideOutsideLeague && config.streamer && data.online && !data.leagueLive) {
 		return preview ? <OverlayNotice text="Ausgeblendet: Der Twitch-Kanal streamt gerade nicht League of Legends." /> : null;
 	}
@@ -120,6 +124,7 @@ export function CommunityOverlayView({
 	} as CSSProperties;
 
 	if (isCrestStyle(config.style)) return <CrestOverlay data={data} config={config} still={still} />;
+	if (isPanelStyle(config.style)) return <PanelOverlay data={data} config={config} clock={clock} still={still} />;
 	if (config.style === "freeform") return <FreeformOverlay data={data} config={config} style={surfaceStyle} clock={clock} editor={editor} />;
 	if (config.style === "portrait") {
 		return (
@@ -681,7 +686,11 @@ function FreeformOverlay({ data, config, style, clock, editor }: OverlayProps & 
 								{FREEFORM_LABELS[element.type]}
 							</div>
 						) : null}
-						<FreeformElementContent type={element.type} data={data} config={config} clock={clock} />
+						{config.modernBlocks ? (
+							<ModernBlock type={element.type} data={data} config={config} clock={clock} width={element.width} height={element.height} />
+						) : (
+							<FreeformElementContent type={element.type} data={data} config={config} clock={clock} />
+						)}
 						{editor ? (
 							<button
 								type="button"
@@ -1206,25 +1215,4 @@ function sessionLpLabel(data: CommunityObsSnapshot, includeUnit = true) {
 
 function sessionLpTone(data: CommunityObsSnapshot) {
 	return data.lpDeltaAvailable ? data.lpDelta : 0;
-}
-
-function duration(startedAt: string | null, now: number) {
-	if (!startedAt) return "00:00:00";
-	return formatSeconds(Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)));
-}
-
-function liveGameDuration(game: NonNullable<CommunityObsSnapshot["liveGame"]>, now: number) {
-	const observedAt = new Date(game.observedAt).getTime();
-	const elapsedSinceSnapshot = Number.isFinite(observedAt) ? Math.max(0, Math.floor((now - observedAt) / 1000)) : 0;
-	return formatSeconds(game.gameLength + elapsedSinceSnapshot);
-}
-
-function formatSeconds(seconds: number) {
-	const safe = Math.max(0, seconds);
-	const hours = Math.floor(safe / 3600);
-	const minutes = Math.floor((safe % 3600) / 60);
-	const rest = Math.floor(safe % 60);
-	return hours > 0
-		? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`
-		: `${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
 }

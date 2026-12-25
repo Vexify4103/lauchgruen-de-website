@@ -8,6 +8,8 @@ import {
 	OVERLAY_ROTATION_SECONDS,
 	OVERLAY_SCALES,
 	isCrestStyle,
+	isModernStyle,
+	isPanelStyle,
 	supportsLiveGame,
 	type CommunityOverlayConfig,
 	type OverlayDisplayMode,
@@ -15,7 +17,7 @@ import {
 import type { CommunityObsRank } from "@/lib/community-obs";
 import { RANK_LABELS, isApexTier } from "@/components/obs/shared/rank-visuals";
 import { ColorField, Field, Panel, Toggle } from "./controls";
-import { styleColors } from "./style-meta";
+import { maxHistoryRows, styleColors } from "./style-meta";
 
 type SettingsProps = {
 	config: CommunityOverlayConfig;
@@ -29,10 +31,12 @@ const MODE_LABELS: Record<OverlayDisplayMode, string> = { rank: "Rang und LP", w
 export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsProps) {
 	const update = <K extends keyof CommunityOverlayConfig>(key: K, value: CommunityOverlayConfig[K]) => setConfig((current) => ({ ...current, [key]: value }));
 	const crest = isCrestStyle(config.style);
+	const panel = isPanelStyle(config.style);
+	const modern = crest || panel;
 	const freeform = config.style === "freeform";
 	const has = (type: string) => freeform && config.freeformLayout.some((element) => element.type === type);
 	const history = freeform ? has("history") : config.showHistory;
-	const goal = freeform ? has("goal") : crest ? config.displayModes.includes("goal") : config.showGoal;
+	const goal = freeform ? has("goal") : crest ? config.displayModes.includes("goal") : config.showGoal && config.style !== "wide";
 	const liveGame = freeform ? has("liveGame") : config.showLiveGame;
 
 	if (config.style === "portrait")
@@ -47,13 +51,14 @@ export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsPr
 	return (
 		<Panel title="Inhalt" defaultOpen>
 			{crest ? <CrestOptions config={config} setConfig={setConfig} /> : null}
+			{modern ? <ScaleChoice config={config} setConfig={setConfig} /> : null}
 			<div className="grid gap-2">
 				{!crest && !freeform ? (
 					<>
 						<Toggle label="Rang" checked={config.showRank} onChange={(value) => update("showRank", value)} />
 						<Toggle label="Warteschlange" checked={config.showQueue} onChange={(value) => update("showQueue", value)} />
-						<Toggle label="Winrate" checked={config.showWinRate} onChange={(value) => update("showWinRate", value)} />
-						<Toggle label="Rangziel" checked={config.showGoal} onChange={(value) => update("showGoal", value)} />
+						{config.style !== "mini" ? <Toggle label="Winrate" checked={config.showWinRate} onChange={(value) => update("showWinRate", value)} /> : null}
+						{config.style !== "wide" ? <Toggle label="Rangziel" checked={config.showGoal} onChange={(value) => update("showGoal", value)} /> : null}
 					</>
 				) : null}
 				{crest && config.style !== "score" ? <Toggle label="Bilanz" checked={config.showScore} onChange={(value) => update("showScore", value)} /> : null}
@@ -62,9 +67,9 @@ export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsPr
 				<Toggle label="MVP und ACE markieren" checked={config.showBadges} onChange={(value) => update("showBadges", value)} disabled={!history} />
 				<Toggle
 					label="Nur Spiele aus dem laufenden Stream"
-					checked={config.sessionOnly && Boolean(config.streamer || !crest)}
+					checked={config.sessionOnly && Boolean(config.streamer || !modern)}
 					onChange={(value) => update("sessionOnly", value)}
-					disabled={crest && !config.streamer}
+					disabled={modern && !config.streamer}
 				/>
 				{!crest && !freeform && supportsLiveGame(config.style) ? (
 					<Toggle label="Spieler im laufenden Spiel" checked={config.showLiveGame} onChange={(value) => update("showLiveGame", value)} />
@@ -80,11 +85,13 @@ export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsPr
 				{!crest && !freeform ? (
 					<Toggle label="Alle 30 Sekunden das letzte Spiel zeigen" checked={config.rotateLastGame} onChange={(value) => update("rotateLastGame", value)} />
 				) : null}
-				{config.style === "crest" || config.style === "crest-compact" ? (
+				{["crest", "crest-compact", "overview", "tower"].includes(config.style) ? (
 					<Toggle label="Wappen animieren" checked={config.animateCrest} onChange={(value) => update("animateCrest", value)} />
 				) : null}
-				{crest ? <Toggle label="#Tag anzeigen" checked={config.showTag} onChange={(value) => update("showTag", value)} /> : null}
-				{!freeform && config.style !== "crest-compact" ? <Toggle label="Spiegeln" checked={config.flip} onChange={(value) => update("flip", value)} /> : null}
+				{modern ? <Toggle label="#Tag anzeigen" checked={config.showTag} onChange={(value) => update("showTag", value)} /> : null}
+				{!freeform && config.style !== "crest-compact" && config.style !== "tower" ? (
+					<Toggle label="Spiegeln" checked={config.flip} onChange={(value) => update("flip", value)} />
+				) : null}
 			</div>
 			{config.showStreamerParticipants && !crest ? (
 				<p className="builder-note">
@@ -95,12 +102,15 @@ export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsPr
 					erlaubt haben.
 				</p>
 			) : null}
-			{history && config.style !== "strip" ? (
+			{history && config.style !== "strip" && config.style !== "billboard" ? (
 				<Field label="Zeilen für letzte Spiele">
 					<ThemedSelect
-						value={String(Math.min(config.historyRows, config.style === "crest" ? 2 : 3))}
+						value={String(Math.min(config.historyRows, maxHistoryRows(config.style)))}
 						onChange={(value) => update("historyRows", Number(value) as 1 | 2 | 3)}
-						options={(config.style === "crest" ? [1, 2] : [1, 2, 3]).map((rows) => ({ value: String(rows), label: rows === 1 ? "1 Zeile" : `${rows} Zeilen` }))}
+						options={(maxHistoryRows(config.style) === 2 ? [1, 2] : [1, 2, 3]).map((rows) => ({
+							value: String(rows),
+							label: rows === 1 ? "1 Zeile" : `${rows} Zeilen`,
+						}))}
 						ariaLabel="Zeilen für letzte Spiele"
 					/>
 				</Field>
@@ -149,13 +159,18 @@ function CrestOptions({ config, setConfig }: Pick<SettingsProps, "config" | "set
 					onChange={(rotationSeconds) => setConfig((current) => ({ ...current, rotationSeconds }))}
 				/>
 			) : null}
-			<Choice
-				label="Größe in OBS"
-				value={config.scale}
-				options={OVERLAY_SCALES.map((value) => ({ value, label: `${String(value).replace(".", ",")}×` }))}
-				onChange={(scale) => setConfig((current) => ({ ...current, scale }))}
-			/>
 		</>
+	);
+}
+
+function ScaleChoice({ config, setConfig }: Pick<SettingsProps, "config" | "setConfig">) {
+	return (
+		<Choice
+			label="Größe in OBS"
+			value={config.scale}
+			options={OVERLAY_SCALES.map((value) => ({ value, label: `${String(value).replace(".", ",")}×` }))}
+			onChange={(scale) => setConfig((current) => ({ ...current, scale }))}
+		/>
 	);
 }
 
@@ -212,8 +227,8 @@ function GoalFields({ config, setConfig, rank }: Pick<SettingsProps, "config" | 
 
 export function ColorPanel({ config, setConfig }: Pick<SettingsProps, "config" | "setConfig">) {
 	const update = <K extends keyof CommunityOverlayConfig>(key: K, value: CommunityOverlayConfig[K]) => setConfig((current) => ({ ...current, [key]: value }));
-	const crest = isCrestStyle(config.style);
-	const surfaces = config.style !== "floating" && config.style !== "freeform";
+	const modern = isModernStyle(config.style) || config.modernBlocks;
+	const surfaces = config.style !== "floating" && config.style !== "hud" && config.style !== "freeform";
 	if (config.style === "portrait") return null;
 	return (
 		<Panel title="Farben">
@@ -225,9 +240,9 @@ export function ColorPanel({ config, setConfig }: Pick<SettingsProps, "config" |
 			) : null}
 			<div className="grid grid-cols-2 gap-3">
 				<ColorField label="Text" value={config.text} onChange={(value) => update("text", value)} />
-				<ColorField label={crest ? "Zielbalken" : "Primär"} value={config.primary} onChange={(value) => update("primary", value)} />
-				{!crest ? <ColorField label="Sekundär" value={config.secondary} onChange={(value) => update("secondary", value)} /> : null}
-				{!crest ? <ColorField label="Highlight" value={config.highlight} onChange={(value) => update("highlight", value)} /> : null}
+				<ColorField label={modern ? "Zielbalken" : "Primär"} value={config.primary} onChange={(value) => update("primary", value)} />
+				{!modern ? <ColorField label="Sekundär" value={config.secondary} onChange={(value) => update("secondary", value)} /> : null}
+				{!modern ? <ColorField label="Highlight" value={config.highlight} onChange={(value) => update("highlight", value)} /> : null}
 				{config.style === "freeform" || (surfaces && config.showBackground) ? (
 					<ColorField label="Hintergrund" value={config.background} onChange={(value) => update("background", value)} />
 				) : null}
@@ -247,7 +262,7 @@ export function ColorPanel({ config, setConfig }: Pick<SettingsProps, "config" |
 					/>
 				</Field>
 			) : null}
-			{crest ? <p className="builder-note">Der Rang nimmt automatisch die Farbe deines Tiers an.</p> : null}
+			{modern ? <p className="builder-note">Der Rang nimmt automatisch die Farbe deines Tiers an.</p> : null}
 			{config.style === "freeform" ? <p className="builder-note">Einzelne Bausteine können eigene Farben haben.</p> : null}
 			<button type="button" className="button ghost small" onClick={() => setConfig((current) => ({ ...current, ...styleColors(current.style) }))}>
 				Farben zurücksetzen

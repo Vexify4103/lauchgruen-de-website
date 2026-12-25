@@ -4,6 +4,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import {
 	DEFAULT_FREEFORM_LAYOUT,
 	FREEFORM_CANVAS,
+	MODERN_FREEFORM_LAYOUT,
 	FREEFORM_ELEMENT_TYPES,
 	type CommunityOverlayConfig,
 	type FreeformElementType,
@@ -32,6 +33,7 @@ export function useFreeformEditor(config: CommunityOverlayConfig, setConfig: Dis
 	const [snap, setSnap] = useState(true);
 	const [safeArea, setSafeArea] = useState(true);
 	const layout = config.freeformLayout;
+	const startLayout = config.modernBlocks ? MODERN_FREEFORM_LAYOUT : DEFAULT_FREEFORM_LAYOUT;
 
 	function commit(next: Layout, extra: Partial<CommunityOverlayConfig> = {}) {
 		setUndoSteps((steps) => [...steps, copyLayout(layout)].slice(-40));
@@ -59,7 +61,7 @@ export function useFreeformEditor(config: CommunityOverlayConfig, setConfig: Dis
 		add(type: FreeformElementType) {
 			select(type);
 			if (layout.some((element) => element.type === type)) return;
-			const template = DEFAULT_FREEFORM_LAYOUT.find((element) => element.type === type)!;
+			const template = startLayout.find((element) => element.type === type)!;
 			const maxZ = Math.max(0, ...layout.map((element) => element.zIndex));
 			commit([...layout, { ...template, zIndex: Math.min(20, maxZ + 1) }], {
 				...(type === "goal" ? { showGoal: true } : {}),
@@ -71,8 +73,8 @@ export function useFreeformEditor(config: CommunityOverlayConfig, setConfig: Dis
 			select((current) => (current === type ? null : current));
 		},
 		reset() {
-			commit(DEFAULT_FREEFORM_LAYOUT);
-			select(DEFAULT_FREEFORM_LAYOUT[0].type);
+			commit(startLayout);
+			select(startLayout[0].type);
 		},
 		undo() {
 			const previous = undoSteps.at(-1);

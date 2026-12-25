@@ -3,8 +3,12 @@ import {
 	DEFAULT_COMMUNITY_OVERLAY_CONFIG,
 	DEFAULT_FREEFORM_LAYOUT,
 	communityOverlayParams,
+	MODERN_FREEFORM_LAYOUT,
 	isCrestStyle,
+	isModernStyle,
+	isPanelStyle,
 	parseCommunityOverlayConfig,
+	supportsLiveGame,
 	type CommunityOverlayConfig,
 	type CommunityOverlayStyle,
 } from "@/lib/community-overlay-config";
@@ -17,25 +21,48 @@ export const STYLE_META: Record<CommunityOverlayStyle, StyleMeta> = {
 	"crest-compact": { label: "Wappen hoch", description: "Schmal, passt neben die Facecam", width: 240, height: 310 },
 	score: { label: "Session-Karte", description: "Bilanz und LP des Streams", width: 340, height: 210 },
 	strip: { label: "Leiste", description: "Eine Zeile für oben oder unten", width: 960, height: 70 },
-	default: { label: "Standard", description: "Alle Werte in einer Karte", width: 800, height: 520 },
-	compact: { label: "Kompakt", description: "Rang und Werte, klein", width: 540, height: 240 },
-	session: { label: "Session breit", description: "Session-Werte nebeneinander", width: 860, height: 420 },
-	banner: { label: "Banner", description: "Breit, mit Spielen darunter", width: 1220, height: 220 },
-	rail: { label: "Rank Rail", description: "Hoch, für den Bildrand", width: 360, height: 760 },
-	portrait: { label: "Rank-Porträt", description: "Animierter Rahmen in Rangfarbe", width: 340, height: 400 },
-	floating: { label: "Freies HUD", description: "Ohne Hintergrund und Rand", width: 640, height: 420 },
+	overview: { label: "Standard", description: "Alles in einer Karte", width: 620, height: 168 },
+	mini: { label: "Kompakt", description: "Rang, Ziel und Spiele, klein", width: 450, height: 108 },
+	wide: { label: "Session breit", description: "Große Bilanz, Spiele darunter", width: 780, height: 120 },
+	billboard: { label: "Banner", description: "Volle Breite, alles in einer Reihe", width: 1200, height: 110 },
+	tower: { label: "Rank Rail", description: "Hoch, für den Bildrand", width: 300, height: 365 },
+	hud: { label: "Freies HUD", description: "Ohne Hintergrund und Rand", width: 460, height: 170 },
+	// Only reached through links from before December 2026.
+	default: { label: "Standard (alt)", description: "", width: 800, height: 520 },
+	compact: { label: "Kompakt (alt)", description: "", width: 540, height: 400 },
+	session: { label: "Session breit (alt)", description: "", width: 860, height: 420 },
+	banner: { label: "Banner (alt)", description: "", width: 1220, height: 220 },
+	rail: { label: "Rank Rail (alt)", description: "", width: 360, height: 760 },
+	portrait: { label: "Rank-Porträt (alt)", description: "", width: 340, height: 400 },
+	floating: { label: "Freies HUD (alt)", description: "", width: 640, height: 420 },
 	freeform: { label: "Eigenes Layout", description: "Bausteine selbst anordnen", width: 1280, height: 720 },
 };
 
 export const FEATURED_STYLES: CommunityOverlayStyle[] = ["crest", "crest-compact", "score", "strip"];
-export const MORE_STYLES: CommunityOverlayStyle[] = ["default", "compact", "session", "banner", "rail", "portrait", "floating", "freeform"];
+export const MORE_STYLES: CommunityOverlayStyle[] = ["overview", "mini", "wide", "billboard", "tower", "hud", "freeform"];
+
+/** 15 games are loaded, so wide rows are full after two. */
+export function maxHistoryRows(style: CommunityOverlayStyle): 2 | 3 {
+	return ["crest", "overview", "mini", "wide"].includes(style) ? 2 : 3;
+}
 
 /** Browser source size for OBS, large enough for the longest names and all chosen rows. */
 export function overlaySize(config: CommunityOverlayConfig) {
 	const { width, height } = STYLE_META[config.style];
-	if (!isCrestStyle(config.style)) return { width, height };
-	const extraRows = config.showHistory && config.style !== "strip" ? config.historyRows - 1 : 0;
-	return { width: Math.ceil(width * config.scale), height: Math.ceil((height + extraRows * 40) * config.scale) };
+	if (!isModernStyle(config.style)) return { width, height };
+	const rows = config.showHistory ? Math.min(config.historyRows, maxHistoryRows(config.style)) : 0;
+	const extra = isPanelStyle(config.style) ? panelExtraHeight(config, rows) : config.style === "strip" ? 0 : Math.max(0, rows - 1) * 40;
+	return { width: Math.ceil(width * config.scale), height: Math.ceil((height + extra) * config.scale) };
+}
+
+/** Room for the optional parts on top of the base height in STYLE_META. */
+function panelExtraHeight(config: CommunityOverlayConfig, rows: number) {
+	if (config.style === "billboard") return 0;
+	if (config.style === "tower") return Math.max(rows * 5 * 45, config.showGoal ? 150 : 0) + (config.showStreamerParticipants ? 80 : 0);
+	const parts = { overview: [48, 100], mini: [46, 54], wide: [0, 106], hud: [44, 60] }[config.style as "overview"];
+	const live = config.showLiveGame ? 100 : 0;
+	const streamers = config.showStreamerParticipants ? 44 : 0;
+	return (config.showGoal ? parts[0] : 0) + rows * parts[1] + live + streamers;
 }
 
 type OverlayColors = Pick<CommunityOverlayConfig, "primary" | "secondary" | "highlight" | "text" | "background" | "border" | "backgroundOpacity">;
@@ -43,7 +70,7 @@ type OverlayColors = Pick<CommunityOverlayConfig, "primary" | "secondary" | "hig
 export function styleColors(style: CommunityOverlayStyle): OverlayColors {
 	const { primary, secondary, highlight, text, background, border, backgroundOpacity } = DEFAULT_COMMUNITY_OVERLAY_CONFIG;
 	const colors = { primary, secondary, highlight, text, background, border, backgroundOpacity };
-	return isCrestStyle(style) ? { ...colors, ...CREST_STYLE_COLORS } : colors;
+	return isModernStyle(style) || style === "freeform" ? { ...colors, ...CREST_STYLE_COLORS } : colors;
 }
 
 /** Switches the design. Own colors stay, untouched default colors follow the new design. */
@@ -54,10 +81,19 @@ export function withStyle(config: CommunityOverlayConfig, style: CommunityOverla
 		...config,
 		...(untouched ? styleColors(style) : {}),
 		style,
-		...(style === "freeform" || style === "portrait" || isCrestStyle(style) ? { rotateLastGame: false } : {}),
-		...(style === "banner" || style === "rail" || style === "portrait" || isCrestStyle(style) ? { showLiveGame: false } : {}),
+		...(style === "freeform" ? modernFreeform(config) : { modernBlocks: false }),
+		...(style === "freeform" || isCrestStyle(style) ? { rotateLastGame: false } : {}),
+		...(supportsLiveGame(style) ? {} : { showLiveGame: false }),
+		// Rank Rail is centered and has no mirrored version.
+		...(style === "tower" ? { flip: false } : {}),
 		...(isCrestStyle(style) ? { showStreamerParticipants: false } : {}),
 	};
+}
+
+/** The redrawn blocks need other sizes, so an untouched old start layout is swapped as well. */
+function modernFreeform(config: CommunityOverlayConfig): Partial<CommunityOverlayConfig> {
+	const untouched = JSON.stringify(config.freeformLayout) === JSON.stringify(DEFAULT_FREEFORM_LAYOUT);
+	return { modernBlocks: true, ...(untouched ? { freeformLayout: MODERN_FREEFORM_LAYOUT } : {}) };
 }
 
 export function galleryConfig(style: CommunityOverlayStyle): CommunityOverlayConfig {
@@ -78,7 +114,7 @@ export function previewData(data: CommunityObsSnapshot, config: CommunityOverlay
 			? { ...data.liveGame, participants: data.liveGame.participants.map((entry) => (config.showStreamerParticipants ? entry : { ...entry, streamer: null })) }
 			: null;
 	if (example) return { ...data, liveGame };
-	const games = data.games.slice(0, isCrestStyle(config.style) ? 15 : config.historyRows * 5);
+	const games = data.games.slice(0, isModernStyle(config.style) || config.modernBlocks ? 15 : config.historyRows * 5);
 	const sessionWins = games.filter((game) => game.win).length;
 	return { ...data, liveGame, games, sessionWins, sessionLosses: games.length - sessionWins };
 }

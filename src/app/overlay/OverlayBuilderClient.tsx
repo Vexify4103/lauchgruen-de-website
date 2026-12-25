@@ -5,7 +5,7 @@ import { CommunityOverlayView } from "@/components/obs/CommunityPerformanceOverl
 import { PageIntro } from "@/components/site/PageIntro";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { isApexTier } from "@/components/obs/shared/rank-visuals";
-import { COMMUNITY_OVERLAY_REGIONS, isCrestStyle, normalizeTwitchLogin, type CommunityOverlayConfig, type CommunityOverlayStyle } from "@/lib/community-overlay-config";
+import { COMMUNITY_OVERLAY_REGIONS, normalizeTwitchLogin, type CommunityOverlayConfig, type CommunityOverlayStyle } from "@/lib/community-overlay-config";
 import type { CommunityObsSnapshot } from "@/lib/community-obs";
 import { DEMO_OVERLAY_CLOCK, DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overlay-demo";
 import { Field, Toggle, TwitchSearchResult, inputClass, type TwitchLookup, type TwitchLookupUser } from "./builder/controls";
@@ -40,7 +40,7 @@ export function OverlayBuilderClient({
 	const [typedRiotId, setTypedRiotId] = useState(initialConfig.ingame);
 	const [twitchInput, setTwitchInput] = useState(initialConfig.streamer);
 	const [twitchLookup, setTwitchLookup] = useState<TwitchLookup>(initialConfig.streamer ? { status: "loading", login: initialConfig.streamer } : { status: "idle", login: "" });
-	const [showMore, setShowMore] = useState(!isCrestStyle(initialConfig.style));
+	const [showMore, setShowMore] = useState(MORE_STYLES.includes(initialConfig.style));
 	const [backdrop, setBackdrop] = useState<(typeof BACKDROPS)[number]["value"]>("game");
 	const [clock, setClock] = useState(DEMO_OVERLAY_CLOCK);
 	const editor = useFreeformEditor(config, setConfig);
@@ -101,7 +101,7 @@ export function OverlayBuilderClient({
 		setTypedRiotId(next.ingame);
 		setTwitchInput(next.streamer);
 		if (next.streamer !== normalizeTwitchLogin(twitchInput)) setTwitchLookup(next.streamer ? { status: "loading", login: next.streamer } : { status: "idle", login: "" });
-		if (!isCrestStyle(next.style)) setShowMore(true);
+		if (MORE_STYLES.includes(next.style)) setShowMore(true);
 		editor.clearHistory(next.freeformLayout[0]?.type ?? null);
 	}
 
