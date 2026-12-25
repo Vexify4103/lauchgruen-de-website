@@ -1,17 +1,4 @@
-const COMMUNITY_OVERLAY_STYLES = [
-	"default",
-	"compact",
-	"session",
-	"banner",
-	"rail",
-	"portrait",
-	"floating",
-	"freeform",
-	"crest",
-	"crest-compact",
-	"score",
-	"strip",
-] as const;
+const COMMUNITY_OVERLAY_STYLES = ["default", "compact", "session", "banner", "rail", "portrait", "floating", "freeform", "crest", "crest-compact", "score", "strip"] as const;
 export const COMMUNITY_OVERLAY_URL_VERSION = 1;
 export type CommunityOverlayStyle = (typeof COMMUNITY_OVERLAY_STYLES)[number];
 
@@ -235,6 +222,8 @@ export type CommunityOverlayConfig = {
 	scale: number;
 	showTag: boolean;
 	showScore: boolean;
+	/** Burning wings around the crest, from Diamond upwards. */
+	animateCrest: boolean;
 };
 
 export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
@@ -276,6 +265,7 @@ export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
 	scale: 1,
 	showTag: true,
 	showScore: true,
+	animateCrest: true,
 };
 
 /** Neutral colors for the crest styles, so the rank color carries the design. */
@@ -426,6 +416,7 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 		scale: allowedNumber(params.get("scale"), OVERLAY_SCALES, DEFAULT_COMMUNITY_OVERLAY_CONFIG.scale),
 		showTag: enabled(params.get("tag"), true),
 		showScore: enabled(params.get("score"), true),
+		animateCrest: enabled(params.get("fire"), true),
 	};
 }
 
@@ -470,6 +461,7 @@ export function communityOverlayParams(config: CommunityOverlayConfig, preview =
 		params.set("scale", String(config.scale));
 		params.set("tag", config.showTag ? "1" : "0");
 		params.set("score", config.showScore ? "1" : "0");
+		params.set("fire", config.animateCrest ? "1" : "0");
 	}
 	if (config.goalStartScore !== null) params.set("goalstart", String(config.goalStartScore));
 	if (config.goalStartLabel) params.set("goalstartlabel", config.goalStartLabel);

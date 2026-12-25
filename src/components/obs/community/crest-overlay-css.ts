@@ -1,6 +1,6 @@
-/** Styles for the crest overlays. `--i` is the size of the profile icon, every crest measure follows from it. */
+/** Styles for the crest overlays. The crest images have wide empty margins, `overflow: clip` keeps them from adding scrollbars in OBS. `--i` is the size of the profile icon, every crest measure follows from it. */
 export const CREST_OVERLAY_CSS = `
-.cro { --i: 74px; display: flex; width: fit-content; box-sizing: border-box; color: var(--cro-text); font-family: var(--font-dm-sans), "Segoe UI", Arial, sans-serif; font-size: 16px; line-height: 1.25; font-weight: 500; }
+.cro { --i: 74px; display: flex; width: fit-content; overflow: clip; box-sizing: border-box; color: var(--cro-text); font-family: var(--font-dm-sans), "Segoe UI", Arial, sans-serif; font-size: 16px; line-height: 1.25; font-weight: 500; }
 .cro * { box-sizing: border-box; }
 .cro[data-plain="true"] { text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 10px rgba(0,0,0,.85); }
 .cro-num { font-family: var(--font-space-grotesk), "Segoe UI", Arial, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
@@ -10,6 +10,9 @@ export const CREST_OVERLAY_CSS = `
 .cro-emblem { position: relative; flex: none; width: calc(var(--i) * 2.34); height: calc(var(--i) * 2.24); }
 .cro-emblem > * { position: absolute; left: 50%; top: calc(var(--i) * 1.5); transform: translate(-50%, -50%); }
 .cro-emblem .crest { width: calc(var(--i) * 4.4); height: calc(var(--i) * 4.4); max-width: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.55)); }
+/* The wing video lies exactly on the crest. It swells and fades, so the metal below stays visible. */
+.cro-emblem .fire { width: calc(var(--i) * 2.82); height: calc(var(--i) * 3.65); max-width: none; transform: translate(-50%, -59.8%); pointer-events: none; animation: cro-fire 4.6s ease-in-out infinite; }
+@keyframes cro-fire { 0%, 100% { opacity: .4; } 50% { opacity: .88; } }
 .cro-icon { display: grid; place-items: center; overflow: hidden; width: var(--i); height: var(--i); border-radius: 50%; background: #131a17; color: #f4f7f5; font: 700 calc(var(--i) * .44)/1 var(--font-space-grotesk), sans-serif; text-shadow: none; }
 .cro-icon img { width: 100%; height: 100%; object-fit: cover; }
 .cro-icon[data-ring="true"] { box-shadow: 0 0 0 3px var(--cro-rank); }
@@ -91,5 +94,5 @@ export const CREST_OVERLAY_CSS = `
 .crest-strip[data-flip="true"] .cro-panel { flex-direction: row-reverse; padding: 0 9px 0 16px; }
 .crest-strip[data-flip="true"] .cro-score { flex-direction: row-reverse; padding: 0 16px 0 0; border-left: 0; border-right: 1px solid var(--cro-border); }
 
-@media (prefers-reduced-motion: reduce) { .cro-modes > div, .cro-goal i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cro-modes > div, .cro-goal i { transition: none; } .cro-emblem .fire { display: none; } }
 `;

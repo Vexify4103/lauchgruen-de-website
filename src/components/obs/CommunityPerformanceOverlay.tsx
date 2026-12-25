@@ -5,6 +5,7 @@ import type { CommunityObsGame, CommunityObsSnapshot } from "@/lib/community-obs
 import { DEMO_OVERLAY_CLOCK, DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overlay-demo";
 import { goalProgress } from "@/lib/community-overlay-goal";
 import { CrestOverlay } from "@/components/obs/community/CrestOverlay";
+import { withOpacity } from "@/components/obs/community/color";
 import { RankPortraitOverlay } from "@/components/obs/shared/RankPortraitOverlay";
 import {
 	FREEFORM_CANVAS,
@@ -1187,14 +1188,6 @@ function HeroStat({ label, value, tone = 0 }: { label: string; value: string; to
 
 function OverlayNotice({ text }: { text: string }) {
 	return <div className="m-4 inline-flex rounded-2xl border border-white/10 bg-black/70 px-5 py-4 text-sm font-bold text-white/70 backdrop-blur-xl">{text}</div>;
-}
-
-function withOpacity(hex: string, opacity: number) {
-	const value = hex.replace("#", "");
-	const red = Number.parseInt(value.slice(0, 2), 16);
-	const green = Number.parseInt(value.slice(2, 4), 16);
-	const blue = Number.parseInt(value.slice(4, 6), 16);
-	return `rgba(${red}, ${green}, ${blue}, ${opacity / 100})`;
 }
 
 function signed(value: number, suffix = "") {

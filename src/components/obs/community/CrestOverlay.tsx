@@ -4,7 +4,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { CommunityObsSnapshot } from "@/lib/community-obs";
 import { goalProgress } from "@/lib/community-overlay-goal";
 import type { CommunityOverlayConfig, OverlayDisplayMode } from "@/lib/community-overlay-config";
-import { RANK_LABELS, RANK_PALETTES, isApexTier, rankCrestUrl } from "@/components/obs/shared/rank-visuals";
+import { RANK_LABELS, RANK_PALETTES, isApexTier, rankCrestUrl, rankCrestVideoUrl } from "@/components/obs/shared/rank-visuals";
+import { withOpacity } from "./color";
 import { CREST_OVERLAY_CSS } from "./crest-overlay-css";
 
 type Props = { data: CommunityObsSnapshot; config: CommunityOverlayConfig };
@@ -16,7 +17,7 @@ export function CrestOverlay({ data, config, still = false }: Props & { still?: 
 	const style = {
 		"--cro-text": config.text,
 		"--cro-accent": config.primary,
-		"--cro-background": config.showBackground ? `color-mix(in srgb, ${config.background} ${config.backgroundOpacity}%, transparent)` : "transparent",
+		"--cro-background": config.showBackground ? withOpacity(config.background, config.backgroundOpacity) : "transparent",
 		"--cro-border": config.showBorder ? config.border : "transparent",
 		"--cro-rank": (RANK_PALETTES[tier] ?? RANK_PALETTES.UNRANKED).primary,
 		zoom: config.scale === 1 ? undefined : config.scale,
@@ -31,7 +32,7 @@ export function CrestOverlay({ data, config, still = false }: Props & { still?: 
 			<div className={`cro ${className}`} data-flip={config.flip} data-plain={!config.showBackground || config.backgroundOpacity < 40} style={style}>
 				{config.style === "crest" ? (
 					<>
-						<Emblem data={data} tier={tier} />
+						<Emblem data={data} tier={tier} animate={config.animateCrest && !still} />
 						<div className="cro-main">
 							<div className="cro-bar cro-panel">
 								<div className="cro-id">
@@ -50,7 +51,7 @@ export function CrestOverlay({ data, config, still = false }: Props & { still?: 
 					</>
 				) : config.style === "crest-compact" ? (
 					<>
-						<Emblem data={data} tier={tier} />
+						<Emblem data={data} tier={tier} animate={config.animateCrest && !still} />
 						<div className="cro-panel">
 							<Name data={data} config={config} />
 							{modes}
@@ -95,14 +96,16 @@ export function CrestOverlay({ data, config, still = false }: Props & { still?: 
 	);
 }
 
-function Emblem({ data, tier }: { data: CommunityObsSnapshot; tier: string }) {
+function Emblem({ data, tier, animate }: { data: CommunityObsSnapshot; tier: string; animate: boolean }) {
 	const crest = rankCrestUrl(tier);
+	const video = animate ? rankCrestVideoUrl(tier) : null;
 	return (
 		<div className="cro-emblem">
 			<Icon data={data} ring={!crest} />
 			{/* OBS loads Riot images directly from the CDN. */}
 			{/* eslint-disable-next-line @next/next/no-img-element */}
 			{crest ? <img src={crest} alt="" className="crest" /> : null}
+			{video ? <video key={video} src={video} className="fire" autoPlay loop muted playsInline disablePictureInPicture aria-hidden="true" tabIndex={-1} /> : null}
 		</div>
 	);
 }

@@ -59,6 +59,7 @@ test("crest styles keep their own options in the URL", () => {
 		scale: 1.5,
 		showTag: false,
 		showScore: false,
+		animateCrest: false,
 	};
 	assert.deepEqual(parseCommunityOverlayConfig(communityOverlayParams(input)), input);
 });
@@ -69,7 +70,7 @@ test("links from before the crest styles keep their meaning and format", () => {
 	assert.equal(legacy.sessionOnly, true);
 	assert.equal(legacy.background, "#07140d");
 	const params = communityOverlayParams(legacy);
-	for (const key of ["modes", "interval", "scale", "tag", "score"]) assert.equal(params.has(key), false);
+	for (const key of ["modes", "interval", "scale", "tag", "score", "fire"]) assert.equal(params.has(key), false);
 	assert.equal(parseCommunityOverlayConfig(new URLSearchParams("style=compact&session=1")).sessionOnly, true);
 });
 
