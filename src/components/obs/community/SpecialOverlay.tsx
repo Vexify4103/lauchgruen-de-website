@@ -193,7 +193,11 @@ function Climb({ data, config }: SpecialProps) {
 					))}
 				</svg>
 			) : null}
-			<small>{games > 0 ? `Seit Streamstart, ${games} ${games === 1 ? "Spiel" : "Spiele"}` : "Startet mit dem ersten Spiel im Stream"}</small>
+			<small>
+				{games > 0
+					? `${data.lpDeltaAvailable ? "Seit Streamstart" : "Seit Start des Overlays"}, ${games} ${games === 1 ? "Spiel" : "Spiele"}`
+					: "Startet mit dem ersten Spiel im Stream"}
+			</small>
 		</div>
 	);
 }

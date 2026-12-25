@@ -795,12 +795,12 @@ async function sessionLpHistory(session: CommunitySession, accountId: string, ra
 	if (point) {
 		const field = `lp.${accountId}`;
 		// The filter keeps the line in order when two overlays of the same player refresh together.
-		await (
-			await getDb()
-		)
-			.collection<CommunitySession>(SESSION_COLLECTION)
-			.updateOne({ _id: session._id, [`${field}.games`]: { $not: { $gte: point.games } } }, { $push: { [field]: { $each: [point], $slice: -60 } } } as never)
-			.catch(() => undefined);
+		try {
+			const collection = (await getDb()).collection<CommunitySession>(SESSION_COLLECTION);
+			await collection.updateOne({ _id: session._id, [`${field}.games`]: { $not: { $gte: point.games } } }, { $push: { [field]: { $each: [point], $slice: -60 } } } as never);
+		} catch {
+			// The next refresh tries again. A missing point must not hide the overlay.
+		}
 	}
 	return [baseline.score, ...points.map((entry) => entry.score), ...(point ? [point.score] : [])];
 }

@@ -79,7 +79,7 @@ export function CommunityPerformanceOverlay({
 					const linked = json.query ? parseCommunityOverlayConfig(new URLSearchParams(json.query)) : null;
 					if (linked) setLinkedConfig(linked);
 					const design = linked ?? initialConfig;
-					if (design?.style === "alert") announce(design, json);
+					if (design?.style === "alert" && !preview && !test) announce(design, json);
 					setData(json);
 					setError("");
 				}
@@ -95,7 +95,7 @@ export function CommunityPerformanceOverlay({
 			timers.forEach((timer) => window.clearTimeout(timer));
 			window.clearInterval(interval);
 		};
-	}, [endpoint, initialConfig]);
+	}, [endpoint, initialConfig, preview, test]);
 
 	useEffect(() => {
 		if (demo) return;
