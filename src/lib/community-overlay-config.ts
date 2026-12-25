@@ -1,6 +1,40 @@
-export const COMMUNITY_OVERLAY_STYLES = ["default", "compact", "session", "banner", "rail", "portrait", "floating", "freeform"] as const;
+const COMMUNITY_OVERLAY_STYLES = [
+	"default",
+	"compact",
+	"session",
+	"banner",
+	"rail",
+	"portrait",
+	"floating",
+	"freeform",
+	"crest",
+	"crest-compact",
+	"score",
+	"strip",
+] as const;
 export const COMMUNITY_OVERLAY_URL_VERSION = 1;
 export type CommunityOverlayStyle = (typeof COMMUNITY_OVERLAY_STYLES)[number];
+
+/** Styles built around the rank crest and rotating rank/winrate/goal lines. Older styles ignore their extra options. */
+const CREST_STYLES: ReadonlySet<CommunityOverlayStyle> = new Set(["crest", "crest-compact", "score", "strip"]);
+const STYLES_WITHOUT_LIVE_GAME: ReadonlySet<CommunityOverlayStyle> = new Set(["banner", "rail", "portrait", ...CREST_STYLES]);
+
+export function isCrestStyle(style: CommunityOverlayStyle) {
+	return CREST_STYLES.has(style);
+}
+
+export function supportsLiveGame(style: CommunityOverlayStyle) {
+	return !STYLES_WITHOUT_LIVE_GAME.has(style);
+}
+
+function supportsLastGameRotation(style: CommunityOverlayStyle) {
+	return style !== "freeform" && style !== "portrait" && !isCrestStyle(style);
+}
+
+export const OVERLAY_DISPLAY_MODES = ["rank", "winrate", "goal"] as const;
+export type OverlayDisplayMode = (typeof OVERLAY_DISPLAY_MODES)[number];
+export const OVERLAY_ROTATION_SECONDS = [5, 10, 15, 20, 30] as const;
+export const OVERLAY_SCALES = [1, 1.5, 2, 3] as const;
 
 export const FREEFORM_ELEMENT_TYPES = ["identity", "rank", "session", "goal", "history", "liveGame"] as const;
 export type FreeformElementType = (typeof FREEFORM_ELEMENT_TYPES)[number];
@@ -24,12 +58,96 @@ export type FreeformOverlayElement = {
 export const FREEFORM_CANVAS = { width: 1280, height: 720 } as const;
 
 export const DEFAULT_FREEFORM_LAYOUT: FreeformOverlayElement[] = [
-	{ type: "identity", x: 44, y: 38, width: 430, height: 92, zIndex: 1, textColor: "", accentColor: "", backgroundColor: "", borderColor: "", backgroundOpacity: 82, showBackground: true, showBorder: true },
-	{ type: "rank", x: 44, y: 150, width: 360, height: 184, zIndex: 2, textColor: "", accentColor: "", backgroundColor: "", borderColor: "", backgroundOpacity: 82, showBackground: true, showBorder: true },
-	{ type: "goal", x: 424, y: 150, width: 500, height: 126, zIndex: 3, textColor: "", accentColor: "", backgroundColor: "", borderColor: "", backgroundOpacity: 82, showBackground: true, showBorder: true },
-	{ type: "session", x: 944, y: 38, width: 292, height: 238, zIndex: 4, textColor: "", accentColor: "", backgroundColor: "", borderColor: "", backgroundOpacity: 82, showBackground: true, showBorder: true },
-	{ type: "history", x: 44, y: 362, width: 880, height: 306, zIndex: 5, textColor: "", accentColor: "", backgroundColor: "", borderColor: "", backgroundOpacity: 72, showBackground: true, showBorder: true },
-	{ type: "liveGame", x: 944, y: 304, width: 292, height: 364, zIndex: 6, textColor: "", accentColor: "", backgroundColor: "", borderColor: "", backgroundOpacity: 72, showBackground: true, showBorder: true },
+	{
+		type: "identity",
+		x: 44,
+		y: 38,
+		width: 430,
+		height: 92,
+		zIndex: 1,
+		textColor: "",
+		accentColor: "",
+		backgroundColor: "",
+		borderColor: "",
+		backgroundOpacity: 82,
+		showBackground: true,
+		showBorder: true,
+	},
+	{
+		type: "rank",
+		x: 44,
+		y: 150,
+		width: 360,
+		height: 184,
+		zIndex: 2,
+		textColor: "",
+		accentColor: "",
+		backgroundColor: "",
+		borderColor: "",
+		backgroundOpacity: 82,
+		showBackground: true,
+		showBorder: true,
+	},
+	{
+		type: "goal",
+		x: 424,
+		y: 150,
+		width: 500,
+		height: 126,
+		zIndex: 3,
+		textColor: "",
+		accentColor: "",
+		backgroundColor: "",
+		borderColor: "",
+		backgroundOpacity: 82,
+		showBackground: true,
+		showBorder: true,
+	},
+	{
+		type: "session",
+		x: 944,
+		y: 38,
+		width: 292,
+		height: 238,
+		zIndex: 4,
+		textColor: "",
+		accentColor: "",
+		backgroundColor: "",
+		borderColor: "",
+		backgroundOpacity: 82,
+		showBackground: true,
+		showBorder: true,
+	},
+	{
+		type: "history",
+		x: 44,
+		y: 362,
+		width: 880,
+		height: 306,
+		zIndex: 5,
+		textColor: "",
+		accentColor: "",
+		backgroundColor: "",
+		borderColor: "",
+		backgroundOpacity: 72,
+		showBackground: true,
+		showBorder: true,
+	},
+	{
+		type: "liveGame",
+		x: 944,
+		y: 304,
+		width: 292,
+		height: 364,
+		zIndex: 6,
+		textColor: "",
+		accentColor: "",
+		backgroundColor: "",
+		borderColor: "",
+		backgroundOpacity: 72,
+		showBackground: true,
+		showBorder: true,
+	},
 ];
 
 export const COMMUNITY_OVERLAY_GOALS = [
@@ -111,6 +229,12 @@ export type CommunityOverlayConfig = {
 	hideOutsideLeague: boolean;
 	rotateLastGame: boolean;
 	freeformLayout: FreeformOverlayElement[];
+	/** Only crest styles: lines the overlay rotates through, never empty. */
+	displayModes: OverlayDisplayMode[];
+	rotationSeconds: number;
+	scale: number;
+	showTag: boolean;
+	showScore: boolean;
 };
 
 export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
@@ -147,7 +271,15 @@ export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
 	hideOutsideLeague: false,
 	rotateLastGame: false,
 	freeformLayout: DEFAULT_FREEFORM_LAYOUT.map((element) => ({ ...element })),
+	displayModes: ["rank", "winrate", "goal"],
+	rotationSeconds: 10,
+	scale: 1,
+	showTag: true,
+	showScore: true,
 };
+
+/** Neutral colors for the crest styles, so the rank color carries the design. */
+export const CREST_STYLE_COLORS = { primary: "#b7f36b", text: "#f4f7f5", background: "#0c1210", border: "#3a4640", backgroundOpacity: 88 } as const;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -231,10 +363,21 @@ function serializeFreeformLayout(layout: FreeformOverlayElement[]) {
 	);
 }
 
+function parseDisplayModes(value: string | null): OverlayDisplayMode[] {
+	const requested = new Set((value ?? "").split(/[ ,]+/));
+	const modes = OVERLAY_DISPLAY_MODES.filter((mode) => requested.has(mode));
+	return modes.length ? modes : [...DEFAULT_COMMUNITY_OVERLAY_CONFIG.displayModes];
+}
+
+function allowedNumber(value: string | null, allowed: readonly number[], fallback: number) {
+	return allowed.includes(Number(value)) ? Number(value) : fallback;
+}
+
 export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityOverlayConfig {
 	const styleValue = params.get("style") as CommunityOverlayStyle | null;
 	const style = COMMUNITY_OVERLAY_STYLES.includes(styleValue ?? "default") ? (styleValue ?? "default") : "default";
-	const supportsLiveGame = style !== "banner" && style !== "rail" && style !== "portrait";
+	const crestStyle = isCrestStyle(style);
+	const streamer = normalizeTwitchLogin(params.get("streamer") ?? "");
 	const goalValue = params.get("goaltier") as CommunityOverlayGoal | null;
 	const goalStartParam = params.get("goalstart");
 	const goalStartScore = goalStartParam === null ? Number.NaN : Number(goalStartParam);
@@ -242,7 +385,7 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 	const goalStartLp = goalStartLpParam === null ? Number.NaN : Number(goalStartLpParam);
 	const rows = Number(params.get("rows"));
 	return {
-		streamer: normalizeTwitchLogin(params.get("streamer") ?? ""),
+		streamer,
 		ingame: (params.get("ingame") ?? "").trim().slice(0, 64),
 		// Values longer than 64 characters are legacy raw PUUID links. The API
 		// migrates those once to our stable internal account id.
@@ -267,16 +410,22 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 		goalStartLabel: (params.get("goalstartlabel") ?? "").trim().slice(0, 32),
 		goalStartLp: Number.isFinite(goalStartLp) ? Math.max(0, Math.min(10_000, Math.round(goalStartLp))) : null,
 		showHistory: enabled(params.get("history"), true),
-		sessionOnly: enabled(params.get("session"), true),
+		// Without a Twitch channel there is no session. Crest styles then count recent games instead of staying at 0-0.
+		sessionOnly: enabled(params.get("session"), true) && !(crestStyle && !streamer),
 		historyRows: rows === 2 || rows === 3 ? rows : 1,
 		showLp: enabled(params.get("lp"), true),
 		showBadges: enabled(params.get("badges"), true),
 		flip: enabled(params.get("flip"), false),
-		showLiveGame: supportsLiveGame && enabled(params.get("livegame"), false),
-		showStreamerParticipants: enabled(params.get("streamers"), false),
-		hideOutsideLeague: Boolean(normalizeTwitchLogin(params.get("streamer") ?? "")) && enabled(params.get("leagueonly"), false),
-		rotateLastGame: style === "freeform" || style === "portrait" ? false : enabled(params.get("rotate"), false),
+		showLiveGame: supportsLiveGame(style) && enabled(params.get("livegame"), false),
+		showStreamerParticipants: !crestStyle && enabled(params.get("streamers"), false),
+		hideOutsideLeague: Boolean(streamer) && enabled(params.get("leagueonly"), false),
+		rotateLastGame: supportsLastGameRotation(style) && enabled(params.get("rotate"), false),
 		freeformLayout: parseFreeformLayout(params.get("layout")),
+		displayModes: parseDisplayModes(params.get("modes")),
+		rotationSeconds: allowedNumber(params.get("interval"), OVERLAY_ROTATION_SECONDS, DEFAULT_COMMUNITY_OVERLAY_CONFIG.rotationSeconds),
+		scale: allowedNumber(params.get("scale"), OVERLAY_SCALES, DEFAULT_COMMUNITY_OVERLAY_CONFIG.scale),
+		showTag: enabled(params.get("tag"), true),
+		showScore: enabled(params.get("score"), true),
 	};
 }
 
@@ -307,14 +456,21 @@ export function communityOverlayParams(config: CommunityOverlayConfig, preview =
 		lp: config.showLp ? "1" : "0",
 		badges: config.showBadges ? "1" : "0",
 		flip: config.flip ? "1" : "0",
-		livegame: config.style !== "banner" && config.style !== "rail" && config.style !== "portrait" && (config.showLiveGame || freeformTypes?.has("liveGame")) ? "1" : "0",
-		streamers: config.showStreamerParticipants ? "1" : "0",
+		livegame: supportsLiveGame(config.style) && (config.showLiveGame || freeformTypes?.has("liveGame")) ? "1" : "0",
+		streamers: config.showStreamerParticipants && !isCrestStyle(config.style) ? "1" : "0",
 		leagueonly: config.streamer && config.hideOutsideLeague ? "1" : "0",
-		rotate: config.style !== "freeform" && config.style !== "portrait" && config.rotateLastGame ? "1" : "0",
+		rotate: supportsLastGameRotation(config.style) && config.rotateLastGame ? "1" : "0",
 	});
 	if (config.accountId) params.set("account", config.accountId);
 	else params.set("ingame", config.ingame);
 	if (config.style === "freeform") params.set("layout", serializeFreeformLayout(config.freeformLayout));
+	if (isCrestStyle(config.style)) {
+		params.set("modes", config.displayModes.join(","));
+		params.set("interval", String(config.rotationSeconds));
+		params.set("scale", String(config.scale));
+		params.set("tag", config.showTag ? "1" : "0");
+		params.set("score", config.showScore ? "1" : "0");
+	}
 	if (config.goalStartScore !== null) params.set("goalstart", String(config.goalStartScore));
 	if (config.goalStartLabel) params.set("goalstartlabel", config.goalStartLabel);
 	if (config.goalStartLp !== null) params.set("goalstartlp", String(config.goalStartLp));

@@ -1,5 +1,6 @@
 import { CommunityPerformanceOverlay } from "@/components/obs/CommunityPerformanceOverlay";
 import { parseCommunityOverlayConfig } from "@/lib/community-overlay-config";
+import { getLinkedOverlay, isOverlayLinkId } from "@/lib/community-overlay-presets";
 
 export const dynamic = "force-dynamic";
 
@@ -10,16 +11,13 @@ export default async function CommunityObsPage({ searchParams }: { searchParams:
 		if (Array.isArray(value)) value.forEach((entry) => params.append(key, entry));
 		else if (value !== undefined) params.set(key, value);
 	}
+	const linkId = params.get("id");
+	if (linkId !== null) {
+		if (!isOverlayLinkId(linkId)) return null;
+		// If the database is briefly away, the overlay stays empty and gets its design with the next refresh.
+		const linked = await getLinkedOverlay(linkId).catch(() => null);
+		return <CommunityPerformanceOverlay config={linked?.config ?? null} linkId={linkId} />;
+	}
 	const preview = params.has("preview") || params.has("test") || params.getAll("").some((value) => value.toLowerCase() === "test");
-	return (
-		<CommunityPerformanceOverlay
-			config={parseCommunityOverlayConfig(params)}
-			preview={preview}
-			freeformEditorOptions={{
-				grid: params.get("editorgrid") !== "0",
-				snap: params.get("editorsnap") !== "0",
-				safeArea: params.get("editorsafe") !== "0",
-			}}
-		/>
-	);
+	return <CommunityPerformanceOverlay config={parseCommunityOverlayConfig(params)} preview={preview} demo={params.has("demo")} />;
 }

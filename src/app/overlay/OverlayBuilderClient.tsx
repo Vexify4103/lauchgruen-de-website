@@ -1,83 +1,28 @@
 "use client";
 
-import { LoadingOrb } from "@/components/LoadingIndicator";
-
+import { useCallback, useEffect, useState } from "react";
+import { CommunityOverlayView } from "@/components/obs/CommunityPerformanceOverlay";
 import { PageIntro } from "@/components/site/PageIntro";
-
-import { useEffect, useMemo, useState } from "react";
 import { ThemedSelect } from "@/components/ThemedSelect";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import {
-	COMMUNITY_OVERLAY_REGIONS,
-	COMMUNITY_OVERLAY_GOALS,
-	COMMUNITY_OVERLAY_STYLES,
-	DEFAULT_FREEFORM_LAYOUT,
-	FREEFORM_CANVAS,
-	FREEFORM_ELEMENT_TYPES,
-	communityOverlayParams,
-	normalizeTwitchLogin,
-	parseCommunityOverlayConfig,
-	type CommunityOverlayConfig,
-	type FreeformElementType,
-	type FreeformOverlayElement,
-} from "@/lib/community-overlay-config";
+import { isApexTier } from "@/components/obs/shared/rank-visuals";
+import { COMMUNITY_OVERLAY_REGIONS, isCrestStyle, normalizeTwitchLogin, type CommunityOverlayConfig, type CommunityOverlayStyle } from "@/lib/community-overlay-config";
+import type { CommunityObsSnapshot } from "@/lib/community-obs";
+import { DEMO_OVERLAY_CLOCK, DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overlay-demo";
+import { Field, Toggle, TwitchSearchResult, inputClass, type TwitchLookup, type TwitchLookupUser } from "./builder/controls";
+import { FreeformPanel, useFreeformEditor } from "./builder/FreeformPanel";
+import { LinkPanel } from "./builder/LinkPanel";
+import { FitOverlay, GalleryTile } from "./builder/OverlayStage";
+import { ColorPanel, ContentPanel } from "./builder/SettingsPanels";
+import { FEATURED_STYLES, MORE_STYLES, STYLE_META, overlaySize, previewData, withStyle } from "./builder/style-meta";
+import { usePlayerData } from "./builder/use-player-data";
 
-type TwitchLookupUser = { login: string; displayName: string; profileImageUrl: string; description: string };
+const BACKDROPS = [
+	{ value: "game", label: "Spiel" },
+	{ value: "dark", label: "Dunkel" },
+	{ value: "light", label: "Hell" },
+] as const;
 
-type TwitchLookup =
-	| { status: "idle"; login: string }
-	| { status: "loading"; login: string }
-	| { status: "missing"; login: string; message: string }
-	| { status: "error"; login: string; message: string }
-	| { status: "found"; login: string; live: boolean; user: TwitchLookupUser };
-
-type PreviewRank = { tier: string; leaguePoints: number; score: number; label: string };
-type OverlayPreset = { id: string; name: string; query: string; updatedAt: string };
-
-const APEX_TIERS = new Set(["MASTER", "GRANDMASTER", "CHALLENGER"]);
-const RANK_TIER_LABELS: Record<string, string> = {
-	IRON: "Eisen",
-	BRONZE: "Bronze",
-	SILVER: "Silber",
-	GOLD: "Gold",
-	PLATINUM: "Platin",
-	EMERALD: "Smaragd",
-	DIAMOND: "Diamant",
-	MASTER: "Master",
-	GRANDMASTER: "Grandmaster",
-	CHALLENGER: "Challenger",
-};
-
-const STYLE_LABELS: Record<(typeof COMMUNITY_OVERLAY_STYLES)[number], string> = {
-	default: "Standard",
-	compact: "Kompakt",
-	session: "Session",
-	banner: "Banner",
-	rail: "Rank Rail",
-	portrait: "Rank-Porträt",
-	floating: "Freies HUD",
-	freeform: "Free-Format-Builder",
-};
-
-const DIMENSIONS: Record<(typeof COMMUNITY_OVERLAY_STYLES)[number], string> = {
-	default: "800 × 520",
-	compact: "540 × 240",
-	session: "860 × 420",
-	banner: "1220 × 220",
-	rail: "360 × 760",
-	portrait: "340 × 400",
-	floating: "640 × 420",
-	freeform: "1280 × 720",
-};
-
-const FREEFORM_ELEMENT_META: Record<FreeformElementType, { label: string; description: string }> = {
-	identity: { label: "Spieler", description: "Riot-ID und Live-Zeit" },
-	rank: { label: "Rang", description: "Tier, Division und LP" },
-	session: { label: "Session", description: "Bilanz, Winrate und LP" },
-	goal: { label: "Rangziel", description: "Dynamische Fortschrittsleiste" },
-	history: { label: "Matchhistorie", description: "Bis zu 15 letzte Spiele" },
-	liveGame: { label: "Live-Spiel", description: "Teilnehmer des aktuellen Games" },
-};
+const NO_GOAL_START = { goalStartScore: null, goalStartLabel: "", goalStartLp: null };
 
 export function OverlayBuilderClient({
 	initialConfig,
@@ -91,342 +36,87 @@ export function OverlayBuilderClient({
 	accountUrl: string;
 }) {
 	const [config, setConfig] = useState(initialConfig);
-	const [copied, setCopied] = useState(false);
-	const [existingUrl, setExistingUrl] = useState("");
-	const [importMessage, setImportMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
-	const [previewRiotId, setPreviewRiotId] = useState(initialConfig.ingame);
+	// What the user typed. `config.ingame` takes the official spelling once Riot answered, this value does not.
+	const [typedRiotId, setTypedRiotId] = useState(initialConfig.ingame);
 	const [twitchInput, setTwitchInput] = useState(initialConfig.streamer);
-	const [twitchLookup, setTwitchLookup] = useState<TwitchLookup>({ status: "idle", login: "" });
-	const [selectedFreeformElement, setSelectedFreeformElement] = useState<FreeformElementType | null>(initialConfig.freeformLayout[0]?.type ?? null);
-	const [previewRank, setPreviewRank] = useState<PreviewRank | null>(null);
-	const [automaticGoalStart, setAutomaticGoalStart] = useState<{ score: number; label: string; lp: number | null } | null>(null);
-	const [presets, setPresets] = useState<OverlayPreset[]>([]);
-	const [presetName, setPresetName] = useState("");
-	const [presetBusy, setPresetBusy] = useState(false);
-	const [presetSignedIn, setPresetSignedIn] = useState<boolean | null>(null);
-	const [presetMessage, setPresetMessage] = useState("");
-	const [pendingPresetDelete, setPendingPresetDelete] = useState<OverlayPreset | null>(null);
-	const [freeformUndo, setFreeformUndo] = useState<FreeformOverlayElement[][]>([]);
-	const [freeformRedo, setFreeformRedo] = useState<FreeformOverlayElement[][]>([]);
-	const [freeformGrid, setFreeformGrid] = useState(true);
-	const [freeformSnap, setFreeformSnap] = useState(true);
-	const [freeformSafeArea, setFreeformSafeArea] = useState(true);
-	const deferredConfig = useDebouncedValue(config, 650);
-	const deferredPreviewRiotId = useDebouncedValue(previewRiotId, 650);
-	const deferredTwitchInput = useDebouncedValue(twitchInput, 450);
+	const [twitchLookup, setTwitchLookup] = useState<TwitchLookup>(initialConfig.streamer ? { status: "loading", login: initialConfig.streamer } : { status: "idle", login: "" });
+	const [showMore, setShowMore] = useState(!isCrestStyle(initialConfig.style));
+	const [backdrop, setBackdrop] = useState<(typeof BACKDROPS)[number]["value"]>("game");
+	const [clock, setClock] = useState(DEMO_OVERLAY_CLOCK);
+	const editor = useFreeformEditor(config, setConfig);
 
-	const overlayUrl = useMemo(() => `${baseUrl}/obs/community?${communityOverlayParams(config).toString()}`, [baseUrl, config]);
-	const previewUrl = useMemo(() => {
-		// Keep the preview on the explicitly entered Name#Tag while resolving the
-		// canonical Riot ID and stable account id in the background. Automatically
-		// captured goal baselines describe the already rendered rank and therefore
-		// must not force a second iframe load.
-		const usesRiotId = deferredPreviewRiotId.includes("#");
-		const usesAutomaticGoalStart =
-			automaticGoalStart &&
-			deferredConfig.goalStartScore === automaticGoalStart.score &&
-			deferredConfig.goalStartLabel === automaticGoalStart.label &&
-			deferredConfig.goalStartLp === automaticGoalStart.lp;
-		const previewConfig = {
-			...deferredConfig,
-			ingame: usesRiotId ? deferredPreviewRiotId : deferredConfig.ingame,
-			accountId: usesRiotId ? "" : deferredConfig.accountId,
-			...(usesAutomaticGoalStart ? { goalStartScore: null, goalStartLabel: "", goalStartLp: null } : {}),
-		};
-		const params = communityOverlayParams(previewConfig, true);
-		if (previewConfig.style === "freeform") {
-			params.set("editorgrid", freeformGrid ? "1" : "0");
-			params.set("editorsnap", freeformSnap ? "1" : "0");
-			params.set("editorsafe", freeformSafeArea ? "1" : "0");
-		}
-		return `${baseUrl}/obs/community?${params.toString()}`;
-	}, [automaticGoalStart, baseUrl, deferredConfig, deferredPreviewRiotId, freeformGrid, freeformSafeArea, freeformSnap]);
-	const validRiotId = config.ingame.includes("#") && config.ingame.split("#").every((part) => part.trim().length > 0);
-	const stableAccountReady = Boolean(config.accountId);
-	const canCopyOverlay = validRiotId && stableAccountReady;
-	const canPreviewOverlay = validRiotId || stableAccountReady;
-	const supportsLiveGame = config.style !== "banner" && config.style !== "rail" && config.style !== "portrait";
-	const activeFreeformElement = config.freeformLayout.find((element) => element.type === selectedFreeformElement) ?? null;
-	const hasFreeformHistory = config.freeformLayout.some((element) => element.type === "history");
-	const hasFreeformGoal = config.freeformLayout.some((element) => element.type === "goal");
-	const hasFreeformLiveGame = config.freeformLayout.some((element) => element.type === "liveGame");
-	const effectiveRankTier = previewRank?.tier.toUpperCase() ?? rankTierFromLabel(config.goalStartLabel);
-	const usesApexStartLp = effectiveRankTier ? APEX_TIERS.has(effectiveRankTier) : false;
-	const goalStartDescription = effectiveRankTier
-		? usesApexStartLp
-			? `Start · ${config.goalStartLp ?? previewRank?.leaguePoints ?? 0} LP`
-			: `${RANK_TIER_LABELS[effectiveRankTier] ?? effectiveRankTier} IV · 0 LP`
-		: "";
+	const player = usePlayerData({ riotId: typedRiotId, accountId: config.accountId, region: config.region, streamer: config.streamer }, (data) => {
+		setConfig((current) => ({
+			...current,
+			accountId: data.accountId,
+			ingame: data.riotId,
+			...(data.rank
+				? {
+						goalStartScore: current.goalStartScore ?? data.rank.score,
+						goalStartLabel: current.goalStartLabel || data.rank.label,
+						goalStartLp: current.goalStartLp ?? (isApexTier(data.rank.tier.toUpperCase()) ? data.rank.leaguePoints : null),
+					}
+				: {}),
+		}));
+	});
+	const example = !player.data;
+	const data: CommunityObsSnapshot = player.data ?? DEMO_OVERLAY_SNAPSHOT;
+	const size = overlaySize(config);
 
 	useEffect(() => {
-		let cancelled = false;
-		void fetch("/api/overlay/presets", { cache: "no-store" })
-			.then(async (response) => {
-				if (!response.ok) throw new Error("Presets konnten nicht geladen werden.");
-				return response.json() as Promise<{ presets: OverlayPreset[]; signedIn: boolean }>;
-			})
-			.then((result) => {
-				if (cancelled) return;
-				setPresets(result.presets);
-				setPresetSignedIn(result.signedIn);
-			})
-			.catch(() => {
-				if (!cancelled) setPresetSignedIn(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, []);
+		if (example) return;
+		const interval = window.setInterval(() => setClock(Date.now()), 1000);
+		return () => window.clearInterval(interval);
+	}, [example]);
 
 	useEffect(() => {
-		const expectedOrigin = new URL(baseUrl).origin;
-		function receivePreviewMessage(event: MessageEvent) {
-			if (event.origin !== expectedOrigin) return;
-			if (event.data?.type === "community-overlay-rank") {
-				const accountId = typeof event.data.accountId === "string" && /^[a-z\d_-]{12,64}$/i.test(event.data.accountId) ? event.data.accountId : "";
-				const riotId = typeof event.data.riotId === "string" && event.data.riotId.includes("#") ? event.data.riotId.slice(0, 64) : "";
-				if (accountId && riotId) {
-					setConfig((current) => (current.accountId === accountId && current.ingame === riotId ? current : { ...current, accountId, ingame: riotId }));
-				}
-				const score = Number(event.data.score);
-				const label = typeof event.data.label === "string" ? event.data.label.slice(0, 32) : "";
-				const tier = typeof event.data.tier === "string" ? event.data.tier.toUpperCase().slice(0, 20) : "";
-				const leaguePoints = Number(event.data.leaguePoints);
-				if (!Number.isFinite(score) || score < 0 || !label || !tier || !Number.isFinite(leaguePoints) || leaguePoints < 0) return;
-				const nextGoalStartLp = APEX_TIERS.has(tier) ? Math.round(leaguePoints) : null;
-				setPreviewRank({ score, label, tier, leaguePoints: Math.round(leaguePoints) });
-				setAutomaticGoalStart({ score, label, lp: nextGoalStartLp });
-				setConfig((current) => ({
-					...current,
-					goalStartScore: current.goalStartScore ?? score,
-					goalStartLabel: current.goalStartLabel || label,
-					goalStartLp: current.goalStartLp ?? nextGoalStartLp,
-				}));
-				return;
-			}
-			if (event.data?.type === "community-overlay-element-selected" && FREEFORM_ELEMENT_TYPES.includes(event.data.elementType as FreeformElementType)) {
-				setSelectedFreeformElement(event.data.elementType as FreeformElementType);
-				return;
-			}
-			if (event.data?.type === "community-overlay-layout" && Array.isArray(event.data.layout)) {
-				const layout = event.data.layout as FreeformOverlayElement[];
-				if (layout.every((element) => FREEFORM_ELEMENT_TYPES.includes(element.type))) {
-					setConfig((current) => {
-						setFreeformUndo((history) => [...history, current.freeformLayout.map((element) => ({ ...element }))].slice(-40));
-						setFreeformRedo([]);
-						return { ...current, freeformLayout: layout.map((element) => ({ ...element })) };
-					});
-				}
-			}
-		}
-		window.addEventListener("message", receivePreviewMessage);
-		return () => window.removeEventListener("message", receivePreviewMessage);
-	}, [baseUrl]);
-
-	useEffect(() => {
-		const login = normalizeTwitchLogin(deferredTwitchInput);
+		const login = normalizeTwitchLogin(twitchInput);
 		if (!login) return;
-
 		const controller = new AbortController();
 		const timer = window.setTimeout(async () => {
 			try {
 				const response = await fetch(`/api/twitch/status?login=${encodeURIComponent(login)}&scope=overlay`, { signal: controller.signal });
 				if (!response.ok) throw new Error("Twitch-Suche ist gerade nicht verfügbar.");
 				const result = (await response.json()) as { live: boolean; user: TwitchLookupUser | null };
-				if (!result.user) {
-					setTwitchLookup({ status: "missing", login, message: `Kein Twitch-Kanal für @${login} gefunden.` });
-					return;
-				}
-				setTwitchLookup({ status: "found", login, live: result.live, user: result.user });
+				setTwitchLookup(
+					result.user
+						? { status: "found", login, live: result.live, user: result.user }
+						: { status: "missing", login, message: `Kein Twitch-Kanal für @${login} gefunden.` }
+				);
 			} catch (error) {
 				if (controller.signal.aborted) return;
 				setTwitchLookup({ status: "error", login, message: error instanceof Error ? error.message : "Twitch-Kanal konnte nicht gesucht werden." });
 			}
-		}, 450);
-
+		}, 900);
 		return () => {
 			controller.abort();
 			window.clearTimeout(timer);
 		};
-	}, [deferredTwitchInput]);
+	}, [twitchInput]);
 
-	function update<K extends keyof CommunityOverlayConfig>(key: K, value: CommunityOverlayConfig[K]) {
-		setConfig((current) => ({ ...current, [key]: value }));
-	}
+	const pickStyle = useCallback((style: CommunityOverlayStyle) => setConfig((current) => withStyle(current, style)), []);
 
-	function applyOverlayConfig(next: CommunityOverlayConfig) {
+	function loadConfig(next: CommunityOverlayConfig) {
 		setConfig(next);
-		setFreeformUndo([]);
-		setFreeformRedo([]);
-		setPreviewRiotId(next.ingame);
-		setPreviewRank(null);
-		setAutomaticGoalStart(null);
-		setSelectedFreeformElement(next.freeformLayout[0]?.type ?? null);
+		setTypedRiotId(next.ingame);
 		setTwitchInput(next.streamer);
-		setTwitchLookup(next.streamer ? { status: "loading", login: next.streamer } : { status: "idle", login: "" });
-		setCopied(false);
+		if (next.streamer !== normalizeTwitchLogin(twitchInput)) setTwitchLookup(next.streamer ? { status: "loading", login: next.streamer } : { status: "idle", login: "" });
+		if (!isCrestStyle(next.style)) setShowMore(true);
+		editor.clearHistory(next.freeformLayout[0]?.type ?? null);
 	}
 
-	async function savePreset() {
-		if (!canCopyOverlay || !presetName.trim() || presetBusy) return;
-		setPresetBusy(true);
-		setPresetMessage("");
-		try {
-			const response = await fetch("/api/overlay/presets", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ name: presetName.trim(), query: communityOverlayParams(config).toString() }),
-			});
-			const result = (await response.json()) as { preset?: OverlayPreset; message?: string };
-			if (!response.ok || !result.preset) throw new Error(result.message || "Preset konnte nicht gespeichert werden.");
-			setPresets((current) => [result.preset!, ...current.filter((preset) => preset.id !== result.preset!.id)].slice(0, 12));
-			setPresetName("");
-			setPresetMessage("Preset gespeichert.");
-			setPresetSignedIn(true);
-		} catch (error) {
-			setPresetMessage(error instanceof Error ? error.message : "Preset konnte nicht gespeichert werden.");
-		} finally {
-			setPresetBusy(false);
-		}
-	}
-
-	function loadPreset(preset: OverlayPreset) {
-		applyOverlayConfig(parseCommunityOverlayConfig(new URLSearchParams(preset.query)));
-		setPresetMessage(`„${preset.name}“ geladen.`);
-	}
-
-	async function deletePreset(preset: OverlayPreset) {
-		if (presetBusy) return;
-		setPresetBusy(true);
-		setPresetMessage("");
-		try {
-			const response = await fetch(`/api/overlay/presets?id=${encodeURIComponent(preset.id)}`, { method: "DELETE" });
-			if (!response.ok) throw new Error("Preset konnte nicht gelöscht werden.");
-			setPresets((current) => current.filter((entry) => entry.id !== preset.id));
-			setPresetMessage("Preset gelöscht.");
-		} catch (error) {
-			setPresetMessage(error instanceof Error ? error.message : "Preset konnte nicht gelöscht werden.");
-		} finally {
-			setPresetBusy(false);
-		}
-	}
-
-	function updateFreeformElement(type: FreeformElementType, change: Partial<FreeformOverlayElement>) {
-		setConfig((current) => {
-			setFreeformUndo((history) => [...history, current.freeformLayout.map((element) => ({ ...element }))].slice(-40));
-			setFreeformRedo([]);
-			return {
-				...current,
-				freeformLayout: current.freeformLayout.map((element) => (element.type === type ? { ...element, ...change } : element)),
-			};
-		});
-	}
-
-	function addFreeformElement(type: FreeformElementType) {
-		setConfig((current) => {
-			if (current.freeformLayout.some((element) => element.type === type)) return current;
-			setFreeformUndo((history) => [...history, current.freeformLayout.map((element) => ({ ...element }))].slice(-40));
-			setFreeformRedo([]);
-			const template = DEFAULT_FREEFORM_LAYOUT.find((element) => element.type === type)!;
-			const maxZ = Math.max(0, ...current.freeformLayout.map((element) => element.zIndex));
-			return {
-				...current,
-				showGoal: type === "goal" ? true : current.showGoal,
-				showLiveGame: type === "liveGame" ? true : current.showLiveGame,
-				freeformLayout: [...current.freeformLayout, { ...template, zIndex: Math.min(20, maxZ + 1) }],
-			};
-		});
-		setSelectedFreeformElement(type);
-	}
-
-	function removeFreeformElement(type: FreeformElementType) {
-		setConfig((current) => {
-			setFreeformUndo((history) => [...history, current.freeformLayout.map((element) => ({ ...element }))].slice(-40));
-			setFreeformRedo([]);
-			return { ...current, freeformLayout: current.freeformLayout.filter((element) => element.type !== type) };
-		});
-		setSelectedFreeformElement((current) => (current === type ? null : current));
-	}
-
-	function resetFreeformLayout() {
-		setConfig((current) => {
-			setFreeformUndo((history) => [...history, current.freeformLayout.map((element) => ({ ...element }))].slice(-40));
-			setFreeformRedo([]);
-			return { ...current, freeformLayout: DEFAULT_FREEFORM_LAYOUT.map((element) => ({ ...element })) };
-		});
-		setSelectedFreeformElement(DEFAULT_FREEFORM_LAYOUT[0].type);
-	}
-
-	function undoFreeformLayout() {
-		const previous = freeformUndo.at(-1);
-		if (!previous) return;
-		setFreeformRedo((history) => [...history, config.freeformLayout.map((element) => ({ ...element }))].slice(-40));
-		setFreeformUndo((history) => history.slice(0, -1));
-		setConfig((current) => ({ ...current, freeformLayout: previous.map((element) => ({ ...element })) }));
-	}
-
-	function redoFreeformLayout() {
-		const next = freeformRedo.at(-1);
-		if (!next) return;
-		setFreeformUndo((history) => [...history, config.freeformLayout.map((element) => ({ ...element }))].slice(-40));
-		setFreeformRedo((history) => history.slice(0, -1));
-		setConfig((current) => ({ ...current, freeformLayout: next.map((element) => ({ ...element })) }));
-	}
-
-	function moveFreeformLayer(type: FreeformElementType, direction: "front" | "back") {
-		const zValues = config.freeformLayout.map((element) => element.zIndex);
-		updateFreeformElement(type, { zIndex: direction === "front" ? Math.min(20, Math.max(...zValues) + 1) : Math.max(1, Math.min(...zValues) - 1) });
-	}
-
-	function keepFreeformElementSafe(type: FreeformElementType) {
-		const element = config.freeformLayout.find((entry) => entry.type === type);
-		if (!element) return;
-		const margin = 32;
-		updateFreeformElement(type, {
-			x: Math.max(margin, Math.min(element.x, FREEFORM_CANVAS.width - element.width - margin)),
-			y: Math.max(margin, Math.min(element.y, FREEFORM_CANVAS.height - element.height - margin)),
-		});
-	}
-
-	async function copyUrl() {
-		if (!canCopyOverlay) return;
-		await navigator.clipboard.writeText(overlayUrl);
-		setCopied(true);
-		window.setTimeout(() => setCopied(false), 1800);
-	}
-
-	function importOverlayUrl() {
-		const value = existingUrl.trim();
-		if (!value) {
-			setImportMessage({ tone: "error", text: "Bitte füge zuerst deine bestehende Overlay-URL ein." });
-			return;
-		}
-
-		try {
-			const normalized = /^[a-z][a-z\d+.-]*:\/\//i.test(value) || value.startsWith("/") ? value : `https://${value}`;
-			const url = new URL(normalized, baseUrl);
-			if (url.pathname !== "/obs/community" && url.pathname !== "/overlay") {
-				throw new Error("Diese URL gehört nicht zum Community-Overlay-Builder.");
-			}
-			const imported = parseCommunityOverlayConfig(url.searchParams);
-			if (!imported.accountId && !imported.ingame.includes("#")) throw new Error("In dieser URL ist kein Riot-Account gespeichert.");
-
-			applyOverlayConfig(imported);
-			setImportMessage({ tone: "success", text: "Overlay geladen. Du kannst alle Einstellungen jetzt weiterbearbeiten." });
-		} catch (error) {
-			setImportMessage({ tone: "error", text: error instanceof Error ? error.message : "Die Overlay-URL konnte nicht gelesen werden." });
-		}
-	}
+	const tiles = (styles: CommunityOverlayStyle[]) =>
+		styles.map((style) => <GalleryTile key={style} style={style} data={data} example={example} selected={config.style === style} onPick={pickStyle} />);
 
 	return (
 		<div className="text-[var(--text)]">
 			<main id="main-content" tabIndex={-1} className="builder-page">
 				<PageIntro
 					kicker="Kostenlose OBS-Tools"
-					title="Dein Stream. Dein Overlay."
+					title="Dein Rang im Stream"
 					aside={
 						<div className="flex flex-wrap gap-2">
-							<a href={accountUrl} className="button primary small">
+							<a href={accountUrl} className="button ghost small">
 								Streamer-Profil
 							</a>
 							<a href={apexUrl} className="button ghost small">
@@ -435,869 +125,167 @@ export function OverlayBuilderClient({
 						</div>
 					}
 				>
-					Gestalte deine League-Browserquelle mit Rang, Session und Matchhistorie. Die Vorschau zeigt deine Änderungen direkt.
+					Design wählen, Riot-ID eintragen, Link in OBS einfügen. Fertig.
 				</PageIntro>
 
+				<section className="builder-gallery" aria-labelledby="step-style">
+					<div className="builder-gallery-head">
+						<h2 id="step-style" className="builder-step">
+							<span>1</span> Design wählen
+						</h2>
+						<p>{example ? "Mit Beispieldaten" : `Mit den Daten von ${data.riotId}`}</p>
+					</div>
+					<div className="gallery-grid">{tiles(FEATURED_STYLES)}</div>
+					<button type="button" className="button ghost small" aria-expanded={showMore} onClick={() => setShowMore((current) => !current)}>
+						{showMore ? "Weniger Designs" : `${MORE_STYLES.length} weitere Designs`}
+					</button>
+					{showMore ? <div className="gallery-grid">{tiles(MORE_STYLES)}</div> : null}
+				</section>
+
 				<div className="builder-layout">
-					<aside className="builder-controls themed-scrollbar">
-						<div className="rounded-[1.5rem] border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
-							<div className="flex items-center justify-between gap-3">
-								<div>
-									<div className="mt-1 text-sm font-bold">Einstellungen live bearbeiten</div>
-								</div>
-								<span className={`size-2 rounded-full ${validRiotId ? "bg-lime-300" : "bg-amber-300/60"}`} />
-							</div>
-						</div>
-						<Panel kicker="Account" title="Spieler und Stream" defaultOpen>
-							<Field label="Riot-ID" hint="Pflichtfeld · Name#Tag">
-								<input
-									value={config.ingame}
-									onChange={(event) => {
-										setPreviewRank(null);
-										setAutomaticGoalStart(null);
-										setPreviewRiotId(event.target.value);
-										setConfig((current) => ({
-											...current,
-											ingame: event.target.value,
-											accountId: "",
-											goalStartScore: null,
-											goalStartLabel: "",
-											goalStartLp: null,
-										}));
-									}}
-									name="riot-id"
-									autoComplete="off"
-									spellCheck={false}
-									placeholder="Spielername#TAG…"
-									className={inputClass}
-								/>
-							</Field>
-							<Field label="Region" hint="Eine automatische weltweite Namenssuche wäre nicht eindeutig.">
-								<ThemedSelect
-									value={config.region}
-									onChange={(value) => {
-										setPreviewRank(null);
-										setAutomaticGoalStart(null);
-										setConfig((current) => ({ ...current, region: value, goalStartScore: null, goalStartLabel: "", goalStartLp: null }));
-									}}
-									options={COMMUNITY_OVERLAY_REGIONS.map((region) => ({ value: region.value, label: region.label }))}
-									ariaLabel="Riot-Region"
-								/>
-							</Field>
-							<Field label="Twitch-Kanal" hint="Optional · Nutzername oder Profil-URL">
-								<input
-									value={twitchInput}
-									onChange={(event) => {
-										const value = event.target.value;
-										const login = normalizeTwitchLogin(value);
-										setTwitchInput(value);
-										setTwitchLookup(login ? { status: "loading", login } : { status: "idle", login: "" });
-										if (login !== config.streamer) {
-											setConfig((current) => ({ ...current, streamer: "", hideOutsideLeague: false }));
-										}
-									}}
-									name="twitch-channel"
-									autoComplete="off"
-									spellCheck={false}
-									placeholder="kanalname oder twitch.tv/kanalname…"
-									className={inputClass}
-								/>
-							</Field>
-							<TwitchSearchResult
-								lookup={twitchLookup}
-								selectedLogin={config.streamer}
-								onSelect={(user) => {
-									update("streamer", user.login);
-									setTwitchInput(user.login);
+					<section className="builder-panel builder-player" aria-labelledby="step-player">
+						<h2 id="step-player" className="builder-step">
+							<span>2</span> Spieler eintragen
+						</h2>
+						<Field label="Riot-ID" hint="Name#Tag">
+							<input
+								value={config.ingame}
+								onChange={(event) => {
+									const ingame = event.target.value;
+									setTypedRiotId(ingame);
+									setConfig((current) => ({ ...current, ingame, accountId: "", ...NO_GOAL_START }));
 								}}
+								name="riot-id"
+								autoComplete="off"
+								spellCheck={false}
+								placeholder="Spielername#EUW…"
+								aria-describedby="player-status"
+								className={inputClass}
 							/>
+						</Field>
+						<p
+							id="player-status"
+							aria-live="polite"
+							className="builder-message"
+							data-tone={player.status === "error" ? "error" : player.status === "ready" ? "success" : undefined}
+						>
+							{player.status === "loading" ? "Spieler wird geladen…" : null}
+							{player.status === "ready" ? `Gefunden: ${data.riotId}` : null}
+							{player.status === "empty" ? "Den Tag findest du im League-Client neben deinem Namen." : null}
+							{player.status === "error" ? (
+								<>
+									{player.error}{" "}
+									<button type="button" onClick={player.retry} className="underline underline-offset-2">
+										Nochmal versuchen
+									</button>
+								</>
+							) : null}
+						</p>
+						<Field label="Region">
+							<ThemedSelect
+								value={config.region}
+								onChange={(region) => {
+									if (config.ingame.includes("#")) setTypedRiotId(config.ingame);
+									setConfig((current) => ({ ...current, region, accountId: "", ...NO_GOAL_START }));
+								}}
+								options={COMMUNITY_OVERLAY_REGIONS.map((region) => ({ value: region.value, label: region.label }))}
+								ariaLabel="Riot-Region"
+							/>
+						</Field>
+						<Field label="Twitch-Kanal" hint="Optional">
+							<input
+								value={twitchInput}
+								onChange={(event) => {
+									const login = normalizeTwitchLogin(event.target.value);
+									setTwitchInput(event.target.value);
+									setTwitchLookup(login ? { status: "loading", login } : { status: "idle", login: "" });
+									if (login !== config.streamer) setConfig((current) => ({ ...current, streamer: "", hideOutsideLeague: false }));
+								}}
+								name="twitch-channel"
+								autoComplete="off"
+								spellCheck={false}
+								placeholder="Kanalname…"
+								className={inputClass}
+							/>
+						</Field>
+						<TwitchSearchResult
+							lookup={twitchLookup}
+							selectedLogin={config.streamer}
+							onSelect={(user) => {
+								setTwitchInput(user.login);
+								setConfig((current) => ({ ...current, streamer: user.login, sessionOnly: true }));
+							}}
+						/>
+						{config.streamer ? (
 							<Toggle
-								label="Nur bei League of Legends anzeigen"
+								label="Bei anderen Spielen ausblenden"
 								checked={config.hideOutsideLeague}
-								onChange={(value) => update("hideOutsideLeague", value)}
-								disabled={!config.streamer}
+								onChange={(hideOutsideLeague) => setConfig((current) => ({ ...current, hideOutsideLeague }))}
 							/>
-							<p className="text-xs leading-5 text-emerald-100/38">
-								{config.streamer
-									? "Blendet die OBS-Quelle aus, wenn der Kanal live ist, aber eine andere Twitch-Kategorie nutzt."
-									: "Wähle zuerst einen gefundenen Twitch-Kanal aus, um die Kategorie-Erkennung zu aktivieren."}
-							</p>
-							<div className="rounded-2xl border border-[#9146ff]/20 bg-[#9146ff]/[0.1] p-4">
-								<div className="text-xs font-bold text-[#d8c2ff]/65">Streamer-Erkennung</div>
-								<div className="mt-1 text-sm font-bold text-white">Im Live-Spiel violett erscheinen</div>
-								<p className="mt-2 text-xs leading-5 text-emerald-100/52">
-									Verbinde Twitch und verifiziere deine Riot-ID einmalig. Danach kannst du freiwillig erlauben, dass Community-Overlays deinen Twitch-Namen bei
-									Live-Game-Teilnehmern anzeigen.
-								</p>
-								<a
-									href={accountUrl}
-									className="mt-3 inline-flex rounded-xl border border-[#c9a8ff]/25 bg-[#9146ff]/20 px-3 py-2 text-xs font-bold text-[#eadfff] transition hover:bg-[#9146ff]/30"
-								>
-									Verknüpfung verwalten
-								</a>
-							</div>
-						</Panel>
-
-						<Panel kicker="Darstellung" title="Format und Inhalt" defaultOpen>
-							<Field label="Stil">
-								<ThemedSelect
-									value={config.style}
-									onChange={(value) => {
-										const style = value as CommunityOverlayConfig["style"];
-										setConfig((current) => ({
-											...current,
-											style,
-											...(style === "freeform" || style === "portrait" ? { rotateLastGame: false } : {}),
-											...(style === "banner" || style === "rail" || style === "portrait" ? { showLiveGame: false } : {}),
-											...(style === "portrait" && current.streamer ? { hideOutsideLeague: true } : {}),
-										}));
-										if (style === "freeform" && !selectedFreeformElement) setSelectedFreeformElement(config.freeformLayout[0]?.type ?? null);
-									}}
-									options={COMMUNITY_OVERLAY_STYLES.map((style) => ({
-										value: style,
-										label: STYLE_LABELS[style],
-										description: `Empfohlen: ${DIMENSIONS[style]}`,
-									}))}
-									ariaLabel="Overlay-Stil"
-								/>
-							</Field>
-							{config.style === "freeform" ? (
-								<div className="grid gap-2">
-									<div className="rounded-xl border border-cyan-100/12 bg-cyan-200/[0.05] px-3 py-2.5 text-xs leading-5 text-cyan-50/58">
-										In der Vorschau kannst du Bausteine direkt verschieben und am Griff unten rechts skalieren.
-									</div>
-									<Toggle
-										label="Nur aktuelle Stream-Session"
-										checked={config.sessionOnly}
-										onChange={(value) => update("sessionOnly", value)}
-										disabled={!hasFreeformHistory}
-									/>
-									<Toggle
-										label="Berechnete MVP-/ACE-Badges"
-										checked={config.showBadges}
-										onChange={(value) => update("showBadges", value)}
-										disabled={!hasFreeformHistory}
-									/>
-									<Toggle
-										label="Streamer im Live-Spiel anzeigen"
-										checked={config.showStreamerParticipants}
-										onChange={(value) => update("showStreamerParticipants", value)}
-										disabled={!hasFreeformLiveGame}
-									/>
-								</div>
-							) : config.style === "portrait" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-200/[0.05] px-3 py-3 text-xs leading-5 text-cyan-50/58">
-									Profilicon, animierter Rahmen in der aktuellen Rangfarbe und eine wechselnde Zeile für Rang, Session-W/L und Gesamt-W/L. Farben und Inhalt
-									werden automatisch aus den Riot-Daten erzeugt.
-								</div>
-							) : (
-								<div className="grid gap-2">
-									<Toggle label="Rang" checked={config.showRank} onChange={(value) => update("showRank", value)} />
-									<Toggle label="Queue- und Spieltyp" checked={config.showQueue} onChange={(value) => update("showQueue", value)} />
-									<Toggle label="Session-Winrate" checked={config.showWinRate} onChange={(value) => update("showWinRate", value)} />
-									<Toggle label="Fortschritt zum Rangziel" checked={config.showGoal} onChange={(value) => update("showGoal", value)} />
-									<Toggle label="Matchhistorie" checked={config.showHistory} onChange={(value) => update("showHistory", value)} />
-									<Toggle
-										label="Nur aktuelle Stream-Session"
-										checked={config.sessionOnly}
-										onChange={(value) => update("sessionOnly", value)}
-										disabled={!config.showHistory}
-									/>
-									<Toggle label="Session-LP anzeigen" checked={config.showLp} onChange={(value) => update("showLp", value)} />
-									<Toggle
-										label="Berechnete MVP-/ACE-Badges"
-										checked={config.showBadges}
-										onChange={(value) => update("showBadges", value)}
-										disabled={!config.showHistory}
-									/>
-									{supportsLiveGame ? (
-										<Toggle
-											label="Live-Game-Teilnehmer"
-											checked={config.showLiveGame}
-											onChange={(value) =>
-												setConfig((current) => ({
-													...current,
-													showLiveGame: value,
-												}))
-											}
-										/>
-									) : null}
-									<Toggle
-										label="Streamer im aktuellen Spiel anzeigen"
-										checked={config.showStreamerParticipants}
-										onChange={(value) => update("showStreamerParticipants", value)}
-									/>
-									{supportsLiveGame && config.showLiveGame ? (
-										<div className="col-span-full text-xs leading-5 text-emerald-100/42">
-											Erscheint nur während eines von Riot erkannten Live-Spiels. Rollen werden anhand von Smite und Champion-Rollen sortiert.
-										</div>
-									) : null}
-									{config.showStreamerParticipants ? (
-										<div className="col-span-full rounded-xl border border-[#9146ff]/20 bg-[#9146ff]/[0.08] px-3 py-2.5 text-xs leading-5 text-[#d8c2ff]/70">
-											{config.showLiveGame
-												? "Freigegebene Streamer werden violett direkt im Teilnehmerfeld markiert. "
-												: "Ohne Teilnehmerfeld erscheint eine kompakte violette Streamer-Leiste. "}
-											Sichtbar werden nur Spieler, die Twitch verbunden, ihre Riot-ID verifiziert und die öffentliche Anzeige im{" "}
-											<a href={accountUrl} className="font-bold text-white underline decoration-[#c9a8ff]/50 underline-offset-2">
-												Streamer-Profil
-											</a>{" "}
-											freigegeben haben.
-										</div>
-									) : null}
-									<Toggle
-										label="Alle 30 Sek. zur letzten Partie wechseln"
-										checked={config.rotateLastGame}
-										onChange={(value) => update("rotateLastGame", value)}
-									/>
-									{config.rotateLastGame ? (
-										<div className="col-span-full text-xs leading-5 text-emerald-100/42">
-											Ohne vorhandenes Session-Spiel bleibt die normale Overlay-Ansicht dauerhaft sichtbar.
-										</div>
-									) : null}
-									<Toggle label="Layout horizontal spiegeln" checked={config.flip} onChange={(value) => update("flip", value)} />
-								</div>
-							)}
-							{config.style !== "portrait" && (config.showHistory || (config.style === "freeform" && hasFreeformHistory)) ? (
-								<Field label="Zeilen Matchhistorie">
-									<ThemedSelect
-										value={String(config.historyRows)}
-										onChange={(value) => update("historyRows", Number(value) as 1 | 2 | 3)}
-										options={[1, 2, 3].map((rows) => ({
-											value: String(rows),
-											label: `${rows} ${rows === 1 ? "Zeile" : "Zeilen"} · bis zu ${rows * 5} Spiele`,
-										}))}
-										ariaLabel="Zeilen Matchhistorie"
-									/>
-								</Field>
-							) : null}
-							{config.style !== "portrait" && (config.showGoal || (config.style === "freeform" && hasFreeformGoal)) ? (
-								<Field label="Rangziel" hint="Bestimmt Beschriftung und Fortschritt der Leiste">
-									<ThemedSelect
-										value={config.goalTier}
-										onChange={(value) => update("goalTier", value as CommunityOverlayConfig["goalTier"])}
-										options={COMMUNITY_OVERLAY_GOALS.map((goal) => ({ value: goal.value, label: goal.label }))}
-										ariaLabel="Rangziel"
-									/>
-									{goalStartDescription ? <div className="mt-2 text-xs font-bold text-emerald-100/38">Startpunkt: {goalStartDescription}</div> : null}
-									{usesApexStartLp ? (
-										<label className="mt-3 block rounded-xl border border-cyan-100/12 bg-cyan-200/[0.04] p-3">
-											<span className="flex items-center justify-between gap-2 text-xs font-bold text-cyan-50/62">
-												<span>Ausgangs-LP</span>
-												<span className="normal-case tracking-normal text-cyan-50/35">Master+</span>
-											</span>
-											<input
-												type="number"
-												name="goal-start-lp"
-												autoComplete="off"
-												inputMode="numeric"
-												min="0"
-												max="10000"
-												value={config.goalStartLp ?? previewRank?.leaguePoints ?? 0}
-												onChange={(event) => update("goalStartLp", Math.max(0, Math.min(10_000, Number(event.target.value) || 0)))}
-												className="mt-2 h-10 w-full rounded-xl border border-white/10 bg-[#07110c] px-3 font-mono text-sm font-bold text-emerald-50 outline-none [appearance:textfield] focus:border-cyan-200/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-											/>
-											<span className="mt-2 block text-xs leading-5 text-cyan-50/42">Der LP-Stand am Beginn deiner gewünschten Fortschrittsmessung.</span>
-										</label>
-									) : null}
-								</Field>
-							) : null}
-							{config.style !== "portrait" ? (
-								<div className="rounded-xl border border-amber-200/14 bg-amber-200/[0.05] px-3 py-2.5 text-xs leading-5 text-amber-50/55">
-									LP pro einzelner Partie und ein offizieller MVP-/ACE-Status werden von Riot nicht bereitgestellt. Das Overlay zeigt ein LP-Delta, sobald das
-									Tracking rechtzeitig vor dem ersten Session-Spiel aktiv war; Badges sind eine berechnete Performance-Auszeichnung.
-								</div>
-							) : null}
-						</Panel>
-
-						{config.style === "freeform" ? (
-							<Panel kicker="Free Format" title="Bausteine und Position" defaultOpen>
-								<div className="grid grid-cols-2 gap-2">
-									<button
-										type="button"
-										onClick={undoFreeformLayout}
-										disabled={!freeformUndo.length}
-										className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-bold text-emerald-100/65 disabled:opacity-25"
-									>
-										Rückgängig
-									</button>
-									<button
-										type="button"
-										onClick={redoFreeformLayout}
-										disabled={!freeformRedo.length}
-										className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2 text-xs font-bold text-emerald-100/65 disabled:opacity-25"
-									>
-										Wiederholen
-									</button>
-								</div>
-								<div className="grid gap-2 rounded-xl border border-white/8 bg-black/15 p-2">
-									<Toggle label="20-Pixel-Raster" checked={freeformGrid} onChange={setFreeformGrid} />
-									<Toggle label="Am Raster einrasten" checked={freeformSnap} onChange={setFreeformSnap} />
-									<Toggle label="Safe Area anzeigen" checked={freeformSafeArea} onChange={setFreeformSafeArea} />
-								</div>
-								<div className="grid grid-cols-2 gap-2">
-									{FREEFORM_ELEMENT_TYPES.map((type) => {
-										const active = config.freeformLayout.some((element) => element.type === type);
-										const selected = selectedFreeformElement === type;
-										return (
-											<button
-												key={type}
-												type="button"
-												onClick={() => (active ? setSelectedFreeformElement(type) : addFreeformElement(type))}
-												className={`rounded-xl border px-3 py-3 text-left transition ${selected ? "border-cyan-200/55 bg-cyan-200/[0.12]" : active ? "border-lime-200/18 bg-lime-200/[0.06] hover:border-lime-200/35" : "border-dashed border-white/12 bg-black/15 opacity-60 hover:opacity-100"}`}
-											>
-												<span className="block text-xs font-bold text-emerald-50">{FREEFORM_ELEMENT_META[type].label}</span>
-												<span className="mt-1 block text-xs leading-4 text-emerald-100/42">
-													{active ? FREEFORM_ELEMENT_META[type].description : "+ Hinzufügen"}
-												</span>
-											</button>
-										);
-									})}
-								</div>
-
-								{activeFreeformElement ? (
-									<div className="rounded-2xl border border-cyan-100/12 bg-black/18 p-3">
-										<div className="flex items-center justify-between gap-3">
-											<div>
-												<div className="text-xs font-bold text-cyan-100/42">Ausgewählt</div>
-												<div className="mt-1 text-sm font-bold">{FREEFORM_ELEMENT_META[activeFreeformElement.type].label}</div>
-											</div>
-											<button
-												type="button"
-												onClick={() => removeFreeformElement(activeFreeformElement.type)}
-												className="rounded-lg border border-rose-200/18 bg-rose-300/[0.07] px-2.5 py-2 text-xs font-bold text-rose-100/75 transition hover:border-rose-200/35 hover:bg-rose-300/[0.12]"
-											>
-												Entfernen
-											</button>
-										</div>
-
-										<div className="mt-4 grid grid-cols-2 gap-2">
-											<NumberField
-												label="X"
-												value={activeFreeformElement.x}
-												min={0}
-												max={FREEFORM_CANVAS.width - activeFreeformElement.width}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { x: value })}
-											/>
-											<NumberField
-												label="Y"
-												value={activeFreeformElement.y}
-												min={0}
-												max={FREEFORM_CANVAS.height - activeFreeformElement.height}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { y: value })}
-											/>
-											<NumberField
-												label="Breite"
-												value={activeFreeformElement.width}
-												min={150}
-												max={FREEFORM_CANVAS.width - activeFreeformElement.x}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { width: value })}
-											/>
-											<NumberField
-												label="Höhe"
-												value={activeFreeformElement.height}
-												min={72}
-												max={FREEFORM_CANVAS.height - activeFreeformElement.y}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { height: value })}
-											/>
-											<NumberField
-												label="Ebene"
-												value={activeFreeformElement.zIndex}
-												min={1}
-												max={20}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { zIndex: value })}
-											/>
-										</div>
-										<div className="mt-3 grid grid-cols-3 gap-2">
-											<button
-												type="button"
-												onClick={() => moveFreeformLayer(activeFreeformElement.type, "back")}
-												className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-xs font-bold text-emerald-100/58"
-											>
-												Nach hinten
-											</button>
-											<button
-												type="button"
-												onClick={() => keepFreeformElementSafe(activeFreeformElement.type)}
-												className="rounded-xl border border-amber-200/14 bg-amber-200/[0.05] px-2 py-2 text-xs font-bold text-amber-100/65"
-											>
-												Safe Area
-											</button>
-											<button
-												type="button"
-												onClick={() => moveFreeformLayer(activeFreeformElement.type, "front")}
-												className="rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-xs font-bold text-emerald-100/58"
-											>
-												Nach vorne
-											</button>
-										</div>
-
-										<div className="mt-4 grid grid-cols-2 gap-2">
-											<ColorField
-												label="Text"
-												value={activeFreeformElement.textColor || config.text}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { textColor: value })}
-											/>
-											<ColorField
-												label="Akzent"
-												value={activeFreeformElement.accentColor || config.primary}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { accentColor: value })}
-											/>
-											<ColorField
-												label="Hintergrund"
-												value={activeFreeformElement.backgroundColor || config.background}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { backgroundColor: value })}
-											/>
-											<ColorField
-												label="Rand"
-												value={activeFreeformElement.borderColor || config.border}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { borderColor: value })}
-											/>
-										</div>
-										<div className="mt-3 grid gap-2">
-											<Toggle
-												label="Hintergrund"
-												checked={activeFreeformElement.showBackground}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { showBackground: value })}
-											/>
-											<Toggle
-												label="Rahmen"
-												checked={activeFreeformElement.showBorder}
-												onChange={(value) => updateFreeformElement(activeFreeformElement.type, { showBorder: value })}
-											/>
-											{activeFreeformElement.showBackground ? (
-												<Field label="Deckkraft" hint={`${activeFreeformElement.backgroundOpacity}%`}>
-													<input
-														type="range"
-														min="0"
-														max="100"
-														value={activeFreeformElement.backgroundOpacity}
-														onChange={(event) => updateFreeformElement(activeFreeformElement.type, { backgroundOpacity: Number(event.target.value) })}
-														className="w-full accent-cyan-200"
-													/>
-												</Field>
-											) : null}
-										</div>
-										<button
-											type="button"
-											onClick={() =>
-												updateFreeformElement(activeFreeformElement.type, { textColor: "", accentColor: "", backgroundColor: "", borderColor: "" })
-											}
-											className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-bold text-emerald-100/58 transition hover:border-white/20 hover:text-emerald-50"
-										>
-											Globale Farben übernehmen
-										</button>
-									</div>
-								) : (
-									<div className="rounded-xl border border-dashed border-white/12 px-3 py-4 text-center text-xs leading-5 text-emerald-100/42">
-										Wähle einen Baustein aus oder füge einen hinzu.
-									</div>
-								)}
-
-								<button
-									type="button"
-									onClick={resetFreeformLayout}
-									className="w-full rounded-xl border border-amber-200/16 bg-amber-200/[0.05] px-3 py-2.5 text-xs font-bold text-amber-50/68 transition hover:border-amber-200/30 hover:bg-amber-200/[0.09]"
-								>
-									Standardlayout wiederherstellen
-								</button>
-							</Panel>
 						) : null}
-
-						<Panel kicker="Theme" title="Farben und Oberfläche">
-							{config.style === "portrait" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-3 text-xs leading-5 text-cyan-50/50">
-									Der Porträt-Rahmen ist transparent. Leuchten, Rahmen und Statistikfarbe wechseln automatisch passend zu Iron, Bronze, Silber, Gold, Platin,
-									Smaragd, Diamant, Master, Grandmaster oder Challenger.
-								</div>
-							) : null}
-							{config.style !== "portrait" && config.style !== "floating" && config.style !== "freeform" ? (
-								<div className="grid gap-2">
-									<Toggle label="Hintergrund anzeigen" checked={config.showBackground} onChange={(value) => update("showBackground", value)} />
-									<Toggle label="Rahmen anzeigen" checked={config.showBorder} onChange={(value) => update("showBorder", value)} />
-								</div>
-							) : null}
-							{config.style !== "portrait" ? (
-								<div className="grid grid-cols-2 gap-3">
-									<ColorField label="Primär" value={config.primary} onChange={(value) => update("primary", value)} />
-									<ColorField label="Sekundär" value={config.secondary} onChange={(value) => update("secondary", value)} />
-									<ColorField label="Highlight" value={config.highlight} onChange={(value) => update("highlight", value)} />
-									<ColorField label="Text" value={config.text} onChange={(value) => update("text", value)} />
-									{config.style !== "floating" && config.showBackground ? (
-										<ColorField label="Hintergrund" value={config.background} onChange={(value) => update("background", value)} />
-									) : null}
-									{config.style !== "floating" && config.showBorder ? (
-										<ColorField label="Rand" value={config.border} onChange={(value) => update("border", value)} />
-									) : null}
-								</div>
-							) : null}
-							{config.style !== "portrait" && config.style !== "floating" && config.style !== "freeform" && config.showBackground ? (
-								<Field label="Hintergrund-Deckkraft" hint={`${config.backgroundOpacity}%`}>
-									<input
-										type="range"
-										min="0"
-										max="100"
-										value={config.backgroundOpacity}
-										onChange={(event) => update("backgroundOpacity", Number(event.target.value))}
-										className="w-full accent-lime-300"
-									/>
-								</Field>
-							) : config.style === "floating" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-2.5 text-xs leading-5 text-cyan-50/50">
-									Das freie HUD besitzt bewusst weder Hintergrund noch Rand.
-								</div>
-							) : config.style === "freeform" ? (
-								<div className="rounded-xl border border-cyan-100/12 bg-cyan-100/[0.04] px-3 py-2.5 text-xs leading-5 text-cyan-50/50">
-									Diese Farben sind die Standardpalette. Ausgewählte Bausteine können sie individuell überschreiben.
-								</div>
-							) : null}
-						</Panel>
-					</aside>
-
-					<section className="builder-preview">
-						<div className="builder-panel">
-							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-5 py-3.5 sm:px-6">
-								<div>
-									<div className="text-xs font-bold text-cyan-100/48">{config.style === "freeform" ? "Interaktiver Editor" : "Live-Vorschau"}</div>
-									<h2 className="mt-1 text-xl font-bold">{config.style === "freeform" ? "Ziehen, skalieren, gestalten." : "So erscheint es in OBS."}</h2>
-								</div>
-								<div className="flex flex-wrap items-center gap-2">
-									<div className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-xs font-bold text-emerald-100/55">
-										OBS-Größe {DIMENSIONS[config.style]}
-									</div>
-									<button
-										type="button"
-										onClick={copyUrl}
-										aria-disabled={!canCopyOverlay}
-										className={`rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--on-accent)] transition-colors ${canCopyOverlay ? "hover:bg-[var(--accent-strong)]" : "cursor-not-allowed opacity-35"}`}
-									>
-										{copied ? "URL kopiert" : "OBS-URL kopieren"}
-									</button>
-								</div>
-							</div>
-							<div className="themed-scrollbar min-h-[30rem] max-h-[67vh] overflow-auto bg-[linear-gradient(45deg,rgba(255,255,255,0.025)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.025)_75%),linear-gradient(45deg,rgba(255,255,255,0.025)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.025)_75%)] bg-[length:32px_32px] bg-[position:0_0,16px_16px] p-4">
-								{canPreviewOverlay ? (
-									<iframe
-										src={previewUrl}
-										title="Overlay Live Preview"
-										className={`${config.style === "rail" ? "h-[800px]" : config.style === "freeform" ? "h-[720px]" : config.style === "portrait" ? "h-[440px]" : "h-[600px]"} w-[1280px] max-w-none border-0`}
-									/>
-								) : (
-									<div className="grid min-h-[26rem] place-items-center">
-										<div className="max-w-md px-5 py-8 text-center">
-											<div className="mx-auto grid size-12 place-items-center rounded-2xl border border-lime-200/18 bg-lime-200/[0.07] text-xl font-bold text-lime-100">
-												#
-											</div>
-											<h3 className="mt-4 text-xl font-bold text-emerald-50">Riot-ID eingeben</h3>
-											<p className="mt-2 text-sm leading-6 text-emerald-100/52">
-												Sobald eine vollständige Riot-ID im Format Name#Tag eingetragen ist, laden wir hier die Live-Vorschau.
-											</p>
-										</div>
-									</div>
-								)}
-							</div>
-						</div>
-
-						<details className="group mt-3 overflow-hidden rounded-[1.5rem] border border-[var(--line)] bg-[var(--panel)]">
-							<summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3.5 marker:content-none [&::-webkit-details-marker]:hidden">
-								<div className="min-w-0">
-									<div className="text-xs font-bold text-lime-200/58">Browserquelle</div>
-									<h3 className="mt-0.5 truncate text-sm font-bold">URL ansehen oder bestehendes Overlay laden</h3>
-								</div>
-								<span
-									className="grid size-8 shrink-0 place-items-center rounded-xl border border-white/10 bg-black/20 text-emerald-100/55 transition group-open:rotate-180 group-open:border-lime-200/20 group-open:text-lime-100"
-									aria-hidden="true"
-								>
-									<svg viewBox="0 0 20 20" className="size-4" fill="none">
-										<path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-									</svg>
-								</span>
-							</summary>
-							<div className="border-t border-white/8 px-4 pb-4 pt-4">
-								<ConfirmDialog
-									open={Boolean(pendingPresetDelete)}
-									tone="danger"
-									title="Preset löschen?"
-									description={pendingPresetDelete ? `„${pendingPresetDelete.name}“ wird dauerhaft aus deinem Konto entfernt.` : ""}
-									confirmLabel="Preset löschen"
-									cancelLabel="Abbrechen"
-									onConfirm={() => {
-										if (pendingPresetDelete) void deletePreset(pendingPresetDelete);
-										setPendingPresetDelete(null);
-									}}
-									onCancel={() => setPendingPresetDelete(null)}
-								/>
-								<input
-									readOnly
-									name="overlay-url"
-									aria-label="OBS-Browserquellen-URL"
-									value={
-										canCopyOverlay ? overlayUrl : validRiotId ? "Stabile Riot-Account-ID wird ermittelt…" : "Bitte zuerst eine vollständige Riot-ID eingeben."
-									}
-									onFocus={(event) => event.currentTarget.select()}
-									className="w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 font-mono text-xs text-emerald-100/62 outline-none focus:border-lime-200/35"
-								/>
-								<p className="mt-2 text-xs leading-5 text-emerald-100/46">
-									In OBS als Browserquelle einfügen. Die empfohlene Größe steht direkt über der Vorschau.
-								</p>
-
-								<div className="mt-4 border-t border-white/9 pt-4">
-									<div className="flex flex-wrap items-center justify-between gap-2">
-										<div>
-											<div className="text-xs font-bold text-lime-100/52">Meine Presets</div>
-											<p className="mt-1 text-xs text-emerald-100/42">Bis zu zwölf Konfigurationen pro Lauchgruen-Konto.</p>
-										</div>
-										{presetSignedIn === false ? (
-											<a href={accountUrl} className="rounded-xl border border-[#9146ff]/30 bg-[#9146ff]/12 px-3 py-2 text-xs font-bold text-purple-100">
-												Anmelden
-											</a>
-										) : null}
-									</div>
-									{presetSignedIn ? (
-										<>
-											<div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-												<input
-													value={presetName}
-													onChange={(event) => setPresetName(event.target.value)}
-													maxLength={48}
-													name="preset-name"
-													autoComplete="off"
-													aria-label="Preset-Name"
-													placeholder="Preset-Name…"
-													className={inputClass}
-												/>
-												<button
-													type="button"
-													onClick={savePreset}
-													disabled={!canCopyOverlay || !presetName.trim() || presetBusy}
-													className="h-12 rounded-2xl bg-lime-200 px-4 text-xs font-bold text-emerald-950 transition disabled:cursor-not-allowed disabled:opacity-35"
-												>
-													{presetBusy ? "Speichert …" : "Preset speichern"}
-												</button>
-											</div>
-											{presets.length ? (
-												<div className="mt-3 grid gap-2 sm:grid-cols-2">
-													{presets.map((preset) => (
-														<div key={preset.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/9 bg-black/18 p-2">
-															<button
-																type="button"
-																onClick={() => loadPreset(preset)}
-																className="min-w-0 flex-1 truncate rounded-lg px-2 py-2 text-left text-xs font-bold text-emerald-50 transition hover:bg-white/[0.05]"
-															>
-																{preset.name}
-															</button>
-															<button
-																type="button"
-																onClick={() => setPendingPresetDelete(preset)}
-																aria-label={`${preset.name} löschen`}
-																className="grid size-8 shrink-0 place-items-center rounded-lg border border-red-200/12 bg-red-400/[0.05] text-xs font-bold text-red-100/55 transition hover:border-red-200/28 hover:text-red-100"
-															>
-																×
-															</button>
-														</div>
-													))}
-												</div>
-											) : (
-												<p className="mt-3 text-xs text-emerald-100/36">Noch keine Presets gespeichert.</p>
-											)}
-										</>
-									) : null}
-									{presetMessage ? (
-										<p aria-live="polite" className="mt-2 text-xs font-bold text-lime-100/65">
-											{presetMessage}
-										</p>
-									) : null}
-								</div>
-
-								<div className="mt-4 border-t border-white/9 pt-4">
-									<div className="text-xs font-bold text-cyan-100/52">Bestehende URL weiterbearbeiten</div>
-									<form
-										onSubmit={(event) => {
-											event.preventDefault();
-											importOverlayUrl();
-										}}
-										className="mt-2.5 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_auto]"
-									>
-										<input
-											value={existingUrl}
-											onChange={(event) => {
-												setExistingUrl(event.target.value);
-												setImportMessage(null);
-											}}
-											inputMode="url"
-											name="overlay-import-url"
-											autoComplete="off"
-											spellCheck={false}
-											placeholder="https://lauchgruen.de/obs/community?…"
-											aria-label="Bestehende Overlay-URL"
-											className={inputClass}
-										/>
-										<button
-											type="submit"
-											className="h-12 rounded-2xl border border-cyan-100/18 bg-cyan-200/[0.09] px-5 text-xs font-bold text-cyan-50 transition hover:border-cyan-100/38 hover:bg-cyan-200/[0.14]"
-										>
-											URL laden
-										</button>
-									</form>
-									{importMessage ? (
-										<div
-											aria-live="polite"
-											className={`mt-3 rounded-xl border px-3 py-2.5 text-xs font-bold leading-5 ${importMessage.tone === "success" ? "border-lime-200/20 bg-lime-200/[0.07] text-lime-50/75" : "border-rose-200/20 bg-rose-300/[0.07] text-rose-50/75"}`}
-										>
-											{importMessage.text}
-										</div>
-									) : (
-										<p className="mt-2 text-xs leading-5 text-emerald-100/42">
-											Lädt alle Einstellungen direkt aus den URL-Parametern. Es wird nichts gespeichert.
-										</p>
-									)}
-								</div>
-							</div>
-						</details>
 					</section>
+
+					<div className="builder-preview">
+						<section className="builder-panel" aria-label="Vorschau">
+							<div className="stage-head">
+								<strong>{STYLE_META[config.style].label}</strong>
+								<span>
+									{size.width} × {size.height} in OBS
+								</span>
+								<div className="builder-choice" role="group" aria-label="Hintergrund der Vorschau">
+									<div>
+										{BACKDROPS.map((entry) => (
+											<button key={entry.value} type="button" aria-pressed={entry.value === backdrop} onClick={() => setBackdrop(entry.value)}>
+												{entry.label}
+											</button>
+										))}
+									</div>
+								</div>
+							</div>
+							<div className="stage" data-backdrop={backdrop} data-wide={config.style === "freeform"}>
+								<FitOverlay>
+									{(scale) => (
+										<CommunityOverlayView
+											data={previewData(data, config, example)}
+											config={config}
+											clock={example ? DEMO_OVERLAY_CLOCK : clock}
+											editor={
+												config.style === "freeform"
+													? {
+															scale,
+															grid: editor.grid,
+															snap: editor.snap,
+															safeArea: editor.safeArea,
+															selected: editor.selected,
+															onSelect: editor.select,
+															onLayoutChange: (layout) => editor.commit(layout),
+														}
+													: undefined
+											}
+										/>
+									)}
+								</FitOverlay>
+							</div>
+							<p className="stage-note">
+								{config.style === "freeform" ? "Bausteine verschieben oder unten rechts größer ziehen. " : ""}
+								{example
+									? "Beispieldaten. Mit deiner Riot-ID siehst du deine eigenen."
+									: config.sessionOnly && config.streamer
+										? "Hier siehst du deine letzten Spiele. Im Stream zählen nur Spiele seit Streamstart, dazu kommen deine LP."
+										: "Hier siehst du deine echten Daten."}
+							</p>
+						</section>
+						<LinkPanel config={config} ready={Boolean(config.accountId) && player.status === "ready"} baseUrl={baseUrl} onLoad={loadConfig} />
+					</div>
+
+					<div className="builder-custom">
+						<h2 className="builder-step">Anpassen</h2>
+						{config.style === "freeform" ? <FreeformPanel config={config} editor={editor} /> : null}
+						<ContentPanel key={config.style} config={config} setConfig={setConfig} rank={player.data?.rank ?? null} accountUrl={accountUrl} />
+						<ColorPanel config={config} setConfig={setConfig} />
+					</div>
 				</div>
 			</main>
 		</div>
 	);
 }
-
-function useDebouncedValue<T>(value: T, delayMs: number) {
-	const [debounced, setDebounced] = useState(value);
-	useEffect(() => {
-		const timer = window.setTimeout(() => setDebounced(value), delayMs);
-		return () => window.clearTimeout(timer);
-	}, [delayMs, value]);
-	return debounced;
-}
-
-function TwitchSearchResult({ lookup, selectedLogin, onSelect }: { lookup: TwitchLookup; selectedLogin: string; onSelect: (user: TwitchLookupUser) => void }) {
-	if (lookup.status === "idle") {
-		return <p className="text-xs leading-5 text-emerald-100/38">Optional. Ohne Twitch-Kanal werden nur Riot-Daten ohne Stream-Session angezeigt.</p>;
-	}
-	if (lookup.status === "loading") {
-		return (
-			<div aria-live="polite" className="flex items-center gap-2 rounded-xl border border-cyan-100/10 bg-cyan-200/[0.04] px-3 py-2.5 text-xs font-bold text-cyan-50/55">
-				<LoadingOrb state="searching" /> Suche nach @{lookup.login} …
-			</div>
-		);
-	}
-	if (lookup.status === "missing" || lookup.status === "error") {
-		return (
-			<div aria-live="polite" className="rounded-xl border border-rose-200/16 bg-rose-300/[0.06] px-3 py-2.5 text-xs font-bold leading-5 text-rose-50/68">
-				{lookup.message}
-			</div>
-		);
-	}
-
-	const selected = selectedLogin === lookup.user.login;
-	return (
-		<button
-			type="button"
-			onClick={() => onSelect(lookup.user)}
-			className={`group flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
-				selected ? "border-lime-200/35 bg-lime-200/[0.09]" : "border-white/10 bg-black/20 hover:border-cyan-100/28 hover:bg-cyan-200/[0.06]"
-			}`}
-		>
-			{/* Twitch avatars are user-controlled CDN assets and should bypass image optimization here. */}
-			{/* eslint-disable-next-line @next/next/no-img-element */}
-			<img src={lookup.user.profileImageUrl} alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl border border-white/12 object-cover" />
-			<div className="min-w-0 flex-1">
-				<div className="flex items-center gap-2">
-					<span className="truncate text-xs font-bold text-emerald-50">{lookup.user.displayName}</span>
-					<span className={`size-1.5 shrink-0 rounded-full ${lookup.live ? "bg-red-400" : "bg-emerald-100/22"}`} />
-				</div>
-				<div className="mt-1 truncate text-xs font-bold text-emerald-100/40">twitch.tv/{lookup.user.login}</div>
-			</div>
-			<span className={`shrink-0 text-xs font-bold ${selected ? "text-lime-100" : "text-cyan-100/55 group-hover:text-cyan-100"}`}>
-				{selected ? "Ausgewählt" : "Verwenden"}
-			</span>
-		</button>
-	);
-}
-
-function Panel({ kicker, title, children, defaultOpen = false }: { kicker: string; title: string; children: React.ReactNode; defaultOpen?: boolean }) {
-	const [open, setOpen] = useState(defaultOpen);
-	return (
-		<section className="builder-panel" data-open={open}>
-			<button
-				type="button"
-				onClick={() => setOpen((current) => !current)}
-				aria-expanded={open}
-				className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left"
-			>
-				<span className="min-w-0">
-					<span className="panel-kicker">{kicker}</span>
-					<span className="builder-panel-title">{title}</span>
-				</span>
-				<span
-					className={`grid size-8 shrink-0 place-items-center rounded-xl border border-white/10 bg-black/20 text-emerald-100/55 transition ${open ? "rotate-180 border-lime-200/20 text-lime-100" : ""}`}
-					aria-hidden="true"
-				>
-					<svg viewBox="0 0 20 20" className="size-4" fill="none">
-						<path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-					</svg>
-				</span>
-			</button>
-			{open ? <div className="grid gap-4 border-t border-white/8 px-4 pb-4 pt-4">{children}</div> : null}
-		</section>
-	);
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-	return (
-		<label className="grid gap-1.5">
-			<span className="builder-field">
-				<span>{label}</span>
-				{hint ? <small>{hint}</small> : null}
-			</span>
-			{children}
-		</label>
-	);
-}
-
-function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-	return (
-		<label className="rounded-xl border border-white/9 bg-black/20 p-2.5">
-			<span className="text-xs font-bold text-emerald-100/48">{label}</span>
-			<div className="mt-2 flex items-center gap-2">
-				<input type="color" value={value} onChange={(event) => onChange(event.target.value)} className="size-8 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
-				<span className="font-mono text-xs font-bold uppercase text-emerald-100/65">{value}</span>
-			</div>
-		</label>
-	);
-}
-
-function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (value: number) => void }) {
-	return (
-		<label className="rounded-xl border border-white/9 bg-black/20 p-2.5">
-			<span className="text-xs font-bold text-emerald-100/48">{label}</span>
-			<input
-				type="number"
-				inputMode="numeric"
-				autoComplete="off"
-				min={min}
-				max={max}
-				value={value}
-				onChange={(event) => onChange(Math.max(min, Math.min(max, Number(event.target.value) || 0)))}
-				className="mt-1 h-8 w-full appearance-none rounded-lg border border-white/8 bg-black/25 px-2 font-mono text-xs font-bold text-emerald-50 outline-none [appearance:textfield] focus:border-cyan-200/35 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-			/>
-		</label>
-	);
-}
-
-function rankTierFromLabel(label: string) {
-	const normalized = label.trim().toUpperCase();
-	if (!normalized) return "";
-	return Object.keys(RANK_TIER_LABELS).find((tier) => normalized.startsWith(tier) || normalized.startsWith(RANK_TIER_LABELS[tier].toUpperCase())) ?? "";
-}
-
-function Toggle({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-	return (
-		<label className={`builder-toggle ${disabled ? "cursor-not-allowed opacity-45" : ""}`}>
-			<span>{label}</span>
-			<input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-			<span className="relative h-5 w-9 shrink-0 rounded-full border border-white/12 bg-black/35 transition peer-checked:border-lime-200/40 peer-checked:bg-lime-300/25 after:absolute after:left-0.5 after:top-0.5 after:size-3.5 after:rounded-full after:bg-emerald-100/45 after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-lime-100" />
-		</label>
-	);
-}
-
-const inputClass = "builder-input";

@@ -47,3 +47,38 @@ test("styles without participant space disable the live-game panel", () => {
 		assert.equal(parsed.showLiveGame, false);
 	}
 });
+
+test("crest styles keep their own options in the URL", () => {
+	const input = {
+		...DEFAULT_COMMUNITY_OVERLAY_CONFIG,
+		streamer: "lauchgruen",
+		ingame: "LauchgruenTV#EUW",
+		style: "crest",
+		displayModes: ["rank", "goal"],
+		rotationSeconds: 5,
+		scale: 1.5,
+		showTag: false,
+		showScore: false,
+	};
+	assert.deepEqual(parseCommunityOverlayConfig(communityOverlayParams(input)), input);
+});
+
+test("links from before the crest styles keep their meaning and format", () => {
+	const legacy = parseCommunityOverlayConfig(new URLSearchParams("v=1&streamer=lauchgruen&ingame=A%23B&goal=1&history=1&session=1"));
+	assert.equal(legacy.style, "default");
+	assert.equal(legacy.sessionOnly, true);
+	assert.equal(legacy.background, "#07140d");
+	const params = communityOverlayParams(legacy);
+	for (const key of ["modes", "interval", "scale", "tag", "score"]) assert.equal(params.has(key), false);
+	assert.equal(parseCommunityOverlayConfig(new URLSearchParams("style=compact&session=1")).sessionOnly, true);
+});
+
+test("crest styles fall back safely and only count a session with a Twitch channel", () => {
+	const parsed = parseCommunityOverlayConfig(new URLSearchParams("style=strip&modes=foo&interval=1&scale=99&livegame=1&streamers=1&rotate=1&session=1"));
+	assert.deepEqual(parsed.displayModes, ["rank", "winrate", "goal"]);
+	assert.equal(parsed.rotationSeconds, 10);
+	assert.equal(parsed.scale, 1);
+	assert.equal(parsed.showLiveGame || parsed.showStreamerParticipants || parsed.rotateLastGame, false);
+	assert.equal(parsed.sessionOnly, false);
+	assert.equal(parseCommunityOverlayConfig(new URLSearchParams("style=strip&streamer=lauchgruen")).sessionOnly, true);
+});

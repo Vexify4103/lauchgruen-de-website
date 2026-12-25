@@ -2,32 +2,55 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { CommunityObsGame, CommunityObsSnapshot } from "@/lib/community-obs";
+import { DEMO_OVERLAY_CLOCK, DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overlay-demo";
+import { goalProgress } from "@/lib/community-overlay-goal";
+import { CrestOverlay } from "@/components/obs/community/CrestOverlay";
 import { RankPortraitOverlay } from "@/components/obs/shared/RankPortraitOverlay";
-import { FREEFORM_CANVAS, communityOverlayParams, type CommunityOverlayConfig, type FreeformElementType, type FreeformOverlayElement } from "@/lib/community-overlay-config";
+import {
+	FREEFORM_CANVAS,
+	communityOverlayParams,
+	isCrestStyle,
+	parseCommunityOverlayConfig,
+	type CommunityOverlayConfig,
+	type FreeformElementType,
+	type FreeformOverlayElement,
+} from "@/lib/community-overlay-config";
 
+/** Loads one overlay and keeps it fresh. `linkId` overlays also receive their design from the server on every refresh. */
 export function CommunityPerformanceOverlay({
-	config,
+	config: initialConfig,
+	linkId,
 	preview = false,
-	freeformEditorOptions = { grid: true, snap: true, safeArea: true },
+	demo = false,
 }: {
-	config: CommunityOverlayConfig;
+	config: CommunityOverlayConfig | null;
+	linkId?: string;
 	preview?: boolean;
-	freeformEditorOptions?: { grid: boolean; snap: boolean; safeArea: boolean };
+	demo?: boolean;
 }) {
-	const [data, setData] = useState<CommunityObsSnapshot | null>(null);
+	const [linkedConfig, setLinkedConfig] = useState<CommunityOverlayConfig | null>(null);
+	const config = linkedConfig ?? initialConfig;
+	const [data, setData] = useState<CommunityObsSnapshot | null>(demo ? DEMO_OVERLAY_SNAPSHOT : null);
 	const [error, setError] = useState("");
-	const [clock, setClock] = useState(() => Date.now());
-	const endpoint = useMemo(() => `/api/obs/community?${communityOverlayParams(config, preview).toString()}`, [config, preview]);
+	const [clock, setClock] = useState(() => (demo ? DEMO_OVERLAY_CLOCK : Date.now()));
+	const endpoint = useMemo(() => {
+		if (demo) return null;
+		if (linkId) return `/api/obs/community?id=${encodeURIComponent(linkId)}`;
+		return initialConfig ? `/api/obs/community?${communityOverlayParams(initialConfig, preview).toString()}` : null;
+	}, [demo, initialConfig, linkId, preview]);
 
 	useEffect(() => {
+		if (!endpoint) return;
+		const url = endpoint;
 		let cancelled = false;
 		const controller = new AbortController();
 		async function refresh() {
 			try {
-				const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
-				const json = (await response.json()) as CommunityObsSnapshot & { message?: string };
+				const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+				const json = (await response.json()) as CommunityObsSnapshot & { message?: string; query?: string };
 				if (!response.ok) throw new Error(json.message || "Overlay-Daten konnten nicht geladen werden.");
 				if (!cancelled) {
+					if (json.query) setLinkedConfig(parseCommunityOverlayConfig(new URLSearchParams(json.query)));
 					setData(json);
 					setError("");
 				}
@@ -45,26 +68,47 @@ export function CommunityPerformanceOverlay({
 	}, [endpoint]);
 
 	useEffect(() => {
+		if (demo) return;
 		const interval = window.setInterval(() => setClock(Date.now()), 1000);
 		return () => window.clearInterval(interval);
-	}, []);
+	}, [demo]);
 
-	useEffect(() => {
-		if (!preview || !data) return;
-		window.parent.postMessage(
-			{
-				type: "community-overlay-rank",
-				accountId: data.accountId,
-				riotId: data.riotId,
-				score: data.rank?.score ?? null,
-				label: data.rank?.label ?? "",
-				tier: data.rank?.tier ?? "",
-				leaguePoints: data.rank?.leaguePoints ?? null,
-			},
-			window.location.origin
-		);
-	}, [data, preview]);
+	// A saved overlay never shows an error on stream. It stays empty until its data is there.
+	if (!config) return null;
+	if (!demo && !config.accountId && !config.ingame) return linkId ? null : <OverlayNotice text="Riot-ID im Overlay-Builder eintragen." />;
+	if (!data) return linkId || (isCrestStyle(config.style) && !preview) ? null : <OverlayNotice text={error || "Overlay wird geladen…"} />;
+	if (config.hideOutsideLeague && config.streamer && data.online && !data.leagueLive) {
+		return preview ? <OverlayNotice text="Ausgeblendet: Der Twitch-Kanal streamt gerade nicht League of Legends." /> : null;
+	}
+	return <CommunityOverlayView data={data} config={config} clock={clock} />;
+}
 
+type FreeformEditor = {
+	grid: boolean;
+	snap: boolean;
+	safeArea: boolean;
+	/** Size of the preview on screen relative to the real overlay. */
+	scale: number;
+	selected: FreeformElementType | null;
+	onSelect: (type: FreeformElementType) => void;
+	onLayoutChange: (layout: FreeformOverlayElement[]) => void;
+};
+
+/** Draws one overlay from data that is already loaded. OBS, the builder preview and the gallery all use this. */
+export function CommunityOverlayView({
+	data,
+	config,
+	clock,
+	still = false,
+	editor,
+}: {
+	data: CommunityObsSnapshot;
+	config: CommunityOverlayConfig;
+	clock: number;
+	/** No rotation, for small gallery pictures. */
+	still?: boolean;
+	editor?: FreeformEditor;
+}) {
 	const surfaceStyle = {
 		"--overlay-primary": config.primary,
 		"--overlay-secondary": config.secondary,
@@ -74,13 +118,8 @@ export function CommunityPerformanceOverlay({
 		"--overlay-border": config.showBorder ? config.border : "transparent",
 	} as CSSProperties;
 
-	if (!config.accountId && !config.ingame) return <OverlayNotice text="Riot-ID im Overlay-Builder eintragen." />;
-	if (!data) return <OverlayNotice text={error || "Overlay wird geladen…"} />;
-	if (config.hideOutsideLeague && config.streamer && data.online && !data.leagueLive) {
-		return preview ? <OverlayNotice text="Ausgeblendet: Der Twitch-Kanal streamt gerade nicht League of Legends." /> : null;
-	}
-	if (config.style === "freeform")
-		return <FreeformOverlay data={data} config={config} style={surfaceStyle} clock={clock} editor={preview} editorOptions={freeformEditorOptions} />;
+	if (isCrestStyle(config.style)) return <CrestOverlay data={data} config={config} still={still} />;
+	if (config.style === "freeform") return <FreeformOverlay data={data} config={config} style={surfaceStyle} clock={clock} editor={editor} />;
 	if (config.style === "portrait") {
 		return (
 			<RankPortraitOverlay
@@ -535,65 +574,47 @@ type FreeformInteraction = {
 	start: FreeformOverlayElement;
 };
 
-function FreeformOverlay({
-	data,
-	config,
-	style,
-	clock,
-	editor,
-	editorOptions,
-}: OverlayProps & { editor: boolean; editorOptions: { grid: boolean; snap: boolean; safeArea: boolean } }) {
-	const [layout, setLayout] = useState(() => config.freeformLayout.map((element) => ({ ...element })));
-	const [selected, setSelected] = useState<FreeformElementType | null>(config.freeformLayout[0]?.type ?? null);
+function FreeformOverlay({ data, config, style, clock, editor }: OverlayProps & { editor?: FreeformEditor }) {
+	// While an element is dragged the draft wins. Otherwise the saved layout is shown, so undo and number fields apply at once.
+	const [draft, setDraft] = useState<FreeformOverlayElement[] | null>(null);
+	const layout = draft ?? config.freeformLayout;
 	const interaction = useRef<FreeformInteraction | null>(null);
 
-	function notifySelection(type: FreeformElementType) {
-		setSelected(type);
-		if (editor) window.parent.postMessage({ type: "community-overlay-element-selected", elementType: type }, window.location.origin);
-	}
-
-	function notifyLayout(next: FreeformOverlayElement[]) {
-		if (!editor) return;
-		const active = selected ? next.find((element) => element.type === selected) : null;
-		const ordered = active ? [active, ...next.filter((element) => element.type !== active.type)] : next;
-		window.parent.postMessage({ type: "community-overlay-layout", layout: ordered }, window.location.origin);
-	}
-
-	function updateElement(type: FreeformElementType, change: Partial<FreeformOverlayElement>, commit = false) {
-		setLayout((current) => {
-			const next = current.map((element) => (element.type === type ? { ...element, ...change } : element));
-			if (commit) notifyLayout(next);
-			return next;
-		});
+	function withChange(type: FreeformElementType, change: Partial<FreeformOverlayElement>) {
+		return layout.map((element) => (element.type === type ? { ...element, ...change } : element));
 	}
 
 	function startInteraction(event: PointerEvent<HTMLElement>, element: FreeformOverlayElement, kind: "move" | "resize") {
 		if (!editor || event.button !== 0) return;
 		event.preventDefault();
 		event.stopPropagation();
-		notifySelection(element.type);
+		editor.onSelect(element.type);
 		event.currentTarget.setPointerCapture(event.pointerId);
 		interaction.current = { type: element.type, kind, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, start: { ...element } };
 	}
 
 	function moveInteraction(event: PointerEvent<HTMLElement>) {
 		const active = interaction.current;
-		if (!active || active.pointerId !== event.pointerId) return;
-		const dx = event.clientX - active.startX;
-		const dy = event.clientY - active.startY;
+		if (!editor || !active || active.pointerId !== event.pointerId) return;
+		const dx = (event.clientX - active.startX) / editor.scale;
+		const dy = (event.clientY - active.startY) / editor.scale;
 		if (active.kind === "move") {
-			const grid = editorOptions.snap ? 20 : 1;
-			updateElement(active.type, {
-				x: clamp(Math.round((active.start.x + dx) / grid) * grid, 0, FREEFORM_CANVAS.width - active.start.width),
-				y: clamp(Math.round((active.start.y + dy) / grid) * grid, 0, FREEFORM_CANVAS.height - active.start.height),
-			});
+			const grid = editor.snap ? 20 : 1;
+			setDraft(
+				withChange(active.type, {
+					x: clamp(Math.round((active.start.x + dx) / grid) * grid, 0, FREEFORM_CANVAS.width - active.start.width),
+					y: clamp(Math.round((active.start.y + dy) / grid) * grid, 0, FREEFORM_CANVAS.height - active.start.height),
+				})
+			);
 			return;
 		}
-		const grid = editorOptions.snap ? 20 : 1;
-		updateElement(active.type, {
-			width: clamp(Math.round((active.start.width + dx) / grid) * grid, 150, FREEFORM_CANVAS.width - active.start.x),
-			height: clamp(Math.round((active.start.height + dy) / grid) * grid, 72, FREEFORM_CANVAS.height - active.start.y),
-		});
+		const grid = editor.snap ? 20 : 1;
+		setDraft(
+			withChange(active.type, {
+				width: clamp(Math.round((active.start.width + dx) / grid) * grid, 150, FREEFORM_CANVAS.width - active.start.x),
+				height: clamp(Math.round((active.start.height + dy) / grid) * grid, 72, FREEFORM_CANVAS.height - active.start.y),
+			})
+		);
 	}
 
 	function finishInteraction(event: PointerEvent<HTMLElement>) {
@@ -601,10 +622,8 @@ function FreeformOverlay({
 		if (!active || active.pointerId !== event.pointerId) return;
 		interaction.current = null;
 		if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-		setLayout((current) => {
-			notifyLayout(current);
-			return current;
-		});
+		if (draft) editor?.onLayoutChange(draft);
+		setDraft(null);
 	}
 
 	function moveWithKeyboard(event: KeyboardEvent<HTMLElement>, element: FreeformOverlayElement) {
@@ -613,24 +632,20 @@ function FreeformOverlay({
 		const distance = event.shiftKey ? 10 : 1;
 		const dx = event.key === "ArrowLeft" ? -distance : event.key === "ArrowRight" ? distance : 0;
 		const dy = event.key === "ArrowUp" ? -distance : event.key === "ArrowDown" ? distance : 0;
-		updateElement(
-			element.type,
-			{
+		editor.onLayoutChange(
+			withChange(element.type, {
 				x: clamp(element.x + dx, 0, FREEFORM_CANVAS.width - element.width),
 				y: clamp(element.y + dy, 0, FREEFORM_CANVAS.height - element.height),
-			},
-			true
+			})
 		);
 	}
 
 	return (
 		<div
 			style={style}
-			className={`relative h-[720px] w-[1280px] overflow-hidden text-[var(--overlay-text)] ${editor && editorOptions.grid ? "bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:20px_20px]" : ""}`}
+			className={`relative h-[720px] w-[1280px] overflow-hidden text-[var(--overlay-text)] ${editor?.grid ? "bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:20px_20px]" : ""}`}
 		>
-			{editor && editorOptions.safeArea ? (
-				<div aria-hidden className="pointer-events-none absolute inset-8 z-[100] rounded-2xl border border-dashed border-amber-200/28" />
-			) : null}
+			{editor?.safeArea ? <div aria-hidden className="pointer-events-none absolute inset-8 z-[100] rounded-2xl border border-dashed border-amber-200/28" /> : null}
 			{layout.map((element) => {
 				const elementStyle = {
 					left: element.x,
@@ -657,8 +672,8 @@ function FreeformOverlay({
 						onPointerUp={finishInteraction}
 						onPointerCancel={finishInteraction}
 						onKeyDown={(event) => moveWithKeyboard(event, element)}
-						onFocus={() => notifySelection(element.type)}
-						className={`absolute overflow-hidden rounded-2xl text-[var(--overlay-text)] outline-none ${element.showBackground ? "bg-[var(--overlay-background)] shadow-2xl shadow-black/35 backdrop-blur-xl" : "bg-transparent"} ${element.showBorder ? "border border-[var(--overlay-border)]" : ""} ${editor ? "cursor-move select-none" : ""} ${editor && selected === element.type ? "ring-2 ring-cyan-200 ring-offset-2 ring-offset-[#06110b]" : editor ? "ring-1 ring-white/15" : ""}`}
+						onFocus={() => editor?.onSelect(element.type)}
+						className={`absolute overflow-hidden rounded-2xl text-[var(--overlay-text)] outline-none ${element.showBackground ? "bg-[var(--overlay-background)] shadow-2xl shadow-black/35 backdrop-blur-xl" : "bg-transparent"} ${element.showBorder ? "border border-[var(--overlay-border)]" : ""} ${editor ? "cursor-move select-none" : ""} ${editor?.selected === element.type ? "ring-2 ring-cyan-200 ring-offset-2 ring-offset-[#06110b]" : editor ? "ring-1 ring-white/15" : ""}`}
 					>
 						{editor ? (
 							<div className="pointer-events-none absolute right-2 top-2 z-20 rounded-md bg-black/75 px-2 py-1 text-[8px] font-black uppercase tracking-[0.16em] text-cyan-50">
@@ -832,74 +847,6 @@ function SessionStats({ data, config }: { data: CommunityObsSnapshot; config: Co
 			{config.showLp ? <MiniStat label="LP-Delta" value={sessionLpLabel(data)} tone={sessionLpTone(data)} /> : <MiniStat label="Spiele" value={String(data.games.length)} />}
 		</div>
 	);
-}
-
-const GOAL_TIER_ORDER = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"] as const;
-const GOAL_TIER_LABELS: Record<(typeof GOAL_TIER_ORDER)[number], string> = {
-	IRON: "Eisen",
-	BRONZE: "Bronze",
-	SILVER: "Silber",
-	GOLD: "Gold",
-	PLATINUM: "Platin",
-	EMERALD: "Smaragd",
-	DIAMOND: "Diamant",
-	MASTER: "Master",
-	GRANDMASTER: "Grandmaster",
-	CHALLENGER: "Challenger",
-};
-
-function tierGoalLabel(tier: (typeof GOAL_TIER_ORDER)[number]) {
-	return GOAL_TIER_ORDER.indexOf(tier) >= GOAL_TIER_ORDER.indexOf("MASTER") ? GOAL_TIER_LABELS[tier] : `${GOAL_TIER_LABELS[tier]} IV · 0 LP`;
-}
-
-function goalProgress(rank: NonNullable<CommunityObsSnapshot["rank"]>, config: CommunityOverlayConfig, apexGoals: CommunityObsSnapshot["apexGoals"]) {
-	const currentTierIndex = Math.max(0, GOAL_TIER_ORDER.indexOf(rank.tier.toUpperCase() as (typeof GOAL_TIER_ORDER)[number]));
-	const currentTier = GOAL_TIER_ORDER[currentTierIndex];
-	const masterTierIndex = GOAL_TIER_ORDER.indexOf("MASTER");
-	const masterScore = masterTierIndex * 400;
-	const isApexRank = currentTierIndex >= masterTierIndex;
-	const legacyStartLp = config.goalStartScore === null ? rank.leaguePoints : Math.max(0, Math.round(config.goalStartScore - masterScore));
-	const startLp = Math.max(0, Math.min(10_000, Math.round(config.goalStartLp ?? legacyStartLp)));
-
-	// Divisions below Master always measure the complete current tier, e.g.
-	// Emerald IV 0 LP -> Diamond IV 0 LP. Apex ranks share one LP ladder and
-	// therefore use the configurable LP value captured at session start.
-	const startScore = isApexRank ? masterScore + startLp : currentTierIndex * 400;
-	const startLabel = isApexRank ? `Start · ${startLp} LP` : tierGoalLabel(currentTier);
-	const targetForTier = (tier: (typeof GOAL_TIER_ORDER)[number]) => {
-		if (tier === "GRANDMASTER") return apexGoals?.grandmasterScore ?? masterScore + 500;
-		if (tier === "CHALLENGER") return apexGoals?.challengerScore ?? masterScore + 800;
-		return GOAL_TIER_ORDER.indexOf(tier) * 400;
-	};
-	const progressTo = (targetScore: number, targetTierIndex: number) => {
-		if (targetScore <= startScore) return currentTierIndex < targetTierIndex ? 99 : 100;
-		const raw = ((rank.score - startScore) / (targetScore - startScore)) * 100;
-		return Math.max(1, Math.min(currentTierIndex < targetTierIndex ? 99 : 100, raw));
-	};
-
-	if (config.goalTier === "auto") {
-		if (currentTierIndex === GOAL_TIER_ORDER.indexOf("CHALLENGER")) {
-			const targetScore = apexGoals?.rankOneScore ?? Math.max(rank.score + 1, masterScore + 1200);
-			const percent = targetScore <= startScore ? 100 : Math.max(1, Math.min(100, ((rank.score - startScore) / (targetScore - startScore)) * 100));
-			return { startLabel, targetLabel: "Rang 1", percent };
-		}
-		const targetIndex = Math.min(GOAL_TIER_ORDER.length - 1, currentTierIndex + 1);
-		const targetTier = GOAL_TIER_ORDER[targetIndex];
-		const targetScore = targetForTier(targetTier);
-		const percent = progressTo(targetScore, targetIndex);
-		const targetLabel = tierGoalLabel(targetTier);
-		return { startLabel, targetLabel, percent };
-	}
-	if (config.goalTier === "RANK_1") {
-		const targetScore = apexGoals?.rankOneScore ?? Math.max(rank.score + 1, masterScore + 1200);
-		const percent = targetScore <= startScore ? 100 : Math.max(1, Math.min(100, ((rank.score - startScore) / (targetScore - startScore)) * 100));
-		return { startLabel, targetLabel: "Rang 1", percent };
-	}
-	const targetIndex = GOAL_TIER_ORDER.indexOf(config.goalTier);
-	const targetScore = targetForTier(config.goalTier);
-	const percent = progressTo(targetScore, targetIndex);
-	const targetLabel = tierGoalLabel(config.goalTier);
-	return { startLabel, targetLabel, percent };
 }
 
 function Progress({

@@ -849,7 +849,8 @@ export async function getCommunityObsSnapshot(input: {
 		const sessionRankQueueId = activeRankQueueId ?? (leagueLive ? await rememberedSessionQueue(streamer, stream!.id) : null);
 		const rank = rankSnapshot(entries, sessionRankQueueId);
 		const startedAt = leagueLive ? stream!.startedAt : undefined;
-		const session = leagueLive ? await sessionBaseline(streamer, stream!.id, stream!.startedAt, rank) : null;
+		// Only real overlays start a session. A look in the builder must not write anything.
+		const session = leagueLive && !input.preview ? await sessionBaseline(streamer, stream!.id, stream!.startedAt, rank) : null;
 		const baselineRank = session?.baselineRank ?? rank;
 		const historyStart = input.sessionOnly && !input.preview ? startedAt : undefined;
 		const historyQueueId = sessionRankQueueId ?? rank?.queueId ?? null;

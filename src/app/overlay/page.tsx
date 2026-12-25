@@ -1,5 +1,5 @@
 import { OverlayBuilderClient } from "./OverlayBuilderClient";
-import { parseCommunityOverlayConfig } from "@/lib/community-overlay-config";
+import { CREST_STYLE_COLORS, parseCommunityOverlayConfig } from "@/lib/community-overlay-config";
 import { auth } from "@/lib/auth";
 import { getTwitchLink, getVerifiedAccount } from "@/lib/tournament-storage";
 import { headers } from "next/headers";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
 	title: "League OBS Overlay Builder",
-	description: "Erstelle eine anpassbare League-of-Legends-Browserquelle für OBS.",
+	description: "Rang, Bilanz und letzte Spiele als Overlay für OBS. Kostenlos und in drei Schritten eingerichtet.",
 };
 
 export default async function OverlayBuilderPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -21,6 +21,8 @@ export default async function OverlayBuilderPage({ searchParams }: { searchParam
 		else if (value !== undefined) params.set(key, value);
 	}
 	const initialConfig = parseCommunityOverlayConfig(params);
+	// Without a design in the link the builder starts with the first gallery entry. Old OBS links without `style` are not affected.
+	if (!params.has("style")) Object.assign(initialConfig, CREST_STYLE_COLORS, { style: "crest" });
 	const session = await auth();
 	const discordId = session?.user?.discordId;
 	const hasRiotOverride = Boolean(params.get("account")?.trim() || params.get("ingame")?.trim());
