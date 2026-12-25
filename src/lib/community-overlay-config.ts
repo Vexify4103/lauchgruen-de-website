@@ -222,7 +222,7 @@ export type CommunityOverlayConfig = {
 	scale: number;
 	showTag: boolean;
 	showScore: boolean;
-	/** Burning wings around the crest, from Diamond upwards. */
+	/** Burning wings around the crest. */
 	animateCrest: boolean;
 };
 

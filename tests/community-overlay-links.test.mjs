@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
 import * as overlayConfig from "../src/lib/community-overlay-config.ts";
 import { previewData, overlaySize, withStyle, galleryConfig } from "../src/app/overlay/builder/style-meta.ts";
+import { RANK_LABELS, rankCrestVideoUrl } from "../src/components/obs/shared/rank-visuals.ts";
 import { DEMO_OVERLAY_SNAPSHOT } from "../src/lib/community-overlay-demo.ts";
 
 const require = createRequire(import.meta.url);
@@ -93,6 +94,11 @@ test("the score is still counted when the game history is hidden", async () => {
 	const app = harness();
 	await app.view("ingame=A%23B&style=compact&history=0");
 	assert.equal(app.requests[0].historyCount, 5);
+});
+
+test("every rank has a crest video and unranked has none", () => {
+	for (const tier of Object.keys(RANK_LABELS)) assert.ok(existsSync(new URL(`../public${rankCrestVideoUrl(tier)}`, import.meta.url)), tier);
+	assert.equal(rankCrestVideoUrl("UNRANKED"), null);
 });
 
 test("design changes keep own colors and reset options the design cannot show", () => {

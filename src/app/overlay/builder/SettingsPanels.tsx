@@ -81,7 +81,7 @@ export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsPr
 					<Toggle label="Alle 30 Sekunden das letzte Spiel zeigen" checked={config.rotateLastGame} onChange={(value) => update("rotateLastGame", value)} />
 				) : null}
 				{config.style === "crest" || config.style === "crest-compact" ? (
-					<Toggle label="Wappen animieren (ab Diamant)" checked={config.animateCrest} onChange={(value) => update("animateCrest", value)} />
+					<Toggle label="Wappen animieren" checked={config.animateCrest} onChange={(value) => update("animateCrest", value)} />
 				) : null}
 				{crest ? <Toggle label="#Tag anzeigen" checked={config.showTag} onChange={(value) => update("showTag", value)} /> : null}
 				{!freeform && config.style !== "crest-compact" ? <Toggle label="Spiegeln" checked={config.flip} onChange={(value) => update("flip", value)} /> : null}

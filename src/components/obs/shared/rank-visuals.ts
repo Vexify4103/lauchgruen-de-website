@@ -52,11 +52,12 @@ export function rankCrestUrl(tier: string) {
 	return crest ? `${CREST_ROOT}/${crest.folder}/${crest.base}` : null;
 }
 
-const ANIMATED_CREST_TIERS = new Set(["DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER"]);
-
-/** Riot's own wing animation from the League client. We host it, because the site only allows its own videos. */
+/**
+ * Burning wings for every rank. Riot's own animation from the League client, except Iron, which has none there and was made by us.
+ * Hosted here, because the Content-Security-Policy only allows our own videos.
+ */
 export function rankCrestVideoUrl(tier: string) {
-	return ANIMATED_CREST_TIERS.has(tier) ? `/obs/crest/${tier.toLowerCase()}.webm` : null;
+	return RANK_CRESTS[tier] ? `/obs/crest/${tier.toLowerCase()}.webm` : null;
 }
 
 export function isApexTier(tier: string) {
