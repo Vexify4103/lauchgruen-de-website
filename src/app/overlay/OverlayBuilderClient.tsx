@@ -239,7 +239,7 @@ export function OverlayBuilderClient({
 
 					<div className="builder-preview">
 						<section className="builder-panel" aria-label="Vorschau">
-							<div className="stage-head">
+							<div className="overlay-stage-head">
 								<strong>{STYLE_META[config.style].label}</strong>
 								<span>
 									{size.width} × {size.height} in OBS
@@ -254,7 +254,7 @@ export function OverlayBuilderClient({
 									</div>
 								</div>
 							</div>
-							<div className="stage" data-backdrop={backdrop} data-wide={config.style === "freeform"}>
+							<div className="overlay-stage" data-backdrop={backdrop} data-wide={config.style === "freeform"}>
 								<FitOverlay>
 									{(scale) => (
 										<CommunityOverlayView
@@ -281,7 +281,7 @@ export function OverlayBuilderClient({
 								</FitOverlay>
 							</div>
 							{config.style === "alert" ? (
-								<div className="builder-choice stage-samples" role="group" aria-label="Beispiel">
+								<div className="builder-choice overlay-stage-samples" role="group" aria-label="Beispiel">
 									<div>
 										{SAMPLES.map((entry) => (
 											<button key={entry.value} type="button" aria-pressed={entry.value === sample} onClick={() => setSample(entry.value)}>
@@ -291,7 +291,7 @@ export function OverlayBuilderClient({
 									</div>
 								</div>
 							) : null}
-							<p className="stage-note">
+							<p className="overlay-stage-note">
 								{config.style === "climb" && !example ? "Der Verlauf ist ein Beispiel, das bei deinem Rang endet. " : ""}
 								{config.style === "freeform" ? "Bausteine verschieben oder unten rechts größer ziehen. " : ""}
 								{example

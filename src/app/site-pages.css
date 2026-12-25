@@ -91,7 +91,7 @@
 		font-size: 17px;
 		font-weight: 600;
 	}
-	.stage-samples {
+	.overlay-stage-samples {
 		padding: 12px 16px 0;
 	}
 	.gallery-tile {
@@ -188,7 +188,7 @@
 		gap: 16px;
 		min-width: 0;
 	}
-	.stage-head {
+	.overlay-stage-head {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -196,29 +196,29 @@
 		padding: 12px 16px;
 		font-size: 14px;
 	}
-	.stage-head > span {
+	.overlay-stage-head > span {
 		flex: 1;
 		color: var(--muted);
 		font-variant-numeric: tabular-nums;
 	}
-	.stage {
+	.overlay-stage {
 		display: flex;
 		height: clamp(260px, 42vh, 460px);
 		background: #0b100e;
 	}
-	.stage[data-wide="true"] {
+	.overlay-stage[data-wide="true"] {
 		height: auto;
 		aspect-ratio: 16 / 9;
 	}
-	.stage[data-backdrop="game"] {
+	.overlay-stage[data-backdrop="game"] {
 		background:
 			linear-gradient(rgba(5, 10, 8, 0.25), rgba(5, 10, 8, 0.25)),
 			url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg") center 30% / cover;
 	}
-	.stage[data-backdrop="light"] {
+	.overlay-stage[data-backdrop="light"] {
 		background: #e9eeea;
 	}
-	.stage-note {
+	.overlay-stage-note {
 		padding: 12px 16px;
 		color: var(--muted);
 		font-size: 13px;
@@ -446,7 +446,7 @@
 		.gallery-picture {
 			height: 120px;
 		}
-		.stage {
+		.overlay-stage {
 			height: 240px;
 		}
 		.builder-page {
