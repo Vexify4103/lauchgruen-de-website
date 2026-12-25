@@ -8,12 +8,13 @@ import { isApexTier } from "@/components/obs/shared/rank-visuals";
 import { COMMUNITY_OVERLAY_REGIONS, normalizeTwitchLogin, type CommunityOverlayConfig, type CommunityOverlayStyle } from "@/lib/community-overlay-config";
 import type { CommunityObsSnapshot } from "@/lib/community-obs";
 import { DEMO_OVERLAY_CLOCK, DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overlay-demo";
+import { sampleAlert, type AlertSample } from "@/lib/overlay-alert";
 import { Field, Toggle, TwitchSearchResult, inputClass, type TwitchLookup, type TwitchLookupUser } from "./builder/controls";
 import { FreeformPanel, useFreeformEditor } from "./builder/FreeformPanel";
 import { LinkPanel } from "./builder/LinkPanel";
 import { FitOverlay, GalleryTile } from "./builder/OverlayStage";
 import { ColorPanel, ContentPanel } from "./builder/SettingsPanels";
-import { FEATURED_STYLES, MORE_STYLES, STYLE_META, overlaySize, previewData, withStyle } from "./builder/style-meta";
+import { FEATURED_STYLES, MORE_STYLES, SPECIAL_STYLES, STYLE_META, overlaySize, previewData, withStyle } from "./builder/style-meta";
 import { usePlayerData } from "./builder/use-player-data";
 
 const BACKDROPS = [
@@ -21,6 +22,12 @@ const BACKDROPS = [
 	{ value: "dark", label: "Dunkel" },
 	{ value: "light", label: "Hell" },
 ] as const;
+
+const SAMPLES: Array<{ value: AlertSample; label: string }> = [
+	{ value: "win", label: "Sieg" },
+	{ value: "loss", label: "Niederlage" },
+	{ value: "promotion", label: "Aufstieg" },
+];
 
 const NO_GOAL_START = { goalStartScore: null, goalStartLabel: "", goalStartLp: null };
 
@@ -42,6 +49,7 @@ export function OverlayBuilderClient({
 	const [twitchLookup, setTwitchLookup] = useState<TwitchLookup>(initialConfig.streamer ? { status: "loading", login: initialConfig.streamer } : { status: "idle", login: "" });
 	const [showMore, setShowMore] = useState(MORE_STYLES.includes(initialConfig.style));
 	const [backdrop, setBackdrop] = useState<(typeof BACKDROPS)[number]["value"]>("game");
+	const [sample, setSample] = useState<AlertSample>("win");
 	const [clock, setClock] = useState(DEMO_OVERLAY_CLOCK);
 	const editor = useFreeformEditor(config, setConfig);
 
@@ -136,6 +144,10 @@ export function OverlayBuilderClient({
 						<p>{example ? "Mit Beispieldaten" : `Mit den Daten von ${data.riotId}`}</p>
 					</div>
 					<div className="gallery-grid">{tiles(FEATURED_STYLES)}</div>
+					<h3 className="gallery-title">Für bestimmte Momente</h3>
+					<div className="gallery-grid" data-columns="5">
+						{tiles(SPECIAL_STYLES)}
+					</div>
 					<button type="button" className="button ghost small" aria-expanded={showMore} onClick={() => setShowMore((current) => !current)}>
 						{showMore ? "Weniger Designs" : `${MORE_STYLES.length} weitere Designs`}
 					</button>
@@ -247,6 +259,8 @@ export function OverlayBuilderClient({
 									{(scale) => (
 										<CommunityOverlayView
 											data={previewData(data, config, example)}
+											key={config.style === "alert" ? sample : undefined}
+											alert={config.style === "alert" ? sampleAlert(data.games, DEMO_OVERLAY_SNAPSHOT.games[0], sample) : undefined}
 											config={config}
 											clock={example ? DEMO_OVERLAY_CLOCK : clock}
 											editor={
@@ -266,7 +280,19 @@ export function OverlayBuilderClient({
 									)}
 								</FitOverlay>
 							</div>
+							{config.style === "alert" ? (
+								<div className="builder-choice stage-samples" role="group" aria-label="Beispiel">
+									<div>
+										{SAMPLES.map((entry) => (
+											<button key={entry.value} type="button" aria-pressed={entry.value === sample} onClick={() => setSample(entry.value)}>
+												{entry.label}
+											</button>
+										))}
+									</div>
+								</div>
+							) : null}
 							<p className="stage-note">
+								{config.style === "climb" && !example ? "Der Verlauf ist ein Beispiel, das bei deinem Rang endet. " : ""}
 								{config.style === "freeform" ? "Bausteine verschieben oder unten rechts größer ziehen. " : ""}
 								{example
 									? "Beispieldaten. Mit deiner Riot-ID siehst du deine eigenen."

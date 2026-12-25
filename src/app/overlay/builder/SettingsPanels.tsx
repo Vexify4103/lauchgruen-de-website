@@ -7,9 +7,12 @@ import {
 	OVERLAY_DISPLAY_MODES,
 	OVERLAY_ROTATION_SECONDS,
 	OVERLAY_SCALES,
+	CAMERA_SIZES,
+	type CameraShape,
 	isCrestStyle,
 	isModernStyle,
 	isPanelStyle,
+	isSpecialStyle,
 	supportsLiveGame,
 	type CommunityOverlayConfig,
 	type OverlayDisplayMode,
@@ -47,6 +50,8 @@ export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsPr
 				</p>
 			</Panel>
 		);
+
+	if (isSpecialStyle(config.style)) return <SpecialOptions config={config} setConfig={setConfig} accountUrl={accountUrl} />;
 
 	return (
 		<Panel title="Inhalt" defaultOpen>
@@ -117,6 +122,111 @@ export function ContentPanel({ config, setConfig, rank, accountUrl }: SettingsPr
 			) : null}
 			{goal ? <GoalFields config={config} setConfig={setConfig} rank={rank} /> : null}
 			{!freeform && history ? <p className="builder-note">MVP und ACE berechnen wir selbst. Riot liefert dafür keinen offiziellen Wert.</p> : null}
+		</Panel>
+	);
+}
+
+const CAMERA_LABELS: Record<CameraShape, string> = { wide: "16:9", classic: "4:3", square: "1:1" };
+
+function SpecialOptions({ config, setConfig, accountUrl }: Pick<SettingsProps, "config" | "setConfig" | "accountUrl">) {
+	const update = <K extends keyof CommunityOverlayConfig>(key: K, value: CommunityOverlayConfig[K]) => setConfig((current) => ({ ...current, [key]: value }));
+	const { style } = config;
+	const [cameraWidth, cameraHeight] = CAMERA_SIZES[config.camera];
+	return (
+		<Panel title="Inhalt" defaultOpen>
+			{style === "alert" ? (
+				<Choice
+					label="Einblenden für (Sekunden)"
+					value={config.rotationSeconds}
+					options={OVERLAY_ROTATION_SECONDS.map((value) => ({ value, label: String(value) }))}
+					onChange={(value) => update("rotationSeconds", value)}
+				/>
+			) : null}
+			{style === "pool" ? (
+				<Choice
+					label="Anzahl Champions"
+					value={config.historyRows}
+					options={[1, 2, 3].map((value) => ({ value, label: String(value + 2) }))}
+					onChange={(value) => update("historyRows", value as 1 | 2 | 3)}
+				/>
+			) : null}
+			{style === "frame" ? (
+				<fieldset className="builder-choice">
+					<legend>Kamera-Format</legend>
+					<div>
+						{(Object.keys(CAMERA_LABELS) as CameraShape[]).map((camera) => (
+							<button key={camera} type="button" aria-pressed={camera === config.camera} onClick={() => update("camera", camera)}>
+								{CAMERA_LABELS[camera]}
+							</button>
+						))}
+					</div>
+				</fieldset>
+			) : null}
+			<ScaleChoice config={config} setConfig={setConfig} />
+			<div className="grid gap-2">
+				{style === "alert" ? <Toggle label="Auch Niederlagen zeigen" checked={config.showLosses} onChange={(value) => update("showLosses", value)} /> : null}
+				{style === "alert" || style === "frame" ? <Toggle label="Rang" checked={config.showRank} onChange={(value) => update("showRank", value)} /> : null}
+				{style === "frame" ? <Toggle label="Bilanz" checked={config.showScore} onChange={(value) => update("showScore", value)} /> : null}
+				{style === "alert" || style === "climb" || style === "frame" ? (
+					<Toggle label="LP-Veränderung" checked={config.showLp} onChange={(value) => update("showLp", value)} disabled={style === "frame" && !config.showScore} />
+				) : null}
+				{style === "alert" ? <Toggle label="MVP und ACE markieren" checked={config.showBadges} onChange={(value) => update("showBadges", value)} /> : null}
+				{style === "alert" || style === "frame" ? (
+					<Toggle label="Wappen animieren" checked={config.animateCrest} onChange={(value) => update("animateCrest", value)} />
+				) : null}
+				{style === "matchup" ? (
+					<>
+						<Toggle label="Warteschlange" checked={config.showQueue} onChange={(value) => update("showQueue", value)} />
+						<Toggle label="Andere Streamer im Spiel nennen" checked={config.showStreamerParticipants} onChange={(value) => update("showStreamerParticipants", value)} />
+					</>
+				) : null}
+				{style === "pool" || style === "frame" ? (
+					<Toggle
+						label="Nur Spiele aus dem laufenden Stream"
+						checked={config.sessionOnly && Boolean(config.streamer)}
+						onChange={(value) => update("sessionOnly", value)}
+						disabled={!config.streamer}
+					/>
+				) : null}
+				{style === "pool" || style === "climb" || style === "frame" ? (
+					<Toggle label="#Tag anzeigen" checked={config.showTag} onChange={(value) => update("showTag", value)} />
+				) : null}
+			</div>
+			{style === "alert" ? (
+				<p className="builder-note">
+					Erscheint ein bis vier Minuten nach dem Spiel, sobald Riot das Ergebnis liefert. Zum Platzieren in OBS hängst du <strong>&amp;test=1</strong> an den Link. Dann
+					bleibt ein Beispiel stehen.
+				</p>
+			) : null}
+			{style === "matchup" ? (
+				<p className="builder-note">
+					Außerhalb eines Spiels ist das Overlay leer. Zum Platzieren in OBS hängst du <strong>&amp;test=1</strong> an den Link. Die Rollen schätzen wir anhand der
+					Champions.
+					{config.showStreamerParticipants ? (
+						<>
+							{" "}
+							Genannt werden nur Streamer, die es in ihrem{" "}
+							<a href={accountUrl} className="text-[var(--accent)] underline-offset-2 hover:underline">
+								Streamer-Profil
+							</a>{" "}
+							erlaubt haben.
+						</>
+					) : null}
+				</p>
+			) : null}
+			{style === "climb" ? (
+				<p className="builder-note">
+					{config.streamer
+						? "Die Kurve beginnt mit deinem Stream und bekommt nach jedem Ranked-Spiel einen Punkt. Das Overlay muss dafür in OBS laufen."
+						: "Trage oben deinen Twitch-Kanal ein. Ohne ihn wissen wir nicht, wann dein Stream beginnt, und die Kurve bleibt leer."}
+				</p>
+			) : null}
+			{style === "frame" ? (
+				<p className="builder-note">
+					Lege den Rahmen in OBS über deine Kamera und mach das Kamerabild {cameraWidth * config.scale} × {cameraHeight * config.scale} groß. Der Rahmen ist an jeder
+					Seite 4 Pixel breit.
+				</p>
+			) : null}
 		</Panel>
 	);
 }

@@ -18,6 +18,11 @@ const COMMUNITY_OVERLAY_STYLES = [
 	"billboard",
 	"tower",
 	"hud",
+	"alert",
+	"matchup",
+	"pool",
+	"climb",
+	"frame",
 ] as const;
 export const COMMUNITY_OVERLAY_URL_VERSION = 1;
 export type CommunityOverlayStyle = (typeof COMMUNITY_OVERLAY_STYLES)[number];
@@ -26,7 +31,20 @@ export type CommunityOverlayStyle = (typeof COMMUNITY_OVERLAY_STYLES)[number];
 const CREST_STYLES: ReadonlySet<CommunityOverlayStyle> = new Set(["crest", "crest-compact", "score", "strip"]);
 /** Cards that show rank, goal, score and games at once. */
 const PANEL_STYLES: ReadonlySet<CommunityOverlayStyle> = new Set(["overview", "mini", "wide", "billboard", "tower", "hud"]);
-const STYLES_WITHOUT_LIVE_GAME: ReadonlySet<CommunityOverlayStyle> = new Set(["banner", "rail", "portrait", "billboard", "tower", ...CREST_STYLES]);
+/** One job each: result after a game, teams during a game, champions, LP line and camera frame. */
+const SPECIAL_STYLES: ReadonlySet<CommunityOverlayStyle> = new Set(["alert", "matchup", "pool", "climb", "frame"]);
+const STYLES_WITHOUT_LIVE_GAME: ReadonlySet<CommunityOverlayStyle> = new Set([
+	"banner",
+	"rail",
+	"portrait",
+	"billboard",
+	"tower",
+	"alert",
+	"pool",
+	"climb",
+	"frame",
+	...CREST_STYLES,
+]);
 
 export function isCrestStyle(style: CommunityOverlayStyle) {
 	return CREST_STYLES.has(style);
@@ -36,9 +54,13 @@ export function isPanelStyle(style: CommunityOverlayStyle) {
 	return PANEL_STYLES.has(style);
 }
 
-/** Crest and panel styles share their parts, colors, size setting and example data. */
+export function isSpecialStyle(style: CommunityOverlayStyle) {
+	return SPECIAL_STYLES.has(style);
+}
+
+/** Crest, panel and special styles share their parts, colors, size setting and example data. */
 export function isModernStyle(style: CommunityOverlayStyle) {
-	return isCrestStyle(style) || isPanelStyle(style);
+	return isCrestStyle(style) || isPanelStyle(style) || isSpecialStyle(style);
 }
 
 export function supportsLiveGame(style: CommunityOverlayStyle) {
@@ -46,8 +68,16 @@ export function supportsLiveGame(style: CommunityOverlayStyle) {
 }
 
 function supportsLastGameRotation(style: CommunityOverlayStyle) {
-	return style !== "freeform" && style !== "portrait" && !isCrestStyle(style);
+	return style !== "freeform" && style !== "portrait" && !isCrestStyle(style) && !isSpecialStyle(style);
 }
+
+function supportsStreamers(style: CommunityOverlayStyle) {
+	return !isCrestStyle(style) && (!isSpecialStyle(style) || style === "matchup");
+}
+
+/** Shape of the camera picture inside the frame. */
+export const CAMERA_SIZES = { wide: [640, 360], classic: [640, 480], square: [480, 480] } as const;
+export type CameraShape = keyof typeof CAMERA_SIZES;
 
 export const OVERLAY_DISPLAY_MODES = ["rank", "winrate", "goal"] as const;
 export type OverlayDisplayMode = (typeof OVERLAY_DISPLAY_MODES)[number];
@@ -283,6 +313,10 @@ export type CommunityOverlayConfig = {
 	animateCrest: boolean;
 	/** Only freeform: redrawn blocks. Links from before stay on the first version. */
 	modernBlocks: boolean;
+	/** Only the result after a game. */
+	showLosses: boolean;
+	/** Only the camera frame. */
+	camera: CameraShape;
 };
 
 export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
@@ -326,6 +360,8 @@ export const DEFAULT_COMMUNITY_OVERLAY_CONFIG: CommunityOverlayConfig = {
 	showScore: true,
 	animateCrest: true,
 	modernBlocks: false,
+	showLosses: true,
+	camera: "wide",
 };
 
 /** Neutral colors for the crest and panel styles, so the rank color carries the design. */
@@ -426,7 +462,6 @@ function allowedNumber(value: string | null, allowed: readonly number[], fallbac
 export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityOverlayConfig {
 	const styleValue = params.get("style") as CommunityOverlayStyle | null;
 	const style = COMMUNITY_OVERLAY_STYLES.includes(styleValue ?? "default") ? (styleValue ?? "default") : "default";
-	const crestStyle = isCrestStyle(style);
 	const modernStyle = isModernStyle(style);
 	const streamer = normalizeTwitchLogin(params.get("streamer") ?? "");
 	const goalValue = params.get("goaltier") as CommunityOverlayGoal | null;
@@ -435,6 +470,7 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 	const goalStartLpParam = params.get("goalstartlp");
 	const goalStartLp = goalStartLpParam === null ? Number.NaN : Number(goalStartLpParam);
 	const rows = Number(params.get("rows"));
+	const camera = params.get("cam");
 	return {
 		streamer,
 		ingame: (params.get("ingame") ?? "").trim().slice(0, 64),
@@ -467,8 +503,8 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 		showLp: enabled(params.get("lp"), true),
 		showBadges: enabled(params.get("badges"), true),
 		flip: enabled(params.get("flip"), false),
-		showLiveGame: supportsLiveGame(style) && enabled(params.get("livegame"), false),
-		showStreamerParticipants: !crestStyle && enabled(params.get("streamers"), false),
+		showLiveGame: style === "matchup" || (supportsLiveGame(style) && enabled(params.get("livegame"), false)),
+		showStreamerParticipants: supportsStreamers(style) && enabled(params.get("streamers"), false),
 		hideOutsideLeague: Boolean(streamer) && enabled(params.get("leagueonly"), false),
 		rotateLastGame: supportsLastGameRotation(style) && enabled(params.get("rotate"), false),
 		freeformLayout: parseFreeformLayout(params.get("layout")),
@@ -479,6 +515,8 @@ export function parseCommunityOverlayConfig(params: URLSearchParams): CommunityO
 		showScore: enabled(params.get("score"), true),
 		animateCrest: enabled(params.get("fire"), true),
 		modernBlocks: style === "freeform" && params.get("blocks") === "2",
+		showLosses: enabled(params.get("losses"), true),
+		camera: camera && Object.hasOwn(CAMERA_SIZES, camera) ? (camera as CameraShape) : "wide",
 	};
 }
 
@@ -509,8 +547,8 @@ export function communityOverlayParams(config: CommunityOverlayConfig, preview =
 		lp: config.showLp ? "1" : "0",
 		badges: config.showBadges ? "1" : "0",
 		flip: config.flip ? "1" : "0",
-		livegame: supportsLiveGame(config.style) && (config.showLiveGame || freeformTypes?.has("liveGame")) ? "1" : "0",
-		streamers: config.showStreamerParticipants && !isCrestStyle(config.style) ? "1" : "0",
+		livegame: supportsLiveGame(config.style) && (config.style === "matchup" || config.showLiveGame || freeformTypes?.has("liveGame")) ? "1" : "0",
+		streamers: config.showStreamerParticipants && supportsStreamers(config.style) ? "1" : "0",
 		leagueonly: config.streamer && config.hideOutsideLeague ? "1" : "0",
 		rotate: supportsLastGameRotation(config.style) && config.rotateLastGame ? "1" : "0",
 	});
@@ -520,9 +558,13 @@ export function communityOverlayParams(config: CommunityOverlayConfig, preview =
 	if (config.style === "freeform") params.set("layout", serializeFreeformLayout(config.freeformLayout));
 	if (isCrestStyle(config.style)) {
 		params.set("modes", config.displayModes.join(","));
+	}
+	if (isCrestStyle(config.style) || isSpecialStyle(config.style)) {
 		params.set("interval", String(config.rotationSeconds));
 		params.set("score", config.showScore ? "1" : "0");
 	}
+	if (config.style === "alert") params.set("losses", config.showLosses ? "1" : "0");
+	if (config.style === "frame") params.set("cam", config.camera);
 	if (isModernStyle(config.style)) {
 		params.set("scale", String(config.scale));
 		params.set("tag", config.showTag ? "1" : "0");

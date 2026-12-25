@@ -16,8 +16,8 @@ export default async function CommunityObsPage({ searchParams }: { searchParams:
 		if (!isOverlayLinkId(linkId)) return null;
 		// If the database is briefly away, the overlay stays empty and gets its design with the next refresh.
 		const linked = await getLinkedOverlay(linkId).catch(() => null);
-		return <CommunityPerformanceOverlay config={linked?.config ?? null} linkId={linkId} />;
+		return <CommunityPerformanceOverlay config={linked?.config ?? null} linkId={linkId} test={params.has("test")} />;
 	}
 	const preview = params.has("preview") || params.has("test") || params.getAll("").some((value) => value.toLowerCase() === "test");
-	return <CommunityPerformanceOverlay config={parseCommunityOverlayConfig(params)} preview={preview} demo={params.has("demo")} />;
+	return <CommunityPerformanceOverlay config={parseCommunityOverlayConfig(params)} preview={preview} demo={params.has("demo")} test={params.has("test")} />;
 }

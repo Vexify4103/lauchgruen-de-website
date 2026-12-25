@@ -1,3 +1,4 @@
+import { championPool } from "@/lib/obs-session";
 import type { CommunityObsGame, CommunityObsSnapshot } from "./community-obs";
 
 /** Fixed moment for the example data, so server and browser draw the same picture. */
@@ -53,6 +54,30 @@ const RANK: NonNullable<CommunityObsSnapshot["rank"]> = {
 	nextLabel: "Challenger",
 };
 
+const DEMO_GAMES: CommunityObsGame[] = GAMES.map(([id, championName, win, kda, badge], index) => ({
+	matchId: `demo-${index}`,
+	championName,
+	championIconUrl: `${CHAMPION_ICONS}/${id}.png`,
+	win,
+	kda,
+	durationSeconds: 1680 + index * 37,
+	creepScore: 214 + index * 3,
+	goldEarned: 12_400 + index * 180,
+	lpChange: null,
+	badge,
+	items: [],
+	endedAt: at(20 + index * 36),
+}));
+
+/** The same 5 wins and 3 losses, spread over fewer champions, so the pool looks like a normal evening. */
+const POOL_GAMES = DEMO_GAMES.slice(0, 8).map((game, index) => ({
+	...game,
+	...[DEMO_GAMES[0], DEMO_GAMES[0], DEMO_GAMES[1], DEMO_GAMES[0], DEMO_GAMES[4], DEMO_GAMES[0], DEMO_GAMES[1], DEMO_GAMES[2]].map(({ championName, championIconUrl }) => ({
+		championName,
+		championIconUrl,
+	}))[index],
+}));
+
 /** Example player for the gallery. Needs no Riot or Twitch request. */
 export const DEMO_OVERLAY_SNAPSHOT: CommunityObsSnapshot = {
 	streamer: "lauchgruen",
@@ -69,20 +94,9 @@ export const DEMO_OVERLAY_SNAPSHOT: CommunityObsSnapshot = {
 	lpDeltaAvailable: true,
 	sessionWins: 5,
 	sessionLosses: 3,
-	games: GAMES.map(([id, championName, win, kda, badge], index) => ({
-		matchId: `demo-${index}`,
-		championName,
-		championIconUrl: `${CHAMPION_ICONS}/${id}.png`,
-		win,
-		kda,
-		durationSeconds: 1680 + index * 37,
-		creepScore: 214 + index * 3,
-		goldEarned: 12_400 + index * 180,
-		lpChange: null,
-		badge,
-		items: [],
-		endedAt: at(20 + index * 36),
-	})),
+	games: DEMO_GAMES,
+	champions: championPool(POOL_GAMES),
+	lpHistory: [3571, 3553, 3573, 3556, 3577, 3596, 3577, 3594, 3612],
 	profileIconUrl: "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/4568.jpg",
 	liveGame: {
 		gameLength: 754,
@@ -92,6 +106,7 @@ export const DEMO_OVERLAY_SNAPSHOT: CommunityObsSnapshot = {
 		gameMode: "CLASSIC",
 		participants: LIVE_CHAMPIONS.map(([id, name], index) => ({
 			name,
+			championName: name,
 			championIconUrl: `${CHAMPION_ICONS}/${id}.png`,
 			teamId: index < 5 ? 100 : 200,
 			role: ROLES[index % ROLES.length],

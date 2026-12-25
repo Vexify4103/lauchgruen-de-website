@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { CommunityObsGame, CommunityObsSnapshot } from "@/lib/community-obs";
 import { DEMO_OVERLAY_CLOCK, DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overlay-demo";
+import { checkForAlert, type AlertMemory } from "@/lib/overlay-alert";
 import { goalProgress } from "@/lib/community-overlay-goal";
 import { CrestOverlay } from "@/components/obs/community/CrestOverlay";
 import { withOpacity } from "@/components/obs/community/color";
 import { ModernBlock, PanelOverlay } from "@/components/obs/community/PanelOverlay";
+import { SpecialOverlay, hasMatchup, type ShownAlert } from "@/components/obs/community/SpecialOverlay";
 import { duration, formatSeconds, liveGameDuration } from "@/components/obs/community/time";
 import { RankPortraitOverlay } from "@/components/obs/shared/RankPortraitOverlay";
 import {
@@ -15,6 +17,7 @@ import {
 	isCrestStyle,
 	isModernStyle,
 	isPanelStyle,
+	isSpecialStyle,
 	parseCommunityOverlayConfig,
 	type CommunityOverlayConfig,
 	type FreeformElementType,
@@ -27,15 +30,19 @@ export function CommunityPerformanceOverlay({
 	linkId,
 	preview = false,
 	demo = false,
+	test = false,
 }: {
 	config: CommunityOverlayConfig | null;
 	linkId?: string;
 	preview?: boolean;
 	demo?: boolean;
+	/** Shows overlays that are normally hidden, so they can be placed in OBS. */
+	test?: boolean;
 }) {
 	const [linkedConfig, setLinkedConfig] = useState<CommunityOverlayConfig | null>(null);
 	const config = linkedConfig ?? initialConfig;
 	const [data, setData] = useState<CommunityObsSnapshot | null>(demo ? DEMO_OVERLAY_SNAPSHOT : null);
+	const [alert, setAlert] = useState<ShownAlert | null>(null);
 	const [error, setError] = useState("");
 	const [clock, setClock] = useState(() => (demo ? DEMO_OVERLAY_CLOCK : Date.now()));
 	const endpoint = useMemo(() => {
@@ -49,13 +56,30 @@ export function CommunityPerformanceOverlay({
 		const url = endpoint;
 		let cancelled = false;
 		const controller = new AbortController();
+		const timers: number[] = [];
+		// Each overlay keeps its own memory. The stored copy is only read once, after OBS reloaded the source.
+		let memory: AlertMemory | null = null;
+		function announce(design: CommunityOverlayConfig, snapshot: CommunityObsSnapshot) {
+			const result = checkForAlert(memory ?? readAlertMemory(snapshot.accountId), snapshot, Date.now());
+			memory = result.memory;
+			writeAlertMemory(snapshot.accountId, memory);
+			const next = result.alert;
+			if (!next || (!next.game.win && !design.showLosses)) return;
+			timers.splice(0).forEach((timer) => window.clearTimeout(timer));
+			setAlert(next);
+			timers.push(window.setTimeout(() => setAlert({ ...next, leaving: true }), design.rotationSeconds * 1000));
+			timers.push(window.setTimeout(() => setAlert(null), design.rotationSeconds * 1000 + 600));
+		}
 		async function refresh() {
 			try {
 				const response = await fetch(url, { cache: "no-store", signal: controller.signal });
 				const json = (await response.json()) as CommunityObsSnapshot & { message?: string; query?: string };
 				if (!response.ok) throw new Error(json.message || "Overlay-Daten konnten nicht geladen werden.");
 				if (!cancelled) {
-					if (json.query) setLinkedConfig(parseCommunityOverlayConfig(new URLSearchParams(json.query)));
+					const linked = json.query ? parseCommunityOverlayConfig(new URLSearchParams(json.query)) : null;
+					if (linked) setLinkedConfig(linked);
+					const design = linked ?? initialConfig;
+					if (design?.style === "alert") announce(design, json);
 					setData(json);
 					setError("");
 				}
@@ -68,9 +92,10 @@ export function CommunityPerformanceOverlay({
 		return () => {
 			cancelled = true;
 			controller.abort();
+			timers.forEach((timer) => window.clearTimeout(timer));
 			window.clearInterval(interval);
 		};
-	}, [endpoint]);
+	}, [endpoint, initialConfig]);
 
 	useEffect(() => {
 		if (demo) return;
@@ -85,7 +110,29 @@ export function CommunityPerformanceOverlay({
 	if (config.hideOutsideLeague && config.streamer && data.online && !data.leagueLive) {
 		return preview ? <OverlayNotice text="Ausgeblendet: Der Twitch-Kanal streamt gerade nicht League of Legends." /> : null;
 	}
-	return <CommunityOverlayView data={data} config={config} clock={clock} />;
+	const placing = preview || demo || test;
+	if (config.style === "alert" && !alert && !placing) return null;
+	if (config.style === "matchup" && !hasMatchup(data) && !placing) return null;
+	return <CommunityOverlayView data={data} config={config} clock={clock} alert={alert ?? undefined} />;
+}
+
+const alertKey = (accountId: string) => `lg-overlay-alert:${accountId}`;
+
+function readAlertMemory(accountId: string) {
+	try {
+		return JSON.parse(window.localStorage.getItem(alertKey(accountId)) ?? "null") as AlertMemory | null;
+	} catch {
+		// Without storage the overlay simply starts from the current game.
+		return null;
+	}
+}
+
+function writeAlertMemory(accountId: string, memory: AlertMemory) {
+	try {
+		window.localStorage.setItem(alertKey(accountId), JSON.stringify(memory));
+	} catch {
+		// Only the next reload would need it.
+	}
 }
 
 type FreeformEditor = {
@@ -106,6 +153,7 @@ export function CommunityOverlayView({
 	clock,
 	still = false,
 	editor,
+	alert,
 }: {
 	data: CommunityObsSnapshot;
 	config: CommunityOverlayConfig;
@@ -113,6 +161,8 @@ export function CommunityOverlayView({
 	/** No rotation, for small gallery pictures. */
 	still?: boolean;
 	editor?: FreeformEditor;
+	/** Finished game for the result style. Without it an example is drawn. */
+	alert?: ShownAlert;
 }) {
 	const surfaceStyle = {
 		"--overlay-primary": config.primary,
@@ -125,6 +175,7 @@ export function CommunityOverlayView({
 
 	if (isCrestStyle(config.style)) return <CrestOverlay data={data} config={config} still={still} />;
 	if (isPanelStyle(config.style)) return <PanelOverlay data={data} config={config} clock={clock} still={still} />;
+	if (isSpecialStyle(config.style)) return <SpecialOverlay data={data} config={config} clock={clock} alert={alert} />;
 	if (config.style === "freeform") return <FreeformOverlay data={data} config={config} style={surfaceStyle} clock={clock} editor={editor} />;
 	if (config.style === "portrait") {
 		return (

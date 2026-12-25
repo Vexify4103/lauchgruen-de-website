@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCommunityObsSnapshot } from "@/lib/community-obs";
-import { isCrestStyle, isModernStyle, parseCommunityOverlayConfig } from "@/lib/community-overlay-config";
+import { isCrestStyle, isModernStyle, isSpecialStyle, parseCommunityOverlayConfig } from "@/lib/community-overlay-config";
 import { getLinkedOverlay, isOverlayLinkId } from "@/lib/community-overlay-presets";
 import { RiotApiError } from "@/lib/riot";
 
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 	const preview = !linked && url.searchParams.has("preview");
 	const crestStyle = isCrestStyle(config.style);
 	const modern = isModernStyle(config.style) || config.modernBlocks;
-	const showsGoal = crestStyle ? config.displayModes.includes("goal") : config.showGoal;
+	const showsGoal = crestStyle ? config.displayModes.includes("goal") : config.showGoal && !isSpecialStyle(config.style);
 	if (!config.accountId && !config.ingame.includes("#")) {
 		return NextResponse.json({ message: "Die Riot-ID muss im Format Name#Tag angegeben werden." }, { status: 400 });
 	}

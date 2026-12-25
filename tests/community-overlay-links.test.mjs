@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
 import * as overlayConfig from "../src/lib/community-overlay-config.ts";
-import { FEATURED_STYLES, MORE_STYLES, previewData, overlaySize, withStyle, galleryConfig } from "../src/app/overlay/builder/style-meta.ts";
+import { FEATURED_STYLES, MORE_STYLES, SPECIAL_STYLES, previewData, overlaySize, withStyle, galleryConfig } from "../src/app/overlay/builder/style-meta.ts";
 import { RANK_LABELS, rankCrestVideoUrl } from "../src/components/obs/shared/rank-visuals.ts";
 import { DEMO_OVERLAY_SNAPSHOT } from "../src/lib/community-overlay-demo.ts";
 
@@ -102,7 +102,7 @@ test("every rank has a crest video and unranked has none", () => {
 });
 
 test("first generation designs are no longer offered, but their links keep working", () => {
-	const offered = [...FEATURED_STYLES, ...MORE_STYLES];
+	const offered = [...FEATURED_STYLES, ...SPECIAL_STYLES, ...MORE_STYLES];
 	for (const style of ["default", "compact", "session", "banner", "rail", "portrait", "floating"]) {
 		assert.ok(!offered.includes(style), style);
 		assert.equal(overlayConfig.parseCommunityOverlayConfig(new URLSearchParams({ style })).style, style);
@@ -120,12 +120,34 @@ test("own layouts from old links keep the old blocks, new ones get the redrawn b
 });
 
 test("every offered design survives the way through its link", () => {
-	for (const style of [...FEATURED_STYLES, ...MORE_STYLES]) {
+	for (const style of [...FEATURED_STYLES, ...SPECIAL_STYLES, ...MORE_STYLES]) {
 		const config = { ...galleryConfig(style), scale: style === "freeform" ? 1 : 1.5, flip: !["freeform", "tower"].includes(style), showTag: style === "freeform" };
 		const loaded = overlayConfig.parseCommunityOverlayConfig(overlayConfig.communityOverlayParams(config));
 		assert.equal(loaded.style, style);
 		for (const key of ["scale", "flip", "showTag", "background"]) assert.equal(loaded[key], config[key], `${style} ${key}`);
 	}
+});
+
+test("special designs keep their own options and only load what they show", async () => {
+	const base = { ...galleryConfig("frame"), ingame: "A#B", streamer: "", camera: "square", showScore: false };
+	const frame = overlayConfig.parseCommunityOverlayConfig(overlayConfig.communityOverlayParams(base));
+	assert.equal(frame.camera, "square");
+	assert.equal(frame.showScore, false);
+	assert.equal(overlayConfig.parseCommunityOverlayConfig(new URLSearchParams("style=frame&cam=toString")).camera, "wide");
+	const alert = { ...withStyle(base, "alert"), showLosses: false, rotationSeconds: 20 };
+	const loaded = overlayConfig.parseCommunityOverlayConfig(overlayConfig.communityOverlayParams(alert));
+	assert.deepEqual([loaded.showLosses, loaded.rotationSeconds, loaded.showLiveGame], [false, 20, false]);
+	const app = harness();
+	await app.view("ingame=A%23B&style=matchup&streamers=1");
+	await app.view("ingame=A%23B&style=pool&livegame=1&streamers=1");
+	assert.deepEqual(
+		app.requests.map((entry) => [entry.includeLiveGame, entry.includeStreamerParticipants, entry.includeApexGoals]),
+		[
+			[true, true, false],
+			[false, false, false],
+		]
+	);
+	assert.equal(withStyle(withStyle(base, "matchup"), "overview").showLiveGame, false);
 });
 
 test("design changes keep own colors and reset options the design cannot show", () => {

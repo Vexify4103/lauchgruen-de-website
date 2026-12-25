@@ -29,7 +29,7 @@ import {
 } from "@/lib/riot";
 import { listCommunityOverlayStreamersByPuuid, type CommunityOverlayStreamer } from "@/lib/tournament-storage";
 import { getStream } from "@/lib/twitch";
-import { summarizeObsSession } from "@/lib/obs-session";
+import { championPool, nextLpPoint, summarizeObsSession, type ChampionPoolEntry, type LpPoint } from "@/lib/obs-session";
 
 const SESSION_COLLECTION = "community_obs_sessions";
 const ACCOUNT_COLLECTION = "community_obs_accounts";
@@ -100,6 +100,7 @@ export type CommunityObsLiveGame = {
 	gameMode: string;
 	participants: Array<{
 		name: string;
+		championName: string;
 		championIconUrl: string;
 		teamId: number;
 		role: LiveGameRole;
@@ -132,6 +133,10 @@ export type CommunityObsSnapshot = {
 	sessionWins: number;
 	sessionLosses: number;
 	games: CommunityObsGame[];
+	/** All games that count for the score, added up per champion. */
+	champions: ChampionPoolEntry[];
+	/** Rank score at the start of the stream and after every game since then. */
+	lpHistory: number[];
 	profileIconUrl: string | null;
 	liveGame: CommunityObsLiveGame;
 	apexGoals: CommunityObsApexGoals;
@@ -146,6 +151,8 @@ type CommunitySession = {
 	startedAt: string;
 	baselineRank: CommunityObsRank;
 	createdAt: string;
+	/** LP line per account, one point per game. */
+	lp?: Record<string, LpPoint[]>;
 };
 
 type CommunityObsAccount = {
@@ -167,6 +174,7 @@ type ChampionRoleTag = "assassin" | "fighter" | "mage" | "marksman" | "support" 
 
 type CommunityDragonChampion = {
 	id: number;
+	name?: string;
 	roles?: string[];
 };
 
@@ -231,7 +239,9 @@ const MASTER_SCORE = TIER_ORDER.indexOf("MASTER") * 400;
 const LIVE_ROLE_ORDER: LiveGameRole[] = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
 const COMMUNITY_DRAGON_CHAMPIONS = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json";
 
-let championRoleTagsPromise: Promise<Map<number, ChampionRoleTag[]>> | null = null;
+type ChampionInfo = { name: string; tags: ChampionRoleTag[] };
+
+let championInfoPromise: Promise<Map<number, ChampionInfo>> | null = null;
 
 function trimMap<K, V>(map: Map<K, V>, maxSize: number) {
 	while (map.size > maxSize) {
@@ -503,22 +513,25 @@ function queueLabel(queueId: number, gameMode: string) {
 	);
 }
 
-async function championRoleTags() {
-	championRoleTagsPromise ??= fetch(COMMUNITY_DRAGON_CHAMPIONS, { next: { revalidate: 24 * 60 * 60 } })
+async function championInfo() {
+	championInfoPromise ??= fetch(COMMUNITY_DRAGON_CHAMPIONS, { next: { revalidate: 24 * 60 * 60 } })
 		.then(async (response) => {
 			if (!response.ok) throw new Error("Champion-Rollen konnten nicht geladen werden.");
 			const champions = (await response.json()) as CommunityDragonChampion[];
 			return new Map(
 				champions.map((champion) => [
 					champion.id,
-					(champion.roles ?? [])
-						.map((role) => role.toLowerCase())
-						.filter((role): role is ChampionRoleTag => ["assassin", "fighter", "mage", "marksman", "support", "tank"].includes(role)),
+					{
+						name: champion.name ?? "",
+						tags: (champion.roles ?? [])
+							.map((role) => role.toLowerCase())
+							.filter((role): role is ChampionRoleTag => ["assassin", "fighter", "mage", "marksman", "support", "tank"].includes(role)),
+					},
 				])
 			);
 		})
-		.catch(() => new Map<number, ChampionRoleTag[]>());
-	return championRoleTagsPromise;
+		.catch(() => new Map<number, ChampionInfo>());
+	return championInfoPromise;
 }
 
 function roleAffinity(role: LiveGameRole, tags: ChampionRoleTag[]) {
@@ -536,7 +549,7 @@ function permutations<T>(values: T[]): T[][] {
 	return values.flatMap((value, index) => permutations([...values.slice(0, index), ...values.slice(index + 1)]).map((rest) => [value, ...rest]));
 }
 
-function inferTeamRoles(participants: RiotActiveGame["participants"], tagsByChampion: Map<number, ChampionRoleTag[]>) {
+function inferTeamRoles(participants: RiotActiveGame["participants"], champions: Map<number, ChampionInfo>) {
 	const assigned = new Map<string, LiveGameRole>();
 	const jungler = participants.find((participant) => participant.spell1Id === 11 || participant.spell2Id === 11);
 	if (jungler) assigned.set(jungler.puuid, "JUNGLE");
@@ -545,7 +558,7 @@ function inferTeamRoles(participants: RiotActiveGame["participants"], tagsByCham
 	let best = roles;
 	let bestScore = Number.NEGATIVE_INFINITY;
 	for (const candidate of permutations(roles)) {
-		const score = remaining.reduce((total, participant, index) => total + roleAffinity(candidate[index], tagsByChampion.get(participant.championId) ?? []), 0);
+		const score = remaining.reduce((total, participant, index) => total + roleAffinity(candidate[index], champions.get(participant.championId)?.tags ?? []), 0);
 		if (score > bestScore) {
 			best = candidate;
 			bestScore = score;
@@ -557,6 +570,7 @@ function inferTeamRoles(participants: RiotActiveGame["participants"], tagsByCham
 
 function liveGamePreview(showStreamerParticipants: boolean): NonNullable<CommunityObsLiveGame> {
 	const championIds = [266, 64, 103, 145, 40, 86, 121, 157, 22, 89];
+	const championNames = ["Aatrox", "Lee Sin", "Ahri", "Kai'Sa", "Janna", "Garen", "Kha'Zix", "Yasuo", "Ashe", "Leona"];
 	const previewStreamers = new Map<number, CommunityOverlayStreamer>([
 		[1, { login: "lauchgruen", displayName: "Lauchgruen" }],
 		[7, { login: "hippokrate", displayName: "Hippokrate" }],
@@ -569,6 +583,7 @@ function liveGamePreview(showStreamerParticipants: boolean): NonNullable<Communi
 		gameMode: "CLASSIC",
 		participants: championIds.map((championId, index) => ({
 			name: `Vorschau · ${LIVE_ROLE_ORDER[index % LIVE_ROLE_ORDER.length]}`,
+			championName: championNames[index],
 			championIconUrl: championIconUrl(championId),
 			teamId: index < 5 ? 100 : 200,
 			role: LIVE_ROLE_ORDER[index % LIVE_ROLE_ORDER.length],
@@ -705,9 +720,7 @@ async function mapLimited<T, R>(values: T[], limit: number, worker: (value: T) =
 }
 
 async function cachedMatchIds(puuid: string, routing: RiotRoute, queueId: 420 | 440 | null, maxAgeMs: number, startedAt?: string) {
-	const startTime = startedAt
-		? Math.max(0, Math.floor(new Date(startedAt).getTime() / 1000) - SESSION_START_BUFFER_SECONDS)
-		: undefined;
+	const startTime = startedAt ? Math.max(0, Math.floor(new Date(startedAt).getTime() / 1000) - SESSION_START_BUFFER_SECONDS) : undefined;
 	globalCache.__communityObsMatchIdCache ??= new Map();
 	globalCache.__communityObsMatchIdRequests ??= new Map();
 	const key = `${routing.credential}:${routing.region}:${puuid}:${queueId ?? "ranked"}:${startTime ?? "all"}`;
@@ -732,10 +745,7 @@ async function cachedMatchIds(puuid: string, routing: RiotRoute, queueId: 420 | 
 }
 
 async function loadGames(puuid: string, routing: RiotRoute, count: number, queueId: 420 | 440 | null, cacheMs: number, startedAt?: string): Promise<CommunityObsGame[]> {
-	const ids = (await cachedMatchIds(puuid, routing, queueId, cacheMs, startedAt)).slice(
-		0,
-		startedAt ? SESSION_MATCH_LIMIT : Math.min(18, count + 3)
-	);
+	const ids = (await cachedMatchIds(puuid, routing, queueId, cacheMs, startedAt)).slice(0, startedAt ? SESSION_MATCH_LIMIT : Math.min(18, count + 3));
 	const sessionStartedAt = startedAt ? new Date(startedAt).getTime() : null;
 	const games = await mapLimited(ids, 3, async (matchId) => {
 		const match = await getMatchByIdForRoute(matchId, routing);
@@ -774,6 +784,25 @@ async function sessionBaseline(streamer: string, streamId: string, startedAt: st
 	await collection.insertOne(session);
 	await collection.deleteMany({ streamer: streamer.toLowerCase(), streamId: { $ne: streamId } });
 	return session;
+}
+
+/** Adds a point to the LP line after each game. Returns the whole line, starting with the rank at stream start. */
+async function sessionLpHistory(session: CommunitySession, accountId: string, rank: NonNullable<CommunityObsRank>) {
+	const baseline = session.baselineRank;
+	if (!baseline) return [];
+	const points = session.lp?.[accountId] ?? [];
+	const point = nextLpPoint(points, baseline, rank);
+	if (point) {
+		const field = `lp.${accountId}`;
+		// The filter keeps the line in order when two overlays of the same player refresh together.
+		await (
+			await getDb()
+		)
+			.collection<CommunitySession>(SESSION_COLLECTION)
+			.updateOne({ _id: session._id, [`${field}.games`]: { $not: { $gte: point.games } } }, { $push: { [field]: { $each: [point], $slice: -60 } } } as never)
+			.catch(() => undefined);
+	}
+	return [baseline.score, ...points.map((entry) => entry.score), ...(point ? [point.score] : [])];
 }
 
 async function rememberedSessionQueue(streamer: string, streamId: string) {
@@ -852,6 +881,7 @@ export async function getCommunityObsSnapshot(input: {
 		// Only real overlays start a session. A look in the builder must not write anything.
 		const session = leagueLive && !input.preview ? await sessionBaseline(streamer, stream!.id, stream!.startedAt, rank) : null;
 		const baselineRank = session?.baselineRank ?? rank;
+		const lpHistory = session && rank ? await sessionLpHistory(session, resolvedAccount.accountId, rank) : [];
 		const historyStart = input.sessionOnly && !input.preview ? startedAt : undefined;
 		const historyQueueId = sessionRankQueueId ?? rank?.queueId ?? null;
 		const loadedGames =
@@ -866,16 +896,16 @@ export async function getCommunityObsSnapshot(input: {
 							leagueLive ? LIVE_HISTORY_CACHE_MS : OFFLINE_HISTORY_CACHE_MS,
 							historyStart
 						)
-						: [];
+					: [];
 		const sessionSummary = summarizeObsSession(loadedGames, count);
 		const games = sessionSummary.visibleGames;
-		const tagsByChampion = liveGame ? await championRoleTags() : new Map<number, ChampionRoleTag[]>();
+		const champions = liveGame ? await championInfo() : new Map<number, ChampionInfo>();
 		const liveRoles = liveGame
 			? new Map(
 					[100, 200].flatMap((teamId) => [
 						...inferTeamRoles(
 							liveGame.participants.filter((participant) => participant.teamId === teamId),
-							tagsByChampion
+							champions
 						),
 					])
 				)
@@ -900,6 +930,7 @@ export async function getCommunityObsSnapshot(input: {
 						participants: liveGame.participants
 							.map((participant, index) => ({
 								name: participant.riotId || `Spieler ${index + 1}`,
+								championName: champions.get(participant.championId)?.name ?? "",
 								championIconUrl: championIconUrl(participant.championId),
 								teamId: participant.teamId,
 								role: liveRoles.get(participant.puuid) ?? LIVE_ROLE_ORDER[index % LIVE_ROLE_ORDER.length],
@@ -927,6 +958,8 @@ export async function getCommunityObsSnapshot(input: {
 			sessionWins,
 			sessionLosses,
 			games,
+			champions: championPool(loadedGames),
+			lpHistory,
 			profileIconUrl: currentProfileIconUrl,
 			liveGame: resolvedLiveGame,
 			apexGoals,

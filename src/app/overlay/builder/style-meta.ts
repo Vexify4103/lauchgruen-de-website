@@ -1,4 +1,5 @@
 import {
+	CAMERA_SIZES,
 	CREST_STYLE_COLORS,
 	DEFAULT_COMMUNITY_OVERLAY_CONFIG,
 	DEFAULT_FREEFORM_LAYOUT,
@@ -7,11 +8,14 @@ import {
 	isCrestStyle,
 	isModernStyle,
 	isPanelStyle,
+	isSpecialStyle,
 	parseCommunityOverlayConfig,
 	supportsLiveGame,
 	type CommunityOverlayConfig,
 	type CommunityOverlayStyle,
 } from "@/lib/community-overlay-config";
+import { DEMO_OVERLAY_SNAPSHOT } from "@/lib/community-overlay-demo";
+import { championPool } from "@/lib/obs-session";
 import type { CommunityObsSnapshot } from "@/lib/community-obs";
 
 type StyleMeta = { label: string; description: string; width: number; height: number };
@@ -21,6 +25,11 @@ export const STYLE_META: Record<CommunityOverlayStyle, StyleMeta> = {
 	"crest-compact": { label: "Wappen hoch", description: "Schmal, passt neben die Facecam", width: 240, height: 310 },
 	score: { label: "Session-Karte", description: "Bilanz und LP des Streams", width: 340, height: 210 },
 	strip: { label: "Leiste", description: "Eine Zeile für oben oder unten", width: 960, height: 70 },
+	alert: { label: "Nach dem Spiel", description: "Blendet Sieg, LP und Aufstieg ein", width: 460, height: 320 },
+	matchup: { label: "Live-Spiel", description: "Beide Teams, nur während des Spiels", width: 484, height: 330 },
+	pool: { label: "Champion-Pool", description: "Deine Champions mit Bilanz", width: 384, height: 104 },
+	climb: { label: "LP-Verlauf", description: "Kurve seit Streamstart", width: 390, height: 230 },
+	frame: { label: "Kamera-Rahmen", description: "Rahmen in deiner Rangfarbe", width: 648, height: 442 },
 	overview: { label: "Standard", description: "Alles in einer Karte", width: 620, height: 168 },
 	mini: { label: "Kompakt", description: "Rang, Ziel und Spiele, klein", width: 450, height: 108 },
 	wide: { label: "Session breit", description: "Große Bilanz, Spiele darunter", width: 780, height: 120 },
@@ -39,6 +48,7 @@ export const STYLE_META: Record<CommunityOverlayStyle, StyleMeta> = {
 };
 
 export const FEATURED_STYLES: CommunityOverlayStyle[] = ["crest", "crest-compact", "score", "strip"];
+export const SPECIAL_STYLES: CommunityOverlayStyle[] = ["alert", "matchup", "pool", "climb", "frame"];
 export const MORE_STYLES: CommunityOverlayStyle[] = ["overview", "mini", "wide", "billboard", "tower", "hud", "freeform"];
 
 /** 15 games are loaded, so wide rows are full after two. */
@@ -50,6 +60,14 @@ export function maxHistoryRows(style: CommunityOverlayStyle): 2 | 3 {
 export function overlaySize(config: CommunityOverlayConfig) {
 	const { width, height } = STYLE_META[config.style];
 	if (!isModernStyle(config.style)) return { width, height };
+	if (isSpecialStyle(config.style)) {
+		const [cameraWidth, cameraHeight] = CAMERA_SIZES[config.camera];
+		const size =
+			config.style === "frame"
+				? { width: cameraWidth + 8, height: cameraHeight + 82 }
+				: { width, height: height + (config.style === "pool" ? (config.historyRows + 2) * 52 : 0) };
+		return { width: Math.ceil(size.width * config.scale), height: Math.ceil(size.height * config.scale) };
+	}
 	const rows = config.showHistory ? Math.min(config.historyRows, maxHistoryRows(config.style)) : 0;
 	const extra = isPanelStyle(config.style) ? panelExtraHeight(config, rows) : config.style === "strip" ? 0 : Math.max(0, rows - 1) * 40;
 	return { width: Math.ceil(width * config.scale), height: Math.ceil((height + extra) * config.scale) };
@@ -82,11 +100,11 @@ export function withStyle(config: CommunityOverlayConfig, style: CommunityOverla
 		...(untouched ? styleColors(style) : {}),
 		style,
 		...(style === "freeform" ? modernFreeform(config) : { modernBlocks: false }),
-		...(style === "freeform" || isCrestStyle(style) ? { rotateLastGame: false } : {}),
-		...(supportsLiveGame(style) ? {} : { showLiveGame: false }),
+		...(style === "freeform" || isCrestStyle(style) || isSpecialStyle(style) ? { rotateLastGame: false } : {}),
+		...(style === "matchup" ? { showLiveGame: true } : supportsLiveGame(style) && config.style !== "matchup" ? {} : { showLiveGame: false }),
 		// Rank Rail is centered and has no mirrored version.
 		...(style === "tower" ? { flip: false } : {}),
-		...(isCrestStyle(style) ? { showStreamerParticipants: false } : {}),
+		...(isCrestStyle(style) || (isSpecialStyle(style) && style !== "matchup") ? { showStreamerParticipants: false } : {}),
 	};
 }
 
@@ -113,10 +131,16 @@ export function previewData(data: CommunityObsSnapshot, config: CommunityOverlay
 		data.liveGame && wantsLiveGame
 			? { ...data.liveGame, participants: data.liveGame.participants.map((entry) => (config.showStreamerParticipants ? entry : { ...entry, streamer: null })) }
 			: null;
+	if (config.style === "climb" && !example) {
+		// A real line only grows during a stream. The example line is moved, so it ends at the player's rank.
+		const { lpHistory, lpDelta } = DEMO_OVERLAY_SNAPSHOT;
+		const shift = (data.rank?.score ?? 0) - lpHistory.at(-1)!;
+		return { ...data, liveGame, lpHistory: data.rank ? lpHistory.map((score) => score + shift) : [], lpDelta, lpDeltaAvailable: Boolean(data.rank) };
+	}
 	if (example) return { ...data, liveGame };
 	const games = data.games.slice(0, isModernStyle(config.style) || config.modernBlocks ? 15 : config.historyRows * 5);
 	const sessionWins = games.filter((game) => game.win).length;
-	return { ...data, liveGame, games, sessionWins, sessionLosses: games.length - sessionWins };
+	return { ...data, liveGame, games, champions: championPool(games), sessionWins, sessionLosses: games.length - sessionWins };
 }
 
 /** Canonical form, so a loaded design can be compared with the edited one. */
