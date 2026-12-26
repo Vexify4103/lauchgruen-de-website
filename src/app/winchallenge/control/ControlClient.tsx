@@ -7,6 +7,8 @@ import { formatElapsed } from "@/lib/winchallenge/timer";
 import { teamGames, type WinTeamGame } from "@/lib/winchallenge/team-rules";
 import type { WinTeamStatus } from "@/lib/winchallenge/types";
 import { NeedsPartnerNotice } from "../NeedsPartnerNotice";
+import { ReadyBlock } from "./ReadyBlock";
+import { StreamDeckBlock } from "./StreamDeckBlock";
 import { BackLink, DuoAvatars, Message, SubpageHeader, TeamRuleNote } from "../parts";
 import { winFetch } from "../win-api";
 
@@ -161,6 +163,8 @@ export function ControlClient() {
 				) : null}
 			</div>
 
+			{!ended && (team.status === "forming" || team.status === "ready") ? <ReadyBlock checks={me.readiness} /> : null}
+
 			<section className="wc-block">
 				<h2 className="wc-block-title">Spiele</h2>
 				<ul className="wc-tasks">
@@ -179,6 +183,7 @@ export function ControlClient() {
 			</section>
 
 			<OverlayLinks slug={team.slug} />
+			{ended ? null : <StreamDeckBlock info={me.deckKey} reload={load} />}
 
 			<div className="wc-control-footer">
 				<Link href={`/winchallenge/team/${team.slug}`}>Öffentliche Teamseite</Link>

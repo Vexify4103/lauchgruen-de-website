@@ -9,6 +9,7 @@ import { checkTeamName } from "@/lib/team-name-filter";
 import { applyTeamAction, settleFinish, settleGameTime, WinActionError, type WinTeamAction } from "@/lib/winchallenge/actions";
 import { generateJoinCode, normalizeJoinCode } from "@/lib/winchallenge/join-code";
 import { assignPayouts } from "@/lib/winchallenge/payout";
+import { correctedFinalMs } from "@/lib/winchallenge/timer";
 import { rankTeams } from "@/lib/winchallenge/ranking";
 import { withTeamRule } from "@/lib/winchallenge/team-rules";
 import { channelTypes } from "@/lib/winchallenge/affiliate";
@@ -452,9 +453,7 @@ export async function correctTeam(input: { teamId: string; challenge: WinChallen
 		const settled = settleFinish(next, team, input.challenge.games, now, input.challenge.startAt);
 		// A finished team's frozen time follows later corrections of adjustMs.
 		if (settled.status === "finished" && input.correction.adjustMs !== undefined && team.status === "finished") {
-			delete settled.finalMs;
-			const base = settled.segments.reduce((sum, segment) => sum + Math.max(0, new Date(segment.end ?? now).getTime() - new Date(segment.start).getTime()), 0);
-			settled.finalMs = Math.max(0, base + settled.adjustMs);
+			settled.finalMs = correctedFinalMs(settled, input.challenge.startAt);
 		}
 		return settleGameTime(team, settled, now);
 	});

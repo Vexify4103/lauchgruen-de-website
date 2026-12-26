@@ -510,8 +510,11 @@
 	}
 	.wc-games {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		grid-template-columns: repeat(var(--wide), minmax(0, 1fr));
 		gap: 24px;
+	}
+	.wc-split .wc-games {
+		grid-template-columns: repeat(var(--middle), minmax(0, 1fr));
 	}
 	.wc-games li {
 		display: flex;
@@ -588,6 +591,16 @@
 	}
 	.wc-streams .wc-live {
 		color: var(--live);
+	}
+	.wc-streams[data-many] {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 20px;
+	}
+	.wc-stream-partner {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+		font-weight: 700;
 	}
 	.wc-streams small {
 		color: var(--muted);
@@ -732,6 +745,132 @@
 		font:
 			700 48px/1 var(--font-display),
 			sans-serif;
+	}
+
+	.wc-tip {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: start;
+		gap: 32px 64px;
+	}
+	.wc-tip[data-closed] {
+		grid-template-columns: minmax(0, 720px);
+		gap: 16px;
+	}
+	.wc-tip-form,
+	.wc-tip form {
+		display: grid;
+		gap: 16px;
+	}
+	.wc-tip-form {
+		justify-items: start;
+	}
+	.wc-tip form {
+		width: min(100%, 480px);
+	}
+	.wc-tip p {
+		max-width: 60ch;
+		color: var(--muted);
+		line-height: 1.6;
+	}
+	.wc-tip p strong {
+		color: var(--text);
+	}
+	.wc-tip small {
+		color: var(--muted);
+		font-size: 13px;
+	}
+	.wc-tip-time {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px 24px;
+	}
+	.wc-tip-time label {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--muted);
+	}
+	.wc-tip-time input {
+		width: 88px;
+	}
+	.wc-tip-share h3 {
+		font:
+			700 20px/1.2 var(--font-display),
+			sans-serif;
+	}
+	.wc-tip-share ul {
+		display: grid;
+		gap: 14px;
+		margin-top: 16px;
+	}
+	.wc-tip-share li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 6px 16px;
+		font-variant-numeric: tabular-nums;
+		overflow-wrap: anywhere;
+	}
+	.wc-tip-share i {
+		grid-column: 1 / -1;
+		height: 6px;
+		border-radius: 3px;
+		background: var(--accent-deep);
+	}
+	.wc-tip-share li:first-child i {
+		background: var(--accent);
+	}
+	.wc-tip-ranking li {
+		display: grid;
+		grid-template-columns: 32px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 16px;
+		padding-block: 12px;
+		border-top: 1px solid var(--line);
+	}
+	.wc-tip-ranking b {
+		font:
+			600 20px/1 var(--font-display),
+			sans-serif;
+	}
+	.wc-tip-ranking li[data-correct]:first-child b {
+		color: var(--accent);
+	}
+	.wc-tip-ranking small {
+		display: block;
+		color: var(--muted);
+		font-size: 13px;
+	}
+	.wc-tip-ranking time {
+		color: var(--muted);
+		font-size: 14px;
+	}
+	.wc-stats {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 32px 40px;
+	}
+	.wc-stats li {
+		display: grid;
+		align-content: start;
+		gap: 6px;
+		padding-top: 16px;
+		border-top: 1px solid var(--line);
+	}
+	.wc-stats span,
+	.wc-stats small,
+	.wc-stats-note {
+		color: var(--muted);
+		font-size: 14px;
+	}
+	.wc-stats b {
+		font:
+			600 32px/1.1 var(--font-display),
+			sans-serif;
+		font-variant-numeric: tabular-nums;
+	}
+	.wc-stats-note {
+		margin-top: 24px;
 	}
 
 	/* ---------- Win Challenge subpages ---------- */
@@ -1135,7 +1274,7 @@
 		padding-block: 14px;
 		border-top: 1px solid var(--line);
 	}
-	.wc-rows li > :last-child {
+	.wc-rows li > :last-child:not(:first-child) {
 		margin-left: auto;
 	}
 	.wc-control-footer {
@@ -1235,7 +1374,18 @@
 		.wc-split {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.wc-streams {
+		.wc-streams,
+		.wc-streams[data-many] {
+			grid-template-columns: 1fr 1fr;
+		}
+		.wc-games,
+		.wc-split .wc-games {
+			grid-template-columns: repeat(var(--middle), minmax(0, 1fr));
+		}
+		.wc-tip {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.wc-stats {
 			grid-template-columns: 1fr 1fr;
 		}
 		.wc-race-head {
@@ -1344,9 +1494,14 @@
 		.wc-block {
 			padding-block: 24px;
 		}
-		.wc-games {
+		.wc-games,
+		.wc-split .wc-games {
 			grid-template-columns: 1fr 1fr;
 			gap: 20px 16px;
+		}
+		/* An odd last game gets the full row instead of standing alone in half of it. */
+		.wc-games li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
 		}
 		.wc-podium {
 			gap: 8px;

@@ -381,7 +381,7 @@ function BarFocus({ feed, moment }: { feed: TeamFeed; moment: (WinMoment & { key
 }
 
 export function WinTeamOverlay({ slug, mode, options }: { slug: string; mode: "main" | "bar"; options: WinOverlayOptions }) {
-	const { data, error, received, moment } = useFeed(`/api/obs/winchallenge/${encodeURIComponent(slug)}`, TEAM_FEED, options.demo);
+	const { data, error, received, moment } = useFeed(`/api/obs/winchallenge/${encodeURIComponent(slug)}${options.demo ? "?demo=1" : ""}`, TEAM_FEED, options.demo);
 	const pot = useFeed(options.showPot && mode === "main" ? "/api/obs/winchallenge/leaderboard?limit=1" : "", BOARD_FEED, false);
 	if (!data) {
 		return error ? (

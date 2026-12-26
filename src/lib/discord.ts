@@ -629,6 +629,22 @@ async function setDiscordMemberRoleWithRetry(input: { discordId: string; roleId:
 	};
 }
 
+/** Text and announcement channels of the server in display order, or null when Discord does not answer. */
+export async function listDiscordTextChannels(): Promise<{ id: string; name: string; group: string }[] | null> {
+	const token = discordBotToken();
+	const guildId = discordGuildId();
+	if (!token || token.startsWith("disabled") || !guildId) return null;
+	const response = await discordRequestWithRetry(`${DISCORD_API}/guilds/${guildId}/channels`, { headers: { authorization: `Bot ${token}` } });
+	if (!response?.ok) return null;
+	const channels = (await response.json()) as { id: string; name: string; type: number; position: number; parent_id?: string | null }[];
+	const parents = new Map(channels.filter((channel) => channel.type === 4).map((channel) => [channel.id, channel]));
+	const parentOf = (channel: { parent_id?: string | null }) => (channel.parent_id ? parents.get(channel.parent_id) : undefined);
+	return channels
+		.filter((channel) => channel.type === 0 || channel.type === 5)
+		.sort((a, b) => (parentOf(a)?.position ?? -1) - (parentOf(b)?.position ?? -1) || a.position - b.position)
+		.map((channel) => ({ id: channel.id, name: channel.name, group: parentOf(channel)?.name ?? "Ohne Kategorie" }));
+}
+
 function parseRetryAfter(value: string | null): number | null {
 	if (!value) return null;
 	const parsed = Number.parseFloat(value);

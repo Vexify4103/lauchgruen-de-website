@@ -7,6 +7,8 @@ import { gamePlayMs, gameProgress, gamesDone } from "@/lib/winchallenge/actions"
 import { liveStatus } from "@/lib/winchallenge/live";
 import { rankTeams } from "@/lib/winchallenge/ranking";
 import { getVisibleChallenge, listEvents, listParticipants, listPayouts, listTeams, payersFor } from "@/lib/winchallenge/store";
+import { listTips } from "@/lib/winchallenge/extras";
+import { publicTips, type PublicTips } from "@/lib/winchallenge/tips";
 import { teamGames } from "@/lib/winchallenge/team-rules";
 import { clockRunning } from "@/lib/winchallenge/timer";
 import type { WinChallenge, WinTeamGameRules, WinTeamStatus } from "@/lib/winchallenge/types";
@@ -51,6 +53,8 @@ export type PublicChallenge = {
 	payouts: { total: number; done: number };
 	debts: PublicDebt[];
 	feed: PublicFeedEntry[];
+	/** Viewer guesses. */
+	tips: PublicTips;
 };
 
 const FEED_KINDS = ["game-done", "team-finished", "team-create", "challenge-ended"];
@@ -70,13 +74,26 @@ function publicStream(stream: TwitchStream | undefined): PublicStream | null {
 export async function buildPublicChallenge(): Promise<PublicChallenge> {
 	const serverNow = Date.now();
 	const challenge = await getVisibleChallenge();
-	if (!challenge) return { serverNow, challenge: null, teams: [], participants: 0, soloParticipants: 0, pot: 0, payouts: { total: 0, done: 0 }, debts: [], feed: [] };
+	if (!challenge)
+		return {
+			serverNow,
+			challenge: null,
+			teams: [],
+			participants: 0,
+			soloParticipants: 0,
+			pot: 0,
+			payouts: { total: 0, done: 0 },
+			debts: [],
+			feed: [],
+			tips: { total: 0, byTeam: {}, ranking: [] },
+		};
 
-	const [teams, participants, events, payouts] = await Promise.all([
+	const [teams, participants, events, payouts, tips] = await Promise.all([
 		listTeams(challenge.id),
 		listParticipants(challenge.id),
 		listEvents(challenge.id, { kinds: FEED_KINDS, limit: 20 }),
 		listPayouts(challenge.id),
+		listTips(challenge.id),
 	]);
 	const members = participants.filter((participant) => participant.teamId);
 	const { live, logins, names, avatars, streams } = await liveStatus(members).catch(
@@ -96,6 +113,7 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 		teamGames(challenge.games, teamId ? rulesByTeam.get(teamId) : undefined).find((game) => game.id === gameId)?.title;
 
 	const ranked = rankTeams(teams, challenge.games, serverNow, challenge);
+	const winners = challenge.status === "open" ? [] : ranked.filter((row) => row.rank === 1 && row.team.status === "finished");
 	// Per-game play time stops when the challenge ends.
 	const playNow = challenge.endedAt ? Math.min(serverNow, new Date(challenge.endedAt).getTime()) : serverNow;
 	return {
@@ -158,6 +176,7 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 				status: payout.status,
 			}))
 			.sort((a, b) => (a.status === b.status ? a.payer.localeCompare(b.payer, "de") : a.status === "open" ? -1 : 1)),
+		tips: publicTips(tips, teams, winners.length ? { ids: winners.map((row) => row.team.id), elapsedMs: winners[0].elapsedMs } : null),
 		feed: events
 			.filter((event) => event.kind === "challenge-ended" || (event.teamId && teamName.has(event.teamId)))
 			.map((event) => ({

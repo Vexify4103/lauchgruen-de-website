@@ -1,5 +1,7 @@
 /** The logged-in player's own view: sign-up state, team incl. join code, partner, Twitch link. */
 import { getTwitchLink } from "@/lib/tournament-storage";
+import { deckKeyInfos, teamsWithOverlay, type DeckKeyInfo } from "@/lib/winchallenge/extras";
+import { readyChecks, type ReadyCheck } from "@/lib/winchallenge/readiness";
 import { gamesDone } from "@/lib/winchallenge/actions";
 import { skipLiveCheck, teamLiveState, twitchIdentities, type LiveState } from "@/lib/winchallenge/live";
 import { getVisibleChallenge, getParticipantByDiscord, getTeam, listParticipants, listPayouts, syncParticipantTwitch } from "@/lib/winchallenge/store";
@@ -35,13 +37,17 @@ export type MyState = {
 	payouts: { give: MyPayout[]; receive: MyPayout[] };
 	/** Set when subs are gifted on this player's own channel: whether the automatic check is connected. */
 	subChannel: { login: string; connected: SubChannelInfo | null } | null;
+	/** "Bin ich bereit?" list; empty without a sign-up. */
+	readiness: ReadyCheck[];
+	/** Stream Deck key of this player, never the key itself. */
+	deckKey: DeckKeyInfo | null;
 };
 
 export async function loadMyState(discordId: string): Promise<{ state: MyState; participant: WinParticipant | null; team: WinTeam | null }> {
 	const serverNow = Date.now();
 	const [challenge, link] = await Promise.all([getVisibleChallenge(), getTwitchLink(discordId).catch(() => null)]);
 	const twitch = link ? { login: link.login, displayName: link.displayName, profileImageUrl: link.profileImageUrl ?? "" } : null;
-	const empty: MyState = { serverNow, challenge, twitch, participant: null, team: null, payouts: { give: [], receive: [] }, subChannel: null };
+	const empty: MyState = { serverNow, challenge, twitch, participant: null, team: null, payouts: { give: [], receive: [] }, subChannel: null, readiness: [], deckKey: null };
 	if (!challenge) return { state: empty, participant: null, team: null };
 
 	const participant = await getParticipantByDiscord(challenge.id, discordId);
@@ -66,6 +72,11 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 	const channelInfos = await listSubChannels([...new Set([...mine.map((payout) => payout.channel), ...(ownChannelNeeded ? [ownLogin] : [])])]).catch(() => []);
 	const connectedLogins = new Set(channelInfos.map((info) => info.login));
 	const connected = channelInfos.find((info) => info.login === ownLogin) ?? null;
+	const [subDestination, overlays, deckKeys] = await Promise.all([
+		subDestinationOf(participant, all),
+		team ? teamsWithOverlay(challenge.slug, [team]) : new Set<string>(),
+		deckKeyInfos([discordId]),
+	]);
 	const named = (payout: WinPayout, otherId: string): MyPayout => ({
 		...payout,
 		otherName: nameOf(otherId),
@@ -87,7 +98,7 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 				twitchLogin: participant.twitchLogin,
 				subTarget: subTargetOf(participant, all),
 				subChannelLogin: participant.subChannelLogin,
-				subDestination: await subDestinationOf(participant, all),
+				subDestination,
 				createdAt: participant.createdAt,
 			},
 			team: team
@@ -115,6 +126,15 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 				receive: payouts.filter((payout) => payout.recipientId === participant.id).map((payout) => named(payout, payout.payerId)),
 			},
 			subChannel: ownChannelNeeded ? { login: ownLogin, connected } : null,
+			readiness: readyChecks({
+				hasPartner: team?.memberIds.length === 2,
+				twitchLinked: Boolean(link),
+				subOk: subDestination.receivesSubs,
+				subChannel: subDestination.login,
+				fallbackChannel: subDestination.fallback,
+				overlaySeen: Boolean(team && overlays.has(team.id)),
+			}),
+			deckKey: deckKeys.get(discordId) ?? null,
 		},
 	};
 }

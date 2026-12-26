@@ -1,0 +1,107 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"UUID": "de.lauchgruen.winchallenge",
+	"Name": "Lauchgruen Win Challenge",
+	"Version": "1.0.0.0",
+	"Author": "Lauchgruen",
+	"Description": "Steuert euer Team in der Lauchgruen Win Challenge: Siege zählen, Versuch zurücksetzen, Pause und aktuelles Spiel.",
+	"URL": "https://lauchgruen.de/winchallenge",
+	"Category": "Lauchgruen Win Challenge",
+	"CategoryIcon": "img/category",
+	"Icon": "img/plugin",
+	"CodePath": "lauchgruen-deck.exe",
+	"SDKVersion": 2,
+	"Software": {
+		"MinimumVersion": "6.4"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"PropertyInspectorPath": "ui/settings.html",
+	"Actions": [
+		{
+			"UUID": "de.lauchgruen.winchallenge.plus",
+			"Name": "Sieg oder geschafft",
+			"Tooltip": "Zählt einen Sieg. Spiele ohne Zähler werden abgehakt.",
+			"Icon": "img/plus",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "img/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.lauchgruen.winchallenge.minus",
+			"Name": "Einen zurück",
+			"Tooltip": "Nimmt den letzten Sieg oder das Häkchen zurück.",
+			"Icon": "img/minus",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "img/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.lauchgruen.winchallenge.reset",
+			"Name": "Versuch zurücksetzen",
+			"Tooltip": "Setzt den Zähler auf 0. Taste kurz gedrückt halten.",
+			"Icon": "img/reset",
+			"Controllers": [
+				"Keypad"
+			],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "img/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.lauchgruen.winchallenge.timer",
+			"Name": "Start und Pause",
+			"Tooltip": "Startet euren Timer, danach Pause und Weiter.",
+			"Icon": "img/timer",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "img/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"UUID": "de.lauchgruen.winchallenge.current",
+			"Name": "Aktuelles Spiel",
+			"Tooltip": "Springt zum nächsten offenen Spiel oder wählt ein festes Spiel.",
+			"Icon": "img/current",
+			"Controllers": [
+				"Keypad"
+			],
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "img/key",
+					"ShowTitle": false
+				}
+			]
+		}
+	]
+}

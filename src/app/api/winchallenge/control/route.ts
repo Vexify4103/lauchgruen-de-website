@@ -3,11 +3,12 @@
  * { action: start|pause|resume|done|undo|plus|minus|reset|current|give-up, gameId? }
  * Start, resume, done, plus and reset need one member live on Twitch (plan §4).
  */
+import { after } from "next/server";
 import { z } from "zod";
-import { LIVE_REQUIRED_ACTIONS, type WinTeamAction } from "@/lib/winchallenge/actions";
+import type { WinTeamAction } from "@/lib/winchallenge/actions";
+import { loadControl, pressControl } from "@/lib/winchallenge/control";
 import { currentUser, handleWinError, winError, winJson } from "@/lib/winchallenge/http";
-import { skipLiveCheck, teamLiveState } from "@/lib/winchallenge/live";
-import { controlTeam, getVisibleChallenge, getParticipantByDiscord, getTeam, listParticipants } from "@/lib/winchallenge/store";
+import { announceProgress } from "@/lib/winchallenge/notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,24 +30,11 @@ export async function POST(request: Request) {
 	if (!parsed.success) return winError(400, "Ungültige Aktion.");
 	const action = parsed.data as WinTeamAction;
 	try {
-		const challenge = await getVisibleChallenge();
-		if (!challenge) return winError(404, "Aktuell gibt es keine Challenge.");
-		if (challenge.status !== "open") return winError(400, "Die Challenge ist beendet.");
-		const participant = await getParticipantByDiscord(challenge.id, user.discordId);
-		const team = participant?.teamId ? await getTeam(participant.teamId) : null;
-		if (!participant || !team) return winError(403, "Du bist in keinem Team.");
-
-		let liveCheck: "live" | "offline" | "twitch-down" | undefined;
-		if (action.action === "start" && Date.now() < new Date(challenge.startAt).getTime()) {
-			return winError(400, "Start ist erst ab dem offiziellen Startzeitpunkt möglich.", "too-early");
-		}
-		if (LIVE_REQUIRED_ACTIONS.has(action.action) && !skipLiveCheck()) {
-			const members = (await listParticipants(challenge.id)).filter((entry) => team.memberIds.includes(entry.id));
-			liveCheck = await teamLiveState(members);
-			if (liveCheck === "offline") return winError(400, "Einer von euch muss auf Twitch live sein.", "not-live");
-		}
-		const updated = await controlTeam({ team, challenge, action, actor: user.name, liveCheck });
-		return winJson({ ok: true, status: updated.status, version: updated.version });
+		const { challenge, team } = await loadControl(user.discordId);
+		const result = await pressControl({ challenge, team, action, actor: user.name });
+		const { finishedGameId } = result;
+		if (finishedGameId) after(() => announceProgress({ challenge, team: result.team, gameId: finishedGameId }));
+		return winJson({ ok: true, status: result.team.status, version: result.team.version });
 	} catch (error) {
 		return handleWinError(error, "Aktion fehlgeschlagen.");
 	}

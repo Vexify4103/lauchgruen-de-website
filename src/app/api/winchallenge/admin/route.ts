@@ -1,7 +1,7 @@
 /**
  * Win Challenge admin (owners only).
  * GET:  full state incl. Discord ids, join codes, payouts and the last events.
- * POST: { action: save-challenge | team-correct | team-rule | team-remove | team-assign | team-unassign | participant-remove | end | payout-set | payout-reassign | subcheck, ... }
+ * POST: { action: save-challenge | team-correct | team-rule | team-remove | team-assign | team-unassign | participant-remove | deck-revoke | end | payout-set | payout-reassign | subcheck, ... }
  */
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/tournament-audit";
@@ -25,6 +25,8 @@ import {
 	setTeamRule,
 } from "@/lib/winchallenge/store";
 import { gamePlayMs } from "@/lib/winchallenge/actions";
+import { deckKeyInfos, revokeDeckKey } from "@/lib/winchallenge/extras";
+import { readinessOf } from "@/lib/winchallenge/notify";
 import { twitchIdentities } from "@/lib/winchallenge/live";
 import { canReceiveSubs, channelTypes, fallbackChannel } from "@/lib/winchallenge/affiliate";
 import { checkSubs, listSubChannels } from "@/lib/winchallenge/subcheck";
@@ -59,6 +61,7 @@ export async function GET() {
 			listEvents(challenge.id, { limit: 200 }),
 		]);
 		const types = await channelTypes(participants.map((participant) => subChannelOf(participant, participants, FALLBACK_CHANNEL))).catch(() => null);
+		const [readiness, deckKeys] = await Promise.all([readinessOf(challenge, teams, participants), deckKeyInfos(participants.map((participant) => participant.discordId))]);
 		const subChannels = await listSubChannels([...new Set(payouts.map((payout) => payout.channel))]).catch(() => []);
 		return winJson({
 			serverNow: now,
@@ -70,7 +73,13 @@ export async function GET() {
 			})),
 			participants: participants.map((participant) => {
 				const subChannel = subChannelOf(participant, participants, FALLBACK_CHANNEL);
-				return { ...participant, subChannel, subChannelOk: types ? canReceiveSubs(types.get(subChannel)) : null };
+				return {
+					...participant,
+					subChannel,
+					subChannelOk: types ? canReceiveSubs(types.get(subChannel)) : null,
+					readiness: readiness.get(participant.id) ?? [],
+					deckKey: deckKeys.get(participant.discordId) ?? null,
+				};
 			}),
 			payouts,
 			events,
@@ -137,6 +146,7 @@ const schema = z.discriminatedUnion("action", [
 	}),
 	z.object({ action: z.literal("team-unassign"), participantId: z.string().min(1), reason }),
 	z.object({ action: z.literal("participant-remove"), participantId: z.string().min(1), reason }),
+	z.object({ action: z.literal("deck-revoke"), participantId: z.string().min(1) }),
 	z.object({ action: z.literal("end"), confirm: z.literal("BEENDEN") }),
 	z.object({ action: z.literal("payout-set"), payoutId: z.string().min(1), status: z.enum(["open", "paid", "confirmed"]) }),
 	z.object({ action: z.literal("payout-reassign"), payoutId: z.string().min(1), recipientId: z.string().min(1) }),
@@ -245,6 +255,13 @@ export async function POST(request: Request) {
 			if (!participant) return winError(404, "Teilnehmer nicht gefunden.");
 			await removeParticipant({ participant, actor: user.name, reason: input.reason });
 			await audit("participant-remove", participant.id, `${participant.discordName} entfernt: ${input.reason}`);
+			return winJson({ ok: true });
+		}
+		if (input.action === "deck-revoke") {
+			const participant = (await listParticipants(challenge.id)).find((entry) => entry.id === input.participantId);
+			if (!participant) return winError(404, "Teilnehmer nicht gefunden.");
+			await revokeDeckKey(participant.discordId);
+			await audit("deck-revoke", participant.id, `Stream-Deck-Schlüssel von ${participant.discordName} gelöscht`);
 			return winJson({ ok: true });
 		}
 		if (input.action === "end") {

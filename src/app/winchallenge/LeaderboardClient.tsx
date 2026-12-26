@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { winStats } from "@/lib/winchallenge/stats";
 import { teamGames } from "@/lib/winchallenge/team-rules";
 import { formatElapsed } from "@/lib/winchallenge/timer";
 import type { PublicChallenge, PublicDebt, PublicMember, PublicTeam } from "@/lib/winchallenge/view";
 import { Countdown, DuoAvatars, formatEventDay, formatEventTime, memberNames } from "./parts";
+import { TipPanel, TipRanking } from "./TipPanel";
 import { formatDateTime } from "./win-api";
 import { TEAM_STATUS_LABEL, usePublicChallenge } from "./usePublicChallenge";
 
@@ -99,6 +101,7 @@ export function LeaderboardClient({ initial }: { initial: PublicChallenge | null
 				<>
 					<GameList games={challenge.games} />
 					<TeamRules teams={data.teams} games={challenge.games} />
+					<TipPanel teams={data.teams} tips={data.tips} open={challenge.status === "open"} />
 					<TeamGrid teams={data.teams} />
 				</>
 			) : (
@@ -106,6 +109,14 @@ export function LeaderboardClient({ initial }: { initial: PublicChallenge | null
 					{rest.length || !podium.length ? (
 						<Race teams={rest} games={challenge.games} elapsed={elapsed} ended={ended} title={podium.length ? "Alle weiteren Teams" : "Das Rennen"} />
 					) : null}
+					{ended ? (
+						<>
+							<Stats view={data} />
+							<TipRanking tips={data.tips} />
+						</>
+					) : (
+						<TipPanel teams={data.teams} tips={data.tips} open={false} />
+					)}
 					<TeamRules teams={data.teams} games={challenge.games} />
 					{ended && data.payouts.total ? <DebtList debts={data.debts} /> : null}
 					<div className="wc-split">
@@ -124,7 +135,10 @@ function GameList({ games }: { games: Games }) {
 			<div className="stage-heading">
 				<h2>{games.length} Spiele, Reihenfolge egal</h2>
 			</div>
-			<ul className="wc-games">
+			<ul
+				className="wc-games"
+				style={{ "--wide": games.length <= 7 ? games.length : Math.ceil(games.length / 2), "--middle": games.length % 4 === 1 ? 3 : 4 } as React.CSSProperties}
+			>
 				{games.map((game) => (
 					<li key={game.id}>
 						<strong>{game.title}</strong>
@@ -194,24 +208,33 @@ function TeamGrid({ teams }: { teams: PublicTeam[] }) {
 	);
 }
 
+/** One card per live team, leaders first. When both members stream, the picture comes from the bigger stream and both are linked. */
 function LiveStreams({ teams, games }: { teams: PublicTeam[]; games: Games }) {
-	const streams = teams.flatMap((team) => team.members.flatMap((member) => (member.stream ? [{ team, member, stream: member.stream }] : []))).slice(0, 4);
-	if (streams.length === 0) return null;
+	const live = teams.flatMap((team) => {
+		const streams = team.members.flatMap((member) => (member.stream ? [{ member, stream: member.stream }] : [])).sort((a, b) => b.stream.viewers - a.stream.viewers);
+		return streams.length ? [{ team, streams }] : [];
+	});
+	if (live.length === 0) return null;
 	return (
 		<section className="wc-block" aria-label="Live auf Twitch">
-			<ul className="wc-streams">
-				{streams.map(({ team, member, stream }) => (
-					<li key={member.twitch}>
-						<a href={`https://twitch.tv/${member.twitch}`} target="_blank" rel="noreferrer">
+			<ul className="wc-streams" data-many={live.length > 4 ? "" : undefined}>
+				{live.map(({ team, streams: [main, ...others] }) => (
+					<li key={team.slug}>
+						<a href={`https://twitch.tv/${main.member.twitch}`} target="_blank" rel="noreferrer">
 							{/* eslint-disable-next-line @next/next/no-img-element */}
-							<img src={stream.thumbnailUrl} alt="" width={640} height={360} />
+							<img src={main.stream.thumbnailUrl} alt="" width={640} height={360} />
 							<strong>
-								{member.name} <span className="wc-live">live</span>
+								{main.member.name} <span className="wc-live">live</span>
 							</strong>
-							<small>
-								{team.name}, {currentTitle(team, games) || stream.game}
-							</small>
 						</a>
+						{others.map(({ member }) => (
+							<a key={member.twitch} href={`https://twitch.tv/${member.twitch}`} target="_blank" rel="noreferrer" className="wc-stream-partner">
+								{member.name} <span className="wc-live">live</span>
+							</a>
+						))}
+						<small>
+							{team.name}, {currentTitle(team, games) || main.stream.game}
+						</small>
 					</li>
 				))}
 			</ul>
@@ -298,6 +321,48 @@ function Podium({ teams, elapsed }: { teams: PublicTeam[]; elapsed: (team: Publi
 					</li>
 				))}
 			</ol>
+		</section>
+	);
+}
+
+/** Fun facts from the recorded times and attempts. */
+function Stats({ view }: { view: PublicChallenge }) {
+	const { fastest, mostTries, closest } = winStats(view);
+	if (!fastest.length && !mostTries && !closest) return null;
+	return (
+		<section className="wc-block">
+			<div className="stage-heading">
+				<h2>Zahlen der Runde</h2>
+			</div>
+			<ul className="wc-stats">
+				{closest ? (
+					<li>
+						<span>Knappster Zieleinlauf</span>
+						<b>{formatElapsed(closest.gapMs)}</b>
+						<small>
+							{closest.first.name} vor {closest.second.name}
+						</small>
+					</li>
+				) : null}
+				{mostTries ? (
+					<li>
+						<span>Meiste Versuche</span>
+						<b>{mostTries.tries}</b>
+						<small>
+							{mostTries.team.name} bei {mostTries.title}
+							{mostTries.done ? "" : ", nicht geschafft"}
+						</small>
+					</li>
+				) : null}
+				{fastest.map((row) => (
+					<li key={row.gameId}>
+						<span>Schnellstes Team: {row.title}</span>
+						<b>{formatElapsed(row.playMs)}</b>
+						<small>{row.team.name}</small>
+					</li>
+				))}
+			</ul>
+			{fastest.length ? <p className="wc-stats-note">Gespielte Zeit ohne Pausen. Teams mit eigener Regel zählen bei dem Spiel nicht mit.</p> : null}
 		</section>
 	);
 }

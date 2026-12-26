@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<title>Win Challenge</title>
+		<style>
+			body { margin: 0; padding: 12px; background: #2d2d2d; color: #d8d8d8; font: 13px/1.45 "Segoe UI", Arial, sans-serif; }
+			label { display: block; margin-bottom: 14px; }
+			label > span { display: block; margin-bottom: 4px; }
+			input, select { box-sizing: border-box; width: 100%; padding: 7px 8px; border: 1px solid #555; border-radius: 4px; background: #1e1e1e; color: #fff; font: inherit; }
+			input:focus-visible, select:focus-visible { outline: 2px solid #b7ee58; outline-offset: 0; }
+			p { margin: 0 0 12px; color: #a8a8a8; }
+			#status { color: #b7ee58; }
+			#status[data-error] { color: #f2c14e; }
+		</style>
+	</head>
+	<body>
+		<label id="game-row">
+			<span>Spiel</span>
+			<select id="game"></select>
+		</label>
+		<label>
+			<span>Persönlicher Schlüssel (gilt für alle Tasten)</span>
+			<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Hier einfügen" />
+		</label>
+		<p id="status" role="status"></p>
+		<p>Den Schlüssel erstellst du auf lauchgruen.de unter Win Challenge, Steuerung, Stream Deck.</p>
+		<script>
+			const gameSelect = document.getElementById("game");
+			const keyInput = document.getElementById("key");
+			const status = document.getElementById("status");
+			window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, info, actionInfo) => {
+				const { action, payload } = JSON.parse(actionInfo);
+				let game = payload.settings.game || "";
+				let games = [];
+				const socket = new WebSocket(`ws://127.0.0.1:${port}`);
+				const send = (event, body) => socket.send(JSON.stringify({ event, context: uuid, action, ...(body ? { payload: body } : {}) }));
+
+				if (action.endsWith(".timer")) document.getElementById("game-row").hidden = true;
+				function showGames() {
+					const first = action.endsWith(".current") ? "Nächstes offenes Spiel" : "Aktuelles Spiel";
+					const known = games.some((entry) => entry.id === game);
+					const list = [{ id: "", title: first }, ...games, ...(game && !known ? [{ id: game, title: game }] : [])];
+					gameSelect.replaceChildren(...list.map((entry) => new Option(entry.title, entry.id, false, entry.id === game)));
+				}
+				showGames();
+				socket.onopen = () => {
+					socket.send(JSON.stringify({ event: registerEvent, uuid }));
+					send("getGlobalSettings");
+					send("sendToPlugin", { event: "games" });
+				};
+				socket.onmessage = ({ data }) => {
+					const message = JSON.parse(data);
+					if (message.event === "didReceiveGlobalSettings" && document.activeElement !== keyInput) keyInput.value = message.payload.settings.key || "";
+					if (message.event === "sendToPropertyInspector") {
+						games = message.payload.games;
+						status.textContent = message.payload.error || `Verbunden mit ${message.payload.team}`;
+						status.toggleAttribute("data-error", Boolean(message.payload.error));
+						showGames();
+					}
+				};
+				gameSelect.onchange = () => {
+					game = gameSelect.value;
+					send("setSettings", { game });
+				};
+				keyInput.oninput = () => send("setGlobalSettings", { key: keyInput.value.trim() });
+			};
+		</script>
+	</body>
+</html>

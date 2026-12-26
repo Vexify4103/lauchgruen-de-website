@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ThemedSelect } from "@/components/ThemedSelect";
+import type { DeckKeyInfo } from "@/lib/winchallenge/extras";
+import { missingChecks, type ReadyCheck } from "@/lib/winchallenge/readiness";
 import type { SubChannelInfo } from "@/lib/winchallenge/subcheck";
 import { formatElapsed } from "@/lib/winchallenge/timer";
 import type { WinChallenge, WinGame, WinParticipant, WinPayout, WinTeam, WinTeamStatus } from "@/lib/winchallenge/types";
+import { DiscordPanel } from "./DiscordPanel";
 import { Message, SubpageHeader } from "../parts";
 import { formatDateTime, fromLocalInput, toLocalInput, winFetch } from "../win-api";
 
@@ -14,7 +17,7 @@ type AdminState = {
 	serverNow: number;
 	challenge: WinChallenge | null;
 	teams: AdminTeam[];
-	participants: (WinParticipant & { subChannel: string; subChannelOk: boolean | null })[];
+	participants: (WinParticipant & { subChannel: string; subChannelOk: boolean | null; readiness: ReadyCheck[]; deckKey: DeckKeyInfo | null })[];
 	payouts: WinPayout[];
 	events: AdminEvent[];
 	subChannels: SubChannelInfo[];
@@ -131,10 +134,12 @@ export function WinAdminClient() {
 			/>
 			{state.challenge ? (
 				<>
+					{state.challenge.status === "open" ? <ReadyPanel state={state} /> : null}
 					<TeamsPanel state={state} run={run} />
 					<GameTimesPanel state={state} />
 					<AssignPanel state={state} run={run} />
 					<ParticipantsPanel state={state} run={run} />
+					<DiscordPanel />
 					<EndPanel state={state} run={run} />
 					<EventsPanel state={state} />
 				</>
@@ -330,6 +335,44 @@ function SetupPanel({ challenge, hasTeams, onSave }: { challenge: WinChallenge |
 				</div>
 				{!challenge || challenge.status === "draft" ? <p className="text-xs text-[var(--muted)]">Ein Entwurf ist öffentlich noch nicht sichtbar.</p> : null}
 			</fieldset>
+		</Panel>
+	);
+}
+
+/* ------------------------------------------------------------------ readiness */
+
+const MISSING_LABEL: Record<ReadyCheck["id"], string> = {
+	partner: "kein Partner",
+	twitch: "Twitch nicht verknüpft",
+	sub: "Sub-Kanal ist kein Affiliate",
+	overlay: "Overlay nie geöffnet",
+};
+
+/** Who still has to do something before the start. */
+function ReadyPanel({ state }: { state: AdminState }) {
+	const open = state.participants.map((participant) => ({ participant, missing: missingChecks(participant.readiness) })).filter((row) => row.missing.length);
+	const noOverlay = state.teams.filter((team) => {
+		const member = state.participants.find((participant) => participant.teamId === team.id);
+		return member?.readiness.some((check) => check.id === "overlay" && !check.ok);
+	});
+	return (
+		<Panel
+			title={`Bereit: ${state.participants.length - open.length} von ${state.participants.length} Spielern`}
+			description="Bereit heißt: Partner gefunden, Twitch verknüpft und ein Sub-Kanal, auf dem man Subs verschenken kann. Das Overlay ist freiwillig."
+		>
+			{open.length ? (
+				<ul className="grid gap-1">
+					{open.map(({ participant, missing }) => (
+						<li key={participant.id} className="flex flex-wrap justify-between gap-x-4 rounded-lg px-3 py-2 text-sm odd:bg-[var(--bg)]">
+							<span className="text-[var(--text)]">{participant.discordName}</span>
+							<span className="text-[var(--amber)]">{missing.map((check) => MISSING_LABEL[check.id]).join(", ")}</span>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p className="text-sm text-[var(--muted)]">Alle Spieler sind bereit.</p>
+			)}
+			{noOverlay.length ? <p className="mt-4 text-sm text-[var(--muted)]">Overlay noch nicht in OBS geöffnet: {noOverlay.map((team) => team.name).join(", ")}</p> : null}
 		</Panel>
 	);
 }
@@ -765,6 +808,18 @@ function ParticipantsPanel({ state, run }: { state: AdminState; run: Run }) {
 							{participant.subChannelOk === false ? " (kein Affiliate)" : ""}
 						</span>
 						<div className="flex flex-wrap gap-2">
+							{participant.deckKey ? (
+								<button
+									type="button"
+									className="button small ghost"
+									onClick={() => {
+										if (window.confirm(`Stream-Deck-Schlüssel von ${participant.discordName} löschen?`))
+											void run({ action: "deck-revoke", participantId: participant.id }, `Stream Deck von ${participant.discordName} getrennt.`);
+									}}
+								>
+									Stream Deck trennen
+								</button>
+							) : null}
 							{participant.teamId && (teamStatus.get(participant.teamId) === "forming" || teamStatus.get(participant.teamId) === "ready") ? (
 								<button
 									type="button"

@@ -24,6 +24,11 @@ export function elapsedMs(team: Pick<WinTeam, "segments" | "adjustMs" | "finalMs
 	return Math.max(0, stop - ms(clock.startAt) + (team.adjustMs ?? 0));
 }
 
+/** Frozen time of a finished team after an admin correction: official start to finish, like the running clock. */
+export function correctedFinalMs(team: Pick<WinTeam, "finishedAt" | "finalMs" | "adjustMs">, startAt: string): number {
+	return team.finishedAt ? Math.max(0, ms(team.finishedAt) - ms(startAt) + team.adjustMs) : (team.finalMs ?? 0);
+}
+
 /** True while the team's clock moves: started, not done, not given up, challenge still open. Pause does not stop it. */
 export function clockRunning(team: Pick<WinTeam, "status" | "segments" | "finalMs">, clock: WinClock): boolean {
 	return !clock.endedAt && team.finalMs === undefined && team.segments.length > 0 && (team.status === "running" || team.status === "paused");
