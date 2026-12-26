@@ -181,7 +181,10 @@ impl Plugin {
         }
         key.busy = true;
         key.notice = None;
-        let job = Job::Press { key: self.api_key.clone(), context: context.to_string(), action: key.action.clone(), game: key.game.clone() };
+        // Nothing to count yet: the win key chooses the next open game first, so nobody needs a second key for that.
+        let choose = key.action == "plus" && key.game.is_empty() && self.state.as_ref().is_ok_and(|state| state.needs_game());
+        let action = if choose { "pick".to_string() } else { key.action.clone() };
+        let job = Job::Press { key: self.api_key.clone(), context: context.to_string(), action, game: key.game.clone() };
         let _ = self.jobs.send(job);
     }
 

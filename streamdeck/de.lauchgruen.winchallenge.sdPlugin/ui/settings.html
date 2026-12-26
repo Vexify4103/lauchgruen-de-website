@@ -15,8 +15,9 @@
 		</style>
 	</head>
 	<body>
+		<p id="help"></p>
 		<label id="game-row">
-			<span>Spiel</span>
+			<span id="game-label"></span>
 			<select id="game"></select>
 		</label>
 		<label>
@@ -36,12 +37,23 @@
 				const socket = new WebSocket(`ws://127.0.0.1:${port}`);
 				const send = (event, body) => socket.send(JSON.stringify({ event, context: uuid, action, ...(body ? { payload: body } : {}) }));
 
-				if (action.endsWith(".timer")) document.getElementById("game-row").hidden = true;
+				const kind = action.split(".").pop();
+				const help = {
+					current: "Hier wählt ihr, was ihr gerade spielt. Die Taste zeigt das Spiel an. Die anderen Tasten zählen dann dafür.",
+					plus: "Zählt einen Sieg für das Spiel, das auf der Taste steht. Steht dort „Kein Spiel“, wählt der erste Druck eins aus.",
+					minus: "Falsch gedrückt? Nimmt den letzten Sieg oder das Häkchen zurück.",
+					reset: "Serie gerissen? Halte die Taste kurz gedrückt, dann beginnt der Zähler wieder bei 0.",
+					timer: "Startet euren Timer. Danach Pause und Weiter.",
+				};
+				document.getElementById("help").textContent = help[kind];
+				document.getElementById("game-label").textContent = kind === "current" ? "Beim Drücken" : "Taste gilt für";
+				document.getElementById("game-row").hidden = kind === "timer";
 				function showGames() {
-					const first = action.endsWith(".current") ? "Nächstes offenes Spiel" : "Aktuelles Spiel";
+					const first = kind === "current" ? "Zum nächsten offenen Spiel wechseln" : "Das Spiel, das wir gerade spielen";
+					const prefix = kind === "current" ? "Immer wählen: " : "Immer: ";
 					const known = games.some((entry) => entry.id === game);
 					const list = [{ id: "", title: first }, ...games, ...(game && !known ? [{ id: game, title: game }] : [])];
-					gameSelect.replaceChildren(...list.map((entry) => new Option(entry.title, entry.id, false, entry.id === game)));
+					gameSelect.replaceChildren(...list.map((entry) => new Option(entry.id ? prefix + entry.title : entry.title, entry.id, false, entry.id === game)));
 				}
 				showGames();
 				socket.onopen = () => {

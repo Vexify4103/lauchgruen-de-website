@@ -98,6 +98,11 @@ impl State {
         })
     }
 
+    /// The team plays, but has not said which game.
+    pub fn needs_game(&self) -> bool {
+        self.current.is_empty() && self.games.iter().any(|game| !game.done)
+    }
+
     /// The chosen game, or the current one when none is chosen.
     pub fn game(&self, id: &str) -> Option<&Game> {
         let id = if id.is_empty() { &self.current } else { id };

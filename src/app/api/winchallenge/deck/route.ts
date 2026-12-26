@@ -1,7 +1,7 @@
 /**
  * Stream Deck plugin (source in /streamdeck). `Authorization: Bearer <personal key>`, no cookies.
  * GET:  state of the player's team for the keys.
- * POST: { action: plus | minus | reset | timer | current, gameId? } under the same rules as the website buttons.
+ * POST: { action: plus | minus | reset | timer | current | pick, gameId? } under the same rules as the website buttons.
  */
 import { after } from "next/server";
 import { z } from "zod";
@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const BAD_KEY = "Der Schlüssel ist ungültig oder wurde ersetzt.";
-const schema = z.object({ action: z.enum(["plus", "minus", "reset", "timer", "current"]), gameId: z.string().min(1).max(60).optional() });
+const schema = z.object({ action: z.enum(["plus", "minus", "reset", "timer", "current", "pick"]), gameId: z.string().min(1).max(60).optional() });
 
 export async function GET(request: Request) {
 	try {
@@ -35,7 +35,10 @@ export async function POST(request: Request) {
 		const parsed = schema.safeParse(await request.json().catch(() => null));
 		if (!parsed.success) return winError(400, "Ungültige Aktion.", "bad-action");
 		const { challenge, team } = await loadControl(user.discordId);
-		const action = deckAction(deckState(team, challenge), parsed.data, lastDoneGame(team));
+		const state = deckState(team, challenge);
+		// "pick" fills an empty choice. If the partner chose a game a moment ago, that choice stays.
+		if (parsed.data.action === "pick" && state.currentGameId) return winJson(state);
+		const action = deckAction(state, { ...parsed.data, action: parsed.data.action === "pick" ? "current" : parsed.data.action }, lastDoneGame(team));
 		const result = await pressControl({ challenge, team, action, actor: `${user.name} (Stream Deck)` });
 		const { finishedGameId } = result;
 		if (finishedGameId) after(() => announceProgress({ challenge, team: result.team, gameId: finishedGameId }));

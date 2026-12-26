@@ -1,6 +1,6 @@
 //! Key pictures as small SVG files.
 
-use crate::api::{Failure, State};
+use crate::api::{Failure, Game, State};
 
 const DARK: &str = "#0c1a12";
 const LIME: &str = "#b7ee58";
@@ -27,8 +27,18 @@ pub fn key(action: &str, game: &str, state: &Result<State, Failure>, notice: Opt
         return svg(DARK, &(line(word, 78, 40, color, busy) + &line(hint, 118, 22, MUTED, busy)));
     }
     let Some(entry) = state.game(game) else {
-        return svg(DARK, &centered(if state.status == "finished" { "Alles geschafft" } else { "Spiel wählen" }, MUTED));
+        if !state.needs_game() {
+            return svg(DARK, &centered("Alles geschafft", MUTED));
+        }
+        return match action {
+            "plus" | "current" => svg(DARK, &(line("Kein Spiel", 64, 24, WHITE, busy) + &line("wählen ›", 104, 24, LIME, busy))),
+            "minus" => svg(DARK, &line("Zurück", 82, 32, WHITE, busy)),
+            _ => svg(DARK, &centered("Kein Spiel", MUTED)),
+        };
     };
+    if action == "current" {
+        return current(entry, game.is_empty(), state.current == entry.id, busy);
+    }
     let title = wrap(&entry.title, 12, 2);
     let (background, main, side) = if entry.done && action == "plus" { (LIME, DARK, DARK) } else { (DARK, WHITE, MUTED) };
     let mut body = String::new();
@@ -40,9 +50,28 @@ pub fn key(action: &str, game: &str, state: &Result<State, Failure>, notice: Opt
         "plus" if entry.counter => line(&format!("{}/{}", entry.count, entry.target), 112, 46, LIME, busy),
         "plus" => line("Offen", 104, 34, main, busy),
         "minus" => line(if entry.counter { "−1" } else { "Zurück" }, 108, if entry.counter { 46 } else { 32 }, main, busy),
-        "reset" => line("Reset", 98, 34, main, busy) + &line("halten", 126, 20, MUTED, busy),
-        _ => line("spielen wir", 116, 20, LIME, busy),
+        _ => line("Reset", 98, 34, main, busy) + &line("halten", 126, 20, MUTED, busy),
     };
+    svg(background, &body)
+}
+
+/// Game key. `switches`: goes to the next open game, otherwise it always chooses its own game.
+fn current(entry: &Game, switches: bool, active: bool, busy: bool) -> String {
+    let marked = active && !switches;
+    let (background, main, side) = if marked { (LIME, DARK, DARK) } else { (DARK, WHITE, LIME) };
+    let title = wrap(&entry.title, 11, 2);
+    let mut body = if active { line("Wir spielen", 28, 18, if marked { DARK } else { MUTED }, busy) } else { String::new() };
+    let top = if title.len() == 1 { 78 } else { 66 };
+    for (index, text) in title.iter().enumerate() {
+        body += &line(text, top + index as u32 * 26, 24, main, busy);
+    }
+    let hint = match (switches, active, entry.done) {
+        (true, ..) => "wechseln ›",
+        (_, true, _) => "",
+        (.., true) => "Fertig",
+        _ => "auswählen",
+    };
+    body += &line(hint, 128, 20, side, busy);
     svg(background, &body)
 }
 

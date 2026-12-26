@@ -109,6 +109,9 @@ export function StreamDeckBlock({ info, reload }: { info: DeckKeyInfo | null; re
 				<li>
 					<span>3. Im Stream Deck eine Taste aus „Lauchgruen Win Challenge“ hinzufügen und den Schlüssel dort einmal einfügen</span>
 				</li>
+				<li>
+					<span>4. Mit „Spiel wechseln“ auswählen, was ihr gerade spielt. „Sieg“, „Zurück“ und „Reset“ gelten dann für dieses Spiel.</span>
+				</li>
 			</ul>
 		</section>
 	);
