@@ -868,7 +868,7 @@ function EndPanel({ state, run }: { state: AdminState; run: Run }) {
 	return (
 		<Panel
 			title="Ende und Einsatz"
-			description="Beenden stoppt alle Timer, friert die Platzierung ein und verteilt die Subs. Jeder Spieler schenkt einem Spieler aus den Top 3 einen Sub, nie dem eigenen Team."
+			description="Beenden stoppt alle Timer, friert die Platzierung ein und verteilt die Subs. Die ersten drei fertigen Teams bekommen die Subs und zahlen nichts. Alle anderen schenken je einen Sub."
 		>
 			{challenge.status === "open" ? (
 				<div className="flex flex-wrap items-end gap-3">

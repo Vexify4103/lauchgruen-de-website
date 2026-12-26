@@ -12,7 +12,7 @@ export default async function EinsatzPage() {
 	return (
 		<div className="stage wc">
 			<SubpageHeader title="Dein Einsatz">
-				Nach dem Ende schenkt jeder einen Twitch-Sub an ein Team aus den Top 3. Hier siehst du, an wen, und wer dir etwas schenkt.
+				Die Top 3 zahlen nichts. Alle anderen schenken ihnen nach dem Ende je einen Twitch-Sub. Hier siehst du, an wen, und wer dir etwas schenkt.
 			</SubpageHeader>
 			{user ? (
 				<EinsatzClient />

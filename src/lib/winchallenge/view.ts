@@ -6,7 +6,8 @@ import type { TwitchStream } from "@/lib/twitch";
 import { gamePlayMs, gameProgress, gamesDone } from "@/lib/winchallenge/actions";
 import { liveStatus } from "@/lib/winchallenge/live";
 import { rankTeams } from "@/lib/winchallenge/ranking";
-import { getVisibleChallenge, listEvents, listParticipants, listPayouts, listTeams, payersFor } from "@/lib/winchallenge/store";
+import { expectedPot } from "@/lib/winchallenge/payout";
+import { getVisibleChallenge, listEvents, listParticipants, listPayouts, listTeams, playersInFullTeams } from "@/lib/winchallenge/store";
 import { listTips } from "@/lib/winchallenge/extras";
 import { publicTips, type PublicTips } from "@/lib/winchallenge/tips";
 import { teamGames } from "@/lib/winchallenge/team-rules";
@@ -165,7 +166,7 @@ export async function buildPublicChallenge(): Promise<PublicChallenge> {
 		})),
 		participants: participants.length,
 		soloParticipants: participants.filter((participant) => !participant.teamId).length,
-		pot: payersFor(teams).length,
+		pot: challenge.status === "open" ? expectedPot(playersInFullTeams(teams).length) : payouts.length,
 		payouts: { total: payouts.length, done: payouts.filter((payout) => payout.status === "confirmed").length },
 		debts: payouts
 			.filter((payout): payout is typeof payout & { status: "open" | "paid" } => payout.status !== "confirmed")

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { applyTeamAction, gamePlayMs, gamesDone, WinActionError } from "../src/lib/winchallenge/actions.ts";
 import { generateJoinCode, JOIN_CODE_ALPHABET, normalizeJoinCode } from "../src/lib/winchallenge/join-code.ts";
-import { assignPayouts, splitByPercent } from "../src/lib/winchallenge/payout.ts";
+import { assignPayouts, expectedPot, splitByPercent } from "../src/lib/winchallenge/payout.ts";
 import { rankTeams } from "../src/lib/winchallenge/ranking.ts";
 import { elapsedMs, formatElapsed } from "../src/lib/winchallenge/timer.ts";
 
@@ -139,11 +139,13 @@ function checkAssignments(assignments, payers) {
 	assert.equal(new Set(assignments.map((entry) => entry.payerId)).size, assignments.length, "a payer pays twice");
 }
 
-test("payout: 10 teams, 50/30/20, nobody pays their own team", () => {
-	const { payers, places } = setup(10);
+test("payout: 13 teams, 50/30/20, the top 3 pay nothing", () => {
+	const { payers, places } = setup(13);
 	const result = assignPayouts(payers, places, [50, 30, 20]);
 	checkAssignments(result, payers);
 	assert.equal(result.length, 20);
+	assert.equal(expectedPot(payers.length), 20);
+	assert.ok(result.every((entry) => !/^t[123][ab]$/.test(entry.payerId)), "a top 3 player pays");
 	const perPlace = [1, 2, 3].map((place) => result.filter((entry) => entry.place === place).length);
 	assert.deepEqual(perPlace, [10, 6, 4]);
 	const perRecipient = (id) => result.filter((entry) => entry.recipientId === id).length;
@@ -151,28 +153,28 @@ test("payout: 10 teams, 50/30/20, nobody pays their own team", () => {
 	assert.deepEqual(assignPayouts([...payers].reverse(), places, [50, 30, 20]), result, "not deterministic");
 });
 
-test("payout: 2 teams forces the quotas, every sub still has a recipient", () => {
-	const { payers, places } = setup(2);
-	const result = assignPayouts(payers, places, [50, 30, 20]);
-	checkAssignments(result, payers);
-	assert.equal(result.length, 4);
-	assert.equal(result.filter((entry) => entry.place === 1).length, 2);
+test("payout: with three teams or fewer finished and nobody else, no subs are due", () => {
+	const { payers, places } = setup(3);
+	assert.deepEqual(assignPayouts(payers, places, [50, 30, 20]), []);
+	assert.equal(expectedPot(payers.length), 0);
+	assert.equal(expectedPot(2), 0);
 });
 
-test("payout: 3 teams, odd pot with a gave-up team paying", () => {
+test("payout: odd number of payers with a gave-up team paying", () => {
 	const { payers, places } = setup(4);
-	payers.push({ id: "solo-gaveup", teamId: "t9" });
+	payers.push({ id: "gave-up", teamId: "t9" });
 	const result = assignPayouts(payers, places.slice(0, 3), [50, 30, 20]);
 	checkAssignments(result, payers);
-	assert.equal(result.length, 9);
+	assert.deepEqual(result.map((entry) => entry.payerId).sort(), ["gave-up", "t4a", "t4b"]);
 });
 
-test("payout: single finisher gets everything except from itself", () => {
+test("payout: a single finisher gets everything, unfinished teams pay", () => {
 	const { payers, places } = setup(3);
 	const result = assignPayouts(payers, places.slice(0, 1), [50, 30, 20]);
 	checkAssignments(result, payers);
 	assert.equal(result.length, 4);
 	assert.ok(result.every((entry) => entry.place === 1));
+	assert.equal(assignPayouts(payers, places.slice(0, 1), [0, 50, 50]).length, 4, "a place without a share still takes the subs");
 });
 
 test("play time per game adds up across switches and skips pauses", () => {

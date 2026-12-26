@@ -93,7 +93,7 @@ export function EinsatzClient() {
 			{give.length === 0 ? (
 				<section className="wc-block">
 					<h2 className="wc-block-title">Du schenkst nichts</h2>
-					<p className="mt-2 text-[var(--muted)]">Entweder warst du ohne Partner, oder es gibt niemanden außerhalb deines Teams, der etwas bekommt.</p>
+					<p className="mt-2 text-[var(--muted)]">Die Top 3 zahlen nichts. Auch wer ohne Partner war, schenkt keinen Sub.</p>
 				</section>
 			) : (
 				give.map((payout) => <GiveCard key={payout.id} payout={payout} payerLogin={payerLogin} busy={busy === payout.id} onPaid={() => mark(payout.id, "paid")} />)

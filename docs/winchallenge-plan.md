@@ -2,7 +2,7 @@
 
 A race between duo teams. Anyone can sign up on a public page and is in right away. Players form a team of two with a join code. Each team works through a fixed list of games in any order. The team that **finishes every game first** wins. The clock runs for everyone from the official start time. There is no auto-tracking: the teams press the buttons themselves (it is among friends, we trust each other). One team member must be live on Twitch to resume the timer or to count progress.
 
-Every participant enters with one Twitch sub as stake. When the challenge is over, the site tells every participant whom to gift their sub to. The top 3 teams receive the subs.
+Every participant enters with one Twitch sub as stake. When the challenge is over, the top 3 teams pay nothing (user decision 2026-12-26) and the site tells everyone else whom to gift their sub to. The top 3 teams receive the subs.
 
 Status: planned, not built.
 
@@ -81,7 +81,7 @@ Status: planned, not built.
    - one member must stream while the timer runs and when progress is marked
    - stake: 1 gifted Twitch sub per person, paid after the end
    - fair play among friends, the orga can remove teams
-4. Checkbox "Ich habe die Regeln gelesen und zahle meinen Einsatz (1 Sub)" and the button **Mitmachen**. The participant is in right away.
+4. Checkbox "Ich habe die Regeln gelesen und verschenke 1 Sub, wenn wir nicht in den Top 3 landen" and the button **Mitmachen**. The participant is in right away.
 
 **Forming a team** (same page, after sign-up):
 - **Team erstellen**: enter a team name (checked with `src/lib/team-name-filter.ts`, same blocklist as the tournament). The page shows a join code like `LAUCH-7K3Q` with a copy button. Status `forming`.
@@ -206,9 +206,9 @@ The site never handles money. It only tells everyone whom to gift a sub to and t
 **When:** Lauchgruen presses **Challenge beenden** in admin once places 1–3 are decided (three teams finished, or he decides it is enough). The ranking is frozen at that moment.
 
 **Split** (default 50 / 30 / 20, editable in admin before ending):
-- Example with 20 participants: 1st place 10 subs (5 per member), 2nd place 6 (3 each), 3rd place 4 (2 each).
+- Example with 26 participants, 20 of them paying: 1st place 10 subs (5 per member), 2nd place 6 (3 each), 3rd place 4 (2 each).
 - Rounding: largest remainder, so the total always equals the pot. Odd numbers inside a team alternate between the two members.
-- Fewer than 3 finished teams: the unused shares go to the places that exist (default).
+- Fewer than 3 finished teams: the unused shares go to the places that exist (default). Unfinished teams never count as top 3, so they pay.
 
 **Assignment:** each paying participant gets exactly one recipient. Never a member of their own team. The assignment is computed once at the end, stored, and does not change afterwards (admin can reassign single entries).
 

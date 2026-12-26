@@ -158,15 +158,15 @@ function SignUpForm({ disabled, reason, onSubmit }: { disabled: boolean; reason:
 				<li>Die Uhr läuft für alle ab dem offiziellen Start, auch in Pausen. Pause zeigt nur auf Stream und Rangliste, dass ihr gerade nicht spielt.</li>
 				<li>Start, Weiter, Erledigt und Fortschritt gehen nur, wenn einer von euch auf Twitch live ist.</li>
 				<li>
-					Einsatz: jeder schenkt nach dem Ende 1 Twitch-Sub an ein Team aus den Top 3. Die Seite sagt dir, an wen. Verschenke mit deinem verknüpften Twitch-Konto und
-					nicht anonym.
+					Einsatz: Die ersten drei Teams, die fertig werden, zahlen nichts. Alle anderen schenken ihnen nach dem Ende je 1 Twitch-Sub. Die Seite sagt dir, an wen.
+					Verschenke mit deinem verknüpften Twitch-Konto und nicht anonym.
 				</li>
 				<li>Wer seinen Sub nicht verschenkt, steht öffentlich in der Rangliste und ist bei der nächsten Win Challenge gesperrt.</li>
 				<li>Fair Play unter Freunden. Die Orga kann Zeiten korrigieren und Teams entfernen.</li>
 			</ul>
 			<label className="wc-check">
 				<input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
-				Ich habe die Regeln gelesen und zahle meinen Einsatz (1 Sub).
+				Ich habe die Regeln gelesen und verschenke 1 Sub, wenn wir nicht in den Top 3 landen.
 			</label>
 			<button type="button" className="button primary mt-4" disabled={disabled || !accepted} onClick={onSubmit}>
 				Mitmachen

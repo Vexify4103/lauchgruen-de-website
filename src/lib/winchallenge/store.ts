@@ -515,9 +515,11 @@ export async function removeParticipant(input: { participant: WinParticipant; ac
 
 /* ------------------------------------------------------------------ end and payout */
 
-/** Who owes a sub: members of teams that started (also those that gave up). */
-/** Everyone in a full duo owes one sub, started or not. Solo players and half teams cannot play and owe nothing. */
-export function payersFor(teams: WinTeam[]) {
+/**
+ * Players the payout looks at: everyone in a full duo, started or not. `assignPayouts` leaves out the top 3.
+ * Solo players and half teams cannot play and owe nothing.
+ */
+export function playersInFullTeams(teams: WinTeam[]) {
 	return teams.filter((team) => team.memberIds.length === 2).flatMap((team) => team.memberIds.map((id) => ({ id, teamId: team.id })));
 }
 
@@ -537,7 +539,7 @@ export async function endChallenge(input: { challenge: WinChallenge; actor: stri
 	}
 	const ranked = rankTeams(await listTeams(input.challenge.id), input.challenge.games, now.getTime(), { startAt: input.challenge.startAt, endedAt: now.toISOString() });
 	const places = ranked.filter((row) => row.team.status === "finished").map((row) => ({ teamId: row.team.id, memberIds: row.team.memberIds }));
-	const assignments = assignPayouts(payersFor(teams), places, input.challenge.split);
+	const assignments = assignPayouts(playersInFullTeams(teams), places, input.challenge.split);
 	const byId = new Map(participants.map((participant) => [participant.id, participant]));
 	const chosen = new Map(
 		assignments.map((assignment) => [
