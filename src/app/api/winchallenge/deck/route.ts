@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { loadControl, pressControl } from "@/lib/winchallenge/control";
 import { deckAction, deckState, lastDoneGame } from "@/lib/winchallenge/deck";
-import { deckUser } from "@/lib/winchallenge/extras";
+import { catchDeckTest, deckUser } from "@/lib/winchallenge/extras";
 import { handleWinError, winError, winJson } from "@/lib/winchallenge/http";
 import { announceProgress } from "@/lib/winchallenge/notify";
 
@@ -36,6 +36,10 @@ export async function POST(request: Request) {
 		if (!parsed.success) return winError(400, "Ungültige Aktion.", "bad-action");
 		const { challenge, team } = await loadControl(user.discordId);
 		const state = deckState(team, challenge);
+		// Key test on the website: show this press there and change nothing.
+		const pressed = parsed.data.action === "timer" ? null : (parsed.data.gameId ?? state.currentGameId);
+		const press = { action: parsed.data.action, game: state.games.find((game) => game.id === pressed)?.title ?? null };
+		if (await catchDeckTest(user.discordId, press)) return winJson({ ...state, test: true });
 		// "pick" fills an empty choice. If the partner chose a game a moment ago, that choice stays.
 		if (parsed.data.action === "pick" && state.currentGameId) return winJson(state);
 		const action = deckAction(state, { ...parsed.data, action: parsed.data.action === "pick" ? "current" : parsed.data.action }, lastDoneGame(team));

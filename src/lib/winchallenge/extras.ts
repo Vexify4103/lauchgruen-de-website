@@ -17,7 +17,20 @@ const SENT = "winchallenge_notify_sent";
 /* ------------------------------------------------------------------ Stream Deck keys */
 
 /** One key per player (`_id` = Discord id). Only the hash is stored; the key itself is shown once. */
-type DeckKeyDoc = { _id: string; hash: string; name: string; createdAt: string; lastUsedAt?: string };
+type DeckKeyDoc = {
+	_id: string;
+	hash: string;
+	name: string;
+	createdAt: string;
+	lastUsedAt?: string;
+	/** Key test on the website: until then the next press is caught instead of counted. */
+	testStartedAt?: string;
+	testUntil?: string;
+	testPress?: DeckTestPress;
+};
+export type DeckTestPress = { action: string; game: string | null };
+/** `connected`: the plugin asked for the team since the test began. */
+export type DeckTest = { waiting: boolean; connected: boolean; press: DeckTestPress | null };
 export type DeckKeyInfo = { createdAt: string; lastUsedAt: string | null };
 
 const DECK_KEY = /^lgd_[A-Za-z0-9_-]{43}$/;
@@ -53,10 +66,43 @@ export async function deckUser(request: Request): Promise<{ discordId: string; n
 	const collection = (await getDb()).collection<DeckKeyDoc>(DECK_KEYS);
 	const doc = await collection.findOne({ hash: hashKey(key) });
 	if (!doc) return null;
-	if (!doc.lastUsedAt || Date.now() - Date.parse(doc.lastUsedAt) > LAST_USED_STEP_MS) {
+	const testing = (doc.testUntil ?? "") > new Date().toISOString();
+	if (testing || !doc.lastUsedAt || Date.now() - Date.parse(doc.lastUsedAt) > LAST_USED_STEP_MS) {
 		await collection.updateOne({ _id: doc._id, hash: doc.hash }, { $set: { lastUsedAt: new Date().toISOString() } });
 	}
 	return { discordId: doc._id, name: doc.name };
+}
+
+const TEST_MS = 60_000;
+
+/** False without a key. */
+export async function startDeckTest(discordId: string): Promise<boolean> {
+	const now = Date.now();
+	const result = await (await getDb())
+		.collection<DeckKeyDoc>(DECK_KEYS)
+		.updateOne({ _id: discordId }, { $set: { testStartedAt: new Date(now).toISOString(), testUntil: new Date(now + TEST_MS).toISOString() }, $unset: { testPress: "" } });
+	return result.matchedCount === 1;
+}
+
+export async function stopDeckTest(discordId: string): Promise<void> {
+	await (await getDb()).collection<DeckKeyDoc>(DECK_KEYS).updateOne({ _id: discordId }, { $unset: { testUntil: "", testStartedAt: "", testPress: "" } });
+}
+
+/** Takes exactly one press while a test waits, so a forgotten test never swallows a second one. */
+export async function catchDeckTest(discordId: string, press: DeckTestPress): Promise<boolean> {
+	const result = await (await getDb())
+		.collection<DeckKeyDoc>(DECK_KEYS)
+		.updateOne({ _id: discordId, testUntil: { $gt: new Date().toISOString() } }, { $set: { testPress: press }, $unset: { testUntil: "" } });
+	return result.modifiedCount === 1;
+}
+
+export async function readDeckTest(discordId: string): Promise<DeckTest> {
+	const doc = await (await getDb()).collection<DeckKeyDoc>(DECK_KEYS).findOne({ _id: discordId });
+	return {
+		waiting: (doc?.testUntil ?? "") > new Date().toISOString(),
+		connected: Boolean(doc?.testStartedAt && doc.lastUsedAt && doc.lastUsedAt >= doc.testStartedAt),
+		press: doc?.testPress ?? null,
+	};
 }
 
 /* ------------------------------------------------------------------ opened overlays */

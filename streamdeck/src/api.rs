@@ -20,6 +20,9 @@ pub struct Reply {
     pub result: Result<State, Failure>,
 }
 
+/// Shown on the key after a successful key test.
+pub const TEST_OK: &str = "Test klappt";
+
 #[derive(PartialEq, Clone, Debug)]
 pub enum Failure {
     NoKey,
@@ -74,6 +77,8 @@ pub struct State {
     pub status: String,
     pub current: String,
     pub games: Vec<Game>,
+    /// This press was caught by the key test on the website and did not count.
+    pub test: bool,
 }
 
 impl State {
@@ -81,6 +86,7 @@ impl State {
         let text = |value: &Value, name: &str| value[name].as_str().unwrap_or_default().to_string();
         let games = value["games"].as_array()?;
         Some(State {
+            test: value["test"].as_bool().unwrap_or(false),
             team: text(value, "team"),
             status: text(value, "status"),
             current: text(value, "currentGameId"),

@@ -188,7 +188,8 @@ impl Plugin {
         let _ = self.jobs.send(job);
     }
 
-    fn on_reply(&mut self, reply: Reply) {
+    fn on_reply(&mut self, mut reply: Reply) {
+        let tested = reply.result.as_mut().is_ok_and(|state| std::mem::take(&mut state.test));
         if reply.context.is_none() {
             self.polling = false;
         }
@@ -196,6 +197,8 @@ impl Plugin {
             key.busy = false;
             if let Err(failure) = &reply.result {
                 key.notice = Some((failure.text(), Instant::now()));
+            } else if tested {
+                key.notice = Some((api::TEST_OK, Instant::now()));
             }
         }
         // The key was replaced while the request was running: its answer belongs to another player.

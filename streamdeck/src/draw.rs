@@ -1,6 +1,6 @@
 //! Key pictures as small SVG files.
 
-use crate::api::{Failure, Game, State};
+use crate::api::{Failure, Game, State, TEST_OK};
 
 const DARK: &str = "#0c1a12";
 const LIME: &str = "#b7ee58";
@@ -11,7 +11,7 @@ const AMBER: &str = "#f2c14e";
 /// `notice` replaces the normal content for a moment, e.g. "Nicht live".
 pub fn key(action: &str, game: &str, state: &Result<State, Failure>, notice: Option<&str>, busy: bool) -> String {
     let state = match (notice, state) {
-        (Some(text), _) => return svg(DARK, &centered(text, AMBER)),
+        (Some(text), _) => return svg(DARK, &centered(text, if text == TEST_OK { LIME } else { AMBER })),
         (None, Err(failure)) => return svg(DARK, &centered(failure.text(), MUTED)),
         (None, Ok(state)) => state,
     };
