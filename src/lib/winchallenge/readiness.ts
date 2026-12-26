@@ -1,6 +1,6 @@
 /** "Bin ich bereit?": what a player still has to do before the start. Pure and tested. */
 export type ReadyCheck = {
-	id: "partner" | "twitch" | "sub" | "overlay";
+	id: "partner" | "twitch" | "sub" | "tracking" | "overlay";
 	label: string;
 	/** null: could not be checked right now. */
 	ok: boolean | null;
@@ -16,6 +16,8 @@ export type ReadyInput = {
 	subOk: boolean | null;
 	subChannel: string;
 	fallbackChannel: string;
+	/** Set when this player's own channel gets gifted subs: whether the site may read who gifted them. */
+	tracking: { channel: string; on: boolean } | null;
 	overlaySeen: boolean;
 };
 
@@ -32,6 +34,17 @@ export function readyChecks(input: ReadyInput): ReadyCheck[] {
 					? "Twitch antwortet gerade nicht, wir prüfen es gleich nochmal."
 					: `Auf ${input.subChannel} kann niemand Subs verschenken. Deine gewonnenen Subs gehen sonst an ${input.fallbackChannel}.`,
 		},
+		...(input.tracking
+			? [
+					{
+						id: "tracking" as const,
+						label: "Geschenkte Subs automatisch erkennen",
+						ok: input.tracking.on,
+						hint: `Dein Twitch ist schon verknüpft, das bleibt so. Twitch fragt hier nur einmal extra, ob die Seite sehen darf, wer auf ${input.tracking.channel} Subs verschenkt. Dann muss nach der Challenge niemand etwas von Hand bestätigen.`,
+						optional: true,
+					},
+				]
+			: []),
 		{
 			id: "overlay",
 			label: "Overlay in OBS geöffnet",

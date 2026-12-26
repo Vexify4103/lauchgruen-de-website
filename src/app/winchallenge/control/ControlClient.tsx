@@ -10,6 +10,7 @@ import { NeedsPartnerNotice } from "../NeedsPartnerNotice";
 import { ReadyBlock } from "./ReadyBlock";
 import { StreamDeckBlock } from "./StreamDeckBlock";
 import { BackLink, DuoAvatars, Message, SubpageHeader, TeamRuleNote } from "../parts";
+import { takeTwitchNotice, type TwitchNotice } from "../twitch-notice";
 import { winFetch } from "../win-api";
 
 type MeResponse = ({ loggedIn: false } | ({ loggedIn: true } & MyState)) & { message?: string };
@@ -39,6 +40,7 @@ export function ControlClient() {
 	const [receivedAt, setReceivedAt] = useState(0);
 	const [now, setNow] = useState(() => Date.now());
 	const [error, setError] = useState<string | null>(null);
+	const [notice, setNotice] = useState<TwitchNotice | null>(null);
 	const [pending, setPending] = useState<string | null>(null);
 	const offset = useRef(0);
 
@@ -57,6 +59,8 @@ export function ControlClient() {
 
 	useEffect(() => {
 		void load();
+		const back = takeTwitchNotice();
+		if (back) setNotice(back);
 		const poll = window.setInterval(() => {
 			if (document.visibilityState === "visible") void load();
 		}, POLL_MS);
@@ -157,7 +161,10 @@ export function ControlClient() {
 				) : null}
 				{!liveOk && (team.status === "ready" || active) ? <Message tone="amber">Einer von euch muss auf Twitch live sein.</Message> : null}
 				{team.live === "twitch-down" ? <Message>Twitch ist gerade nicht erreichbar. Aktionen gehen trotzdem und werden vermerkt.</Message> : null}
-				<div aria-live="polite">{error ? <Message tone="danger">{error}</Message> : null}</div>
+				<div aria-live="polite">
+					{error ? <Message tone="danger">{error}</Message> : null}
+					{notice ? <Message tone={notice.error ? "danger" : undefined}>{notice.text}</Message> : null}
+				</div>
 				{active ? (
 					<p className="text-sm text-[var(--muted)]">Die Uhr läuft ab dem offiziellen Start, auch in der Pause. Pause zeigt nur, dass ihr gerade nicht spielt.</p>
 				) : null}

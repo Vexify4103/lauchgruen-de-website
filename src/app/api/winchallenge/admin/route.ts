@@ -29,8 +29,8 @@ import { deckKeyInfos, revokeDeckKey } from "@/lib/winchallenge/extras";
 import { readinessOf } from "@/lib/winchallenge/notify";
 import { twitchIdentities } from "@/lib/winchallenge/live";
 import { canReceiveSubs, channelTypes, fallbackChannel } from "@/lib/winchallenge/affiliate";
-import { checkSubs, listSubChannels } from "@/lib/winchallenge/subcheck";
-import { subChannelOf } from "@/lib/winchallenge/subs";
+import { checkSubs, listSubChannels, rememberOldGifts } from "@/lib/winchallenge/subcheck";
+import { receivingChannels, subChannelOf } from "@/lib/winchallenge/subs";
 import { elapsedMs } from "@/lib/winchallenge/timer";
 
 export const runtime = "nodejs";
@@ -266,6 +266,10 @@ export async function POST(request: Request) {
 		}
 		if (input.action === "end") {
 			if (challenge.status !== "open" && challenge.status !== "ended") return winError(400, "Nur eine offene Challenge kann beendet werden.");
+			// Before anyone knows whom to gift: everything on the channels now is an old gift.
+			const oldGifts = rememberOldGifts(challenge, [...receivingChannels(await listParticipants(challenge.id), FALLBACK_CHANNEL)]);
+			// A slow Twitch must not hold up the end.
+			await Promise.race([oldGifts, new Promise((resolve) => setTimeout(resolve, 15_000))]);
 			const payouts = await endChallenge({ challenge, actor: user.name, channelFallback: FALLBACK_CHANNEL });
 			await audit("end", challenge.id, `Challenge "${challenge.name}" beendet, ${payouts.length} Subs offen`);
 			return winJson({ ok: true, payouts: payouts.length });

@@ -12,7 +12,8 @@ import { dueReminders, progressPost, startReminder, subReminder, type Reminder }
 import { rankTeams } from "@/lib/winchallenge/ranking";
 import { readyChecks, type ReadyCheck } from "@/lib/winchallenge/readiness";
 import { getVisibleChallenge, listParticipants, listPayouts, listTeams } from "@/lib/winchallenge/store";
-import { subChannelOf } from "@/lib/winchallenge/subs";
+import { listSubChannels } from "@/lib/winchallenge/subcheck";
+import { receivingChannels, subChannelOf } from "@/lib/winchallenge/subs";
 import { teamGames } from "@/lib/winchallenge/team-rules";
 import type { WinChallenge, WinParticipant, WinTeam } from "@/lib/winchallenge/types";
 import { listTwitchLinksForDiscordIds } from "@/lib/tournament-storage";
@@ -82,17 +83,22 @@ export async function announceProgress(input: { challenge: WinChallenge; team: W
 export async function readinessOf(challenge: WinChallenge, teams: WinTeam[], participants: WinParticipant[]): Promise<Map<string, ReadyCheck[]>> {
 	const fallback = fallbackChannel();
 	const channels = new Map(participants.map((participant) => [participant.id, subChannelOf(participant, participants, fallback)]));
-	const [types, links, overlays] = await Promise.all([
-		channelTypes([...channels.values()]).catch(() => null),
+	const receiving = receivingChannels(participants, fallback);
+	const [types, links, overlays, connected] = await Promise.all([
+		channelTypes([...receiving]).catch(() => null),
 		listTwitchLinksForDiscordIds(participants.map((participant) => participant.discordId)),
 		teamsWithOverlay(challenge.slug, teams),
+		listSubChannels([...receiving]).catch(() => []),
 	]);
-	const linked = new Set(links.map((link) => link.discordId));
+	const linked = new Map(links.map((link) => [link.discordId, link.login.toLowerCase()]));
+	const tracked = new Set(connected.filter((info) => !info.lastError).map((info) => info.login));
 	const byId = new Map(teams.map((team) => [team.id, team]));
 	return new Map(
 		participants.map((participant) => {
 			const team = participant.teamId ? byId.get(participant.teamId) : undefined;
 			const subChannel = channels.get(participant.id)!;
+			const own = linked.get(participant.discordId) ?? participant.twitchLogin.toLowerCase();
+			const receives = receiving.has(own) && (!types || canReceiveSubs(types.get(own)));
 			return [
 				participant.id,
 				readyChecks({
@@ -101,6 +107,7 @@ export async function readinessOf(challenge: WinChallenge, teams: WinTeam[], par
 					subOk: types ? canReceiveSubs(types.get(subChannel)) : null,
 					subChannel,
 					fallbackChannel: fallback,
+					tracking: receives ? { channel: own, on: tracked.has(own) } : null,
 					overlaySeen: Boolean(team && overlays.has(team.id)),
 				}),
 			];

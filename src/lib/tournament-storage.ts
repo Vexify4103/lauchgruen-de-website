@@ -117,7 +117,7 @@ export type CommunityOverlayStreamer = {
 
 export type TwitchLinkState = {
 	discordId: string;
-	returnSource?: "main" | "overlay" | "tournament" | "winchallenge" | "winchallenge-einsatz";
+	returnSource?: "main" | "overlay" | "tournament" | "winchallenge" | "winchallenge-einsatz" | "winchallenge-control";
 	/** "subs": Win Challenge sub check, stores a channel token instead of linking an account. */
 	purpose?: "subs";
 	createdAt: Date;

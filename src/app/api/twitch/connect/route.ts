@@ -8,14 +8,15 @@ import { SUB_SCOPE } from "@/lib/winchallenge/subcheck";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const SOURCES: TwitchReturnSource[] = ["main", "overlay", "tournament", "winchallenge", "winchallenge-einsatz"];
+const SOURCES: TwitchReturnSource[] = ["main", "overlay", "tournament", "winchallenge", "winchallenge-einsatz", "winchallenge-control"];
 
 export async function GET(request: Request) {
 	const params = new URL(request.url).searchParams;
 	const requestedSource = params.get("from") as TwitchReturnSource | null;
 	// `purpose=subs`: Win Challenge sub check. Asks for read access to the channel's subscribers.
 	const purpose = params.get("purpose") === "subs" ? "subs" : undefined;
-	const returnSource: TwitchReturnSource = purpose ? "winchallenge-einsatz" : requestedSource && SOURCES.includes(requestedSource) ? requestedSource : "main";
+	const known = requestedSource && SOURCES.includes(requestedSource) ? requestedSource : null;
+	const returnSource: TwitchReturnSource = purpose ? (known === "winchallenge-control" ? known : "winchallenge-einsatz") : (known ?? "main");
 	const session = await auth();
 	const discordId = session?.user?.discordId;
 	if (!discordId) {

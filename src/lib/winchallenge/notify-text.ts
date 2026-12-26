@@ -47,11 +47,13 @@ export function startReminder(input: {
 }): string {
 	const { challenge, team, partner } = input;
 	const missing = missingChecks(input.checks);
+	const tracking = input.checks.find((check) => check.id === "tracking" && !check.ok);
 	return [
 		input.kind === "hour" ? `**${plain(challenge.name)} startet in weniger als einer Stunde.**` : `**${plain(challenge.name)} startet bald.**`,
 		`Start: ${formatStart(challenge.startAt)}`,
 		team && partner ? `Du spielst mit ${plain(partner)} im Team ${plain(team)}.` : null,
 		missing.length ? `\nDas fehlt dir noch:\n${missing.map((check) => `- ${check.hint}`).join("\n")}` : "Bei dir ist alles bereit.",
+		tracking ? `\nFreiwillig, aber hilft uns: Schalte in der Steuerung die Sub-Erkennung ein. ${tracking.hint}` : null,
 		"\nDenk dran: Einer von euch muss auf Twitch live sein, sonst könnt ihr nicht starten.",
 		`Steuerung: ${SITE}/winchallenge/control`,
 	]

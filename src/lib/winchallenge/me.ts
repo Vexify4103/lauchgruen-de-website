@@ -7,7 +7,7 @@ import { skipLiveCheck, teamLiveState, twitchIdentities, type LiveState } from "
 import { getVisibleChallenge, getParticipantByDiscord, getTeam, listParticipants, listPayouts, syncParticipantTwitch } from "@/lib/winchallenge/store";
 import { canReceiveSubs, channelTypes, fallbackChannel } from "@/lib/winchallenge/affiliate";
 import { listSubChannels, type SubChannelInfo } from "@/lib/winchallenge/subcheck";
-import { subChannelOf, subTargetOf } from "@/lib/winchallenge/subs";
+import { receivingChannels, subChannelOf, subTargetOf } from "@/lib/winchallenge/subs";
 import { elapsedMs, clockRunning } from "@/lib/winchallenge/timer";
 import type { WinChallenge, WinParticipant, WinPayout, WinSubTarget, WinTeam } from "@/lib/winchallenge/types";
 
@@ -35,7 +35,7 @@ export type MyState = {
 		  })
 		| null;
 	payouts: { give: MyPayout[]; receive: MyPayout[] };
-	/** Set when subs are gifted on this player's own channel: whether the automatic check is connected. */
+	/** Set when subs are (or after the end may be) gifted on this player's own channel: whether the site can read them. */
 	subChannel: { login: string; connected: SubChannelInfo | null } | null;
 	/** "Bin ich bereit?" list; empty without a sign-up. */
 	readiness: ReadyCheck[];
@@ -67,7 +67,10 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 	const nameOf = (id: string) => names.get(id) ?? byId.get(id)?.twitchLogin ?? "?";
 	const members = team ? team.memberIds.map((id) => byId.get(id)).filter((entry): entry is WinParticipant => Boolean(entry)) : [];
 	const ownLogin = (link?.login || participant.twitchLogin).toLowerCase();
-	const ownChannelNeeded = payouts.some((payout) => payout.channel.toLowerCase() === ownLogin);
+	const ownChannelNeeded =
+		challenge.status === "open"
+			? receivingChannels(all, fallbackChannel()).has(ownLogin) && (await receivesSubs(ownLogin)) !== false
+			: payouts.some((payout) => payout.channel.toLowerCase() === ownLogin);
 	const mine = payouts.filter((payout) => payout.payerId === participant.id || payout.recipientId === participant.id);
 	const channelInfos = await listSubChannels([...new Set([...mine.map((payout) => payout.channel), ...(ownChannelNeeded ? [ownLogin] : [])])]).catch(() => []);
 	const connectedLogins = new Set(channelInfos.map((info) => info.login));
@@ -132,6 +135,7 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 				subOk: subDestination.receivesSubs,
 				subChannel: subDestination.login,
 				fallbackChannel: subDestination.fallback,
+				tracking: ownChannelNeeded ? { channel: ownLogin, on: Boolean(connected && !connected.lastError) } : null,
 				overlaySeen: Boolean(team && overlays.has(team.id)),
 			}),
 			deckKey: deckKeys.get(discordId) ?? null,
@@ -142,6 +146,11 @@ export async function loadMyState(discordId: string): Promise<{ state: MyState; 
 async function subDestinationOf(participant: WinParticipant, all: WinParticipant[]): Promise<{ login: string; receivesSubs: boolean | null; fallback: string }> {
 	const fallback = fallbackChannel();
 	const login = subChannelOf(participant, all, fallback);
+	return { login, receivesSubs: await receivesSubs(login), fallback };
+}
+
+/** null when Twitch did not answer. */
+async function receivesSubs(login: string): Promise<boolean | null> {
 	const types = await channelTypes([login]).catch(() => null);
-	return { login, receivesSubs: types ? canReceiveSubs(types.get(login)) : null, fallback };
+	return types ? canReceiveSubs(types.get(login)) : null;
 }

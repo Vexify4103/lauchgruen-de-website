@@ -80,7 +80,7 @@ test("reminders have a window and a key per start time", () => {
 });
 
 test("reminder names the start in German time and only what is missing", () => {
-	const checks = readyChecks({ hasPartner: true, twitchLinked: true, subOk: false, subChannel: "col", fallbackChannel: "lauchgruen", overlaySeen: false });
+	const checks = readyChecks({ hasPartner: true, twitchLinked: true, subOk: false, subChannel: "col", fallbackChannel: "lauchgruen", tracking: null, overlaySeen: false });
 	assert.deepEqual(
 		missingChecks(checks).map((check) => check.id),
 		["sub"]
@@ -91,7 +91,7 @@ test("reminder names the start in German time and only what is missing", () => {
 	assert.match(text, /Auf col kann niemand Subs verschenken/);
 	assert.doesNotMatch(text, /Overlay/);
 	assert.ok(text.length < 2000);
-	assert.equal(missingChecks(readyChecks({ hasPartner: true, twitchLinked: true, subOk: null, subChannel: "x", fallbackChannel: "y", overlaySeen: false })).length, 0);
+	assert.equal(missingChecks(readyChecks({ hasPartner: true, twitchLinked: true, subOk: null, subChannel: "x", fallbackChannel: "y", tracking: null, overlaySeen: false })).length, 0);
 });
 
 test("posts name progress or the finish", () => {
@@ -152,4 +152,14 @@ test("correcting a finished team keeps pauses and a late start in its time", () 
 	const finishedAt = new Date(Date.parse(startAt) + 10 * HOUR).toISOString();
 	// Started 2 h late and paused 3 h: segments add up to 5 h, the clock still says 10 h.
 	assert.equal(correctedFinalMs({ finishedAt, finalMs: 10 * HOUR, adjustMs: -HOUR }, startAt), 9 * HOUR);
+});
+
+test("sub detection is offered to channel owners, optional and named in the reminder", () => {
+	const input = { hasPartner: true, twitchLinked: true, subOk: true, subChannel: "col", fallbackChannel: "lauchgruen", overlaySeen: false };
+	const off = readyChecks({ ...input, tracking: { channel: "col", on: false } });
+	assert.equal(missingChecks(off).length, 0);
+	const text = (checks) => startReminder({ kind: "day", challenge, team: "A", partner: "Col", checks });
+	assert.match(text(off), /Sub-Erkennung/);
+	assert.doesNotMatch(text(readyChecks({ ...input, tracking: { channel: "col", on: true } })), /Sub-Erkennung/);
+	assert.ok(!readyChecks({ ...input, tracking: null }).some((check) => check.id === "tracking"));
 });

@@ -4,24 +4,17 @@ import { useCallback, useEffect, useState } from "react";
 import type { MyPayout, MyState } from "@/lib/winchallenge/me";
 import type { WinPayoutStatus } from "@/lib/winchallenge/types";
 import { Avatar, Message } from "../parts";
+import { takeTwitchNotice, type TwitchNotice } from "../twitch-notice";
 import { formatDateTime, winFetch } from "../win-api";
 
 type MeResponse = ({ loggedIn: false } | ({ loggedIn: true } & MyState)) & { message?: string };
 
 const STATUS: Record<WinPayoutStatus, string> = { open: "offen", paid: "verschenkt", confirmed: "bestätigt" };
 
-const TWITCH_NOTICE: Record<string, { text: string; error?: boolean }> = {
-	"subs-connected": { text: "Kanal verbunden. Verschenkte Subs werden ab jetzt automatisch erkannt." },
-	"subs-mismatch": { text: "Das war nicht der Twitch-Kanal, der mit deinem Konto verknüpft ist. Melde dich bei Twitch mit diesem Kanal an.", error: true },
-	cancelled: { text: "Verbindung abgebrochen.", error: true },
-	failed: { text: "Verbindung mit Twitch fehlgeschlagen. Versuch es nochmal.", error: true },
-	configuration: { text: "Twitch ist gerade nicht eingerichtet. Sag der Orga Bescheid.", error: true },
-};
-
 export function EinsatzClient() {
 	const [me, setMe] = useState<MeResponse | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+	const [notice, setNotice] = useState<TwitchNotice | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 
 	const load = useCallback(async () => {
@@ -34,14 +27,8 @@ export function EinsatzClient() {
 
 	useEffect(() => {
 		void load();
-		const url = new URL(window.location.href);
-		const status = url.searchParams.get("twitch");
-		if (status && TWITCH_NOTICE[status]) setNotice(TWITCH_NOTICE[status]);
-		if (status) {
-			url.searchParams.delete("twitch");
-			url.searchParams.delete("from");
-			window.history.replaceState(null, "", url.pathname + url.search);
-		}
+		const back = takeTwitchNotice();
+		if (back) setNotice(back);
 	}, [load]);
 
 	const mark = useCallback(
@@ -84,7 +71,15 @@ export function EinsatzClient() {
 	if (!me) return <p className="text-sm text-[var(--muted)]">{error ?? "Lade…"}</p>;
 	if (!me.loggedIn) return null;
 	if (!me.challenge || !me.participant) return <Box>Du bist bei der aktuellen Win Challenge nicht angemeldet.</Box>;
-	if (me.challenge.status === "open") return <Box>Die Challenge läuft noch. Sobald sie beendet ist, steht hier, an wen dein Sub geht.</Box>;
+	if (me.challenge.status === "open") {
+		return (
+			<div className="wc-stake">
+				{notice ? <Message tone={notice.error ? "danger" : undefined}>{notice.text}</Message> : null}
+				<Box>Sobald die Challenge beendet ist, steht hier, an wen dein Sub geht.</Box>
+				{me.subChannel ? <SubChannelBox channel={me.subChannel} /> : null}
+			</div>
+		);
+	}
 
 	const { give, receive } = me.payouts;
 	const payerLogin = me.twitch?.login ?? me.participant.twitchLogin;
@@ -162,25 +157,28 @@ function Box({ children }: { children: React.ReactNode }) {
 	return <p className="wc-notice">{children}</p>;
 }
 
-function SubChannelBox({ channel, busy, onCheck }: { channel: NonNullable<MyState["subChannel"]>; busy: boolean; onCheck: () => void }) {
+/** Without `onCheck` (before the end) there is nothing to check yet. */
+function SubChannelBox({ channel, busy = false, onCheck }: { channel: NonNullable<MyState["subChannel"]>; busy?: boolean; onCheck?: () => void }) {
 	const info = channel.connected;
 	return (
 		<section className="wc-block">
-			<h2 className="wc-block-title">Automatische Prüfung</h2>
+			<h2 className="wc-block-title">Geschenkte Subs automatisch erkennen</h2>
 			{info ? (
 				<>
 					<p className="mt-2 max-w-[65ch] text-[var(--muted)]">
-						Kanal <span className="text-[var(--text)]">{channel.login}</span> ist verbunden. Die Seite bestätigt verschenkte Subs auf deinem Kanal selbst.
+						Ist an für <span className="text-[var(--text)]">{channel.login}</span>. Die Seite bestätigt verschenkte Subs auf deinem Kanal selbst.
 						{info.lastCheckAt ? ` Zuletzt geprüft ${formatDateTime(info.lastCheckAt)}.` : ""}
 					</p>
 					{info.lastError ? <p className="mt-2 text-sm text-[var(--danger)]">{info.lastError}</p> : null}
 					<div className="mt-4 flex flex-wrap gap-3">
-						<button type="button" className="button small primary" disabled={busy} onClick={onCheck}>
-							{busy ? "Prüfe…" : "Jetzt prüfen"}
-						</button>
+						{onCheck ? (
+							<button type="button" className="button small primary" disabled={busy} onClick={onCheck}>
+								{busy ? "Prüfe…" : "Jetzt prüfen"}
+							</button>
+						) : null}
 						{info.lastError ? (
 							<a href="/api/twitch/connect?purpose=subs" className="button small ghost">
-								Neu verbinden
+								Nochmal erlauben
 							</a>
 						) : null}
 					</div>
@@ -188,11 +186,12 @@ function SubChannelBox({ channel, busy, onCheck }: { channel: NonNullable<MyStat
 			) : (
 				<>
 					<p className="mt-2 max-w-[65ch] text-[var(--muted)]">
-						Auf deinem Kanal <span className="text-[var(--text)]">{channel.login}</span> werden Subs verschenkt. Verbinde ihn einmal mit Twitch, dann erkennt die Seite
-						die Subs selbst und bestätigt sie. Die Seite liest dafür nur deine Abonnentenliste.
+						Dein Twitch ist schon verknüpft, das bleibt so. Twitch fragt hier nur einmal extra, ob die Seite sehen darf, wer auf{" "}
+						<span className="text-[var(--text)]">{channel.login}</span> Subs verschenkt. Dann muss niemand etwas von Hand bestätigen. Gelesen wird nur deine
+						Abonnentenliste.
 					</p>
 					<a href="/api/twitch/connect?purpose=subs" className="button twitch mt-4">
-						Kanal mit Twitch verbinden
+						Sub-Erkennung einschalten
 					</a>
 				</>
 			)}

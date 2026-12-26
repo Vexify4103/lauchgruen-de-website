@@ -5,12 +5,13 @@
  * and are never sent to a client.
  *
  * Limits: Twitch lists current subs only (gifts drop off after about a month), anonymous gifts carry
- * no gifter, and a gift the payer made on that channel before the end also counts.
+ * no gifter, and old gifts are only told apart when the
+ * channel was connected before the end (`rememberOldGifts`).
  */
 import { getDb } from "@/lib/mongo";
 import { listTwitchLinksForDiscordIds } from "@/lib/tournament-storage";
 import { getVisibleChallenge, listParticipants, listPayouts, setPayoutStatus } from "@/lib/winchallenge/store";
-import { matchGifts, type TwitchSub } from "@/lib/winchallenge/subs";
+import { giftKey, matchGifts, type TwitchSub } from "@/lib/winchallenge/subs";
 import type { WinChallenge, WinParticipant } from "@/lib/winchallenge/types";
 
 const SUB_CHANNELS = "winchallenge_sub_channels";
@@ -19,6 +20,7 @@ export const SUB_CHECK_ACTOR = "Twitch";
 const THROTTLE_MS = 15_000;
 /** Background checks from page loads read a channel at most once a minute. */
 const AUTO_THROTTLE_MS = 60_000;
+const TWITCH_TIMEOUT_MS = 10_000;
 
 type SubChannelDoc = {
 	_id: string; // Twitch user id
@@ -31,6 +33,8 @@ type SubChannelDoc = {
 	updatedAt: string;
 	lastCheckAt?: string;
 	lastError?: string | null;
+	/** Players' gifts that already existed before the end of this challenge. */
+	oldGifts?: { challengeId: string; at: string; keys: string[] };
 };
 
 /** What clients may see about a connected channel. No tokens. */
@@ -101,6 +105,7 @@ async function refreshToken(doc: SubChannelDoc): Promise<string> {
 		method: "POST",
 		body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: "refresh_token", refresh_token: doc.refreshToken }),
 		cache: "no-store",
+		signal: AbortSignal.timeout(TWITCH_TIMEOUT_MS),
 	});
 	if (!response.ok) throw new Error("Twitch-Verbindung abgelaufen. Bitte Kanal neu verbinden.");
 	const json = (await response.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
@@ -127,6 +132,7 @@ async function fetchSubs(doc: SubChannelDoc): Promise<TwitchSub[]> {
 		const response = await fetch(`${twitchBase().api}/subscriptions?${params}`, {
 			headers: { Authorization: `Bearer ${token}`, "Client-Id": id },
 			cache: "no-store",
+			signal: AbortSignal.timeout(TWITCH_TIMEOUT_MS),
 		});
 		if (response.status === 401 && !refreshed) {
 			refreshed = true;
@@ -159,6 +165,35 @@ async function payerTwitchIds(participants: WinParticipant[]): Promise<Map<strin
 }
 
 /**
+ * Remembers the players' gifts that exist right now, so an older gift never pays for this challenge.
+ * Runs when a channel is connected and again just before the end. Without an answer the earlier list stays. Never throws.
+ */
+export async function rememberOldGifts(challenge: WinChallenge, logins: string[]): Promise<void> {
+	if (challenge.status !== "open") return;
+	try {
+		const collection = await channels();
+		const [docs, ids] = await Promise.all([
+			collection.find({ login: { $in: logins.map((login) => login.toLowerCase()) } }).toArray(),
+			payerTwitchIds(await listParticipants(challenge.id)),
+		]);
+		const players = new Set([...ids.values()].flatMap((entry) => [...entry]));
+		await Promise.all(
+			docs.map(async (doc) => {
+				try {
+					const keys = (await fetchSubs(doc)).filter((sub) => sub.is_gift && players.has(sub.gifter_id)).map(giftKey);
+					await collection.updateOne({ _id: doc._id }, { $set: { oldGifts: { challengeId: challenge.id, at: new Date().toISOString(), keys }, lastError: null } });
+				} catch (error) {
+					console.error("[winchallenge] old gifts could not be read:", doc.login, error);
+					await collection.updateOne({ _id: doc._id }, { $set: { lastError: error instanceof Error ? error.message : "Prüfung fehlgeschlagen." } });
+				}
+			})
+		);
+	} catch (error) {
+		console.error("[winchallenge] old gifts could not be saved:", error);
+	}
+}
+
+/**
  * Reads the subscriber lists of connected payout channels and confirms the payouts they prove.
  * Without `force`, a channel checked in the last 15 seconds is skipped.
  */
@@ -171,6 +206,7 @@ export async function checkSubs(challenge: WinChallenge, options: { channels?: s
 	const logins = [...new Set(payouts.map((payout) => payout.channel.toLowerCase()))];
 	const docs = new Map((await (await channels()).find({ login: { $in: logins } }).toArray()).map((doc) => [doc.login, doc]));
 	const subsByChannel = new Map<string, TwitchSub[]>();
+	const oldGifts = new Map<string, Set<string>>();
 	for (const login of logins) {
 		const doc = docs.get(login);
 		if (!doc) {
@@ -183,8 +219,16 @@ export async function checkSubs(challenge: WinChallenge, options: { channels?: s
 		}
 		const lastCheckAt = new Date().toISOString();
 		try {
-			subsByChannel.set(login, await fetchSubs(doc));
-			await (await channels()).updateOne({ _id: doc._id }, { $set: { lastCheckAt, lastError: null } });
+			const subs = await fetchSubs(doc);
+			subsByChannel.set(login, subs);
+			const old = doc.oldGifts?.challengeId === challenge.id ? doc.oldGifts : null;
+			// An old gift that ran out leaves the list, so the same person can be gifted again and it counts.
+			const current = new Set(subs.map(giftKey));
+			const keys = old?.keys.filter((key) => current.has(key)) ?? [];
+			oldGifts.set(login, new Set(keys));
+			await (
+				await channels()
+			).updateOne({ _id: doc._id }, { $set: { lastCheckAt, lastError: null, ...(old && keys.length < old.keys.length ? { oldGifts: { ...old, keys } } : {}) } });
 			result.channels.push({ login, state: "ok" });
 		} catch (error) {
 			const message = error instanceof Error ? error.message : "Prüfung fehlgeschlagen.";
@@ -195,7 +239,7 @@ export async function checkSubs(challenge: WinChallenge, options: { channels?: s
 	if (subsByChannel.size === 0) return result;
 
 	const ids = await payerTwitchIds(await listParticipants(challenge.id));
-	for (const payoutId of matchGifts(payouts, ids, subsByChannel)) {
+	for (const payoutId of matchGifts(payouts, ids, subsByChannel, oldGifts)) {
 		const updated = await setPayoutStatus({ payoutId, challengeId: challenge.id, status: "confirmed", allowedFrom: ["open", "paid"], actor: SUB_CHECK_ACTOR });
 		if (updated) result.confirmedIds.push(payoutId);
 	}

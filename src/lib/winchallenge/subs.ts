@@ -24,17 +24,29 @@ export function subChannelOf(participant: SubFields, all: SubFields[], fallback:
 	return (partner?.twitchLogin || participant.twitchLogin || fallback).toLowerCase();
 }
 
+/** Every channel that may get gifted subs after the end: the players' choices and the fallback. */
+export function receivingChannels(all: SubFields[], fallback: string): Set<string> {
+	return new Set([fallback.toLowerCase(), ...all.map((participant) => subChannelOf(participant, all, fallback))]);
+}
+
 /** One entry of a channel's subscriber list (Twitch "Get Broadcaster Subscriptions"). */
 export type TwitchSub = { user_id: string; gifter_id: string; is_gift: boolean };
+
+/** Names one gift: who got it and from whom. */
+export function giftKey(sub: TwitchSub): string {
+	return `${sub.user_id}:${sub.gifter_id}`;
+}
 
 /**
  * Payouts proven by the subscriber lists. A payout matches a gifted sub on its channel whose gifter is
  * the payer. Each gifted sub proves one payout only. Anonymous gifts and own subs never match.
+ * `oldGifts` (per channel, see `giftKey`) were there before the end and prove nothing.
  */
 export function matchGifts(
 	payouts: Pick<WinPayout, "id" | "payerId" | "channel" | "status">[],
 	payerTwitchIds: Map<string, Set<string>>,
-	subsByChannel: Map<string, TwitchSub[]>
+	subsByChannel: Map<string, TwitchSub[]>,
+	oldGifts: Map<string, Set<string>> = new Map()
 ): string[] {
 	const used = new Set<string>();
 	const matched: string[] = [];
@@ -44,7 +56,9 @@ export function matchGifts(
 		const subs = subsByChannel.get(channel);
 		const ids = payerTwitchIds.get(payout.payerId);
 		if (!subs || !ids?.size) continue;
-		const sub = subs.find((entry) => entry.is_gift && entry.gifter_id && ids.has(entry.gifter_id) && !used.has(`${channel}:${entry.user_id}`));
+		const sub = subs.find(
+			(entry) => entry.is_gift && entry.gifter_id && ids.has(entry.gifter_id) && !used.has(`${channel}:${entry.user_id}`) && !oldGifts.get(channel)?.has(giftKey(entry))
+		);
 		if (!sub) continue;
 		used.add(`${channel}:${sub.user_id}`);
 		matched.push(payout.id);

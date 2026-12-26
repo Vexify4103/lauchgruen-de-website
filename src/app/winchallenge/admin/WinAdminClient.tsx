@@ -345,6 +345,7 @@ const MISSING_LABEL: Record<ReadyCheck["id"], string> = {
 	partner: "kein Partner",
 	twitch: "Twitch nicht verknüpft",
 	sub: "Sub-Kanal ist kein Affiliate",
+	tracking: "Sub-Erkennung aus",
 	overlay: "Overlay nie geöffnet",
 };
 
@@ -355,6 +356,7 @@ function ReadyPanel({ state }: { state: AdminState }) {
 		const member = state.participants.find((participant) => participant.teamId === team.id);
 		return member?.readiness.some((check) => check.id === "overlay" && !check.ok);
 	});
+	const noTracking = state.participants.filter((participant) => participant.readiness.some((check) => check.id === "tracking" && !check.ok));
 	return (
 		<Panel
 			title={`Bereit: ${state.participants.length - open.length} von ${state.participants.length} Spielern`}
@@ -372,6 +374,9 @@ function ReadyPanel({ state }: { state: AdminState }) {
 			) : (
 				<p className="text-sm text-[var(--muted)]">Alle Spieler sind bereit.</p>
 			)}
+			{noTracking.length ? (
+				<p className="mt-4 text-sm text-[var(--muted)]">Sub-Erkennung noch aus (freiwillig): {noTracking.map((participant) => participant.discordName).join(", ")}</p>
+			) : null}
 			{noOverlay.length ? <p className="mt-4 text-sm text-[var(--muted)]">Overlay noch nicht in OBS geöffnet: {noOverlay.map((team) => team.name).join(", ")}</p> : null}
 		</Panel>
 	);

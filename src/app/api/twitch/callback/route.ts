@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { exchangeTwitchCode, exchangeTwitchCodeWithToken, getTwitchLinkRedirectUri, getTwitchLinkReturnUrl, type TwitchReturnSource } from "@/lib/twitch-link";
 import { consumeTwitchLinkState, getTwitchLink, upsertTwitchLink, type TwitchLinkState } from "@/lib/tournament-storage";
 import { getVisibleChallenge } from "@/lib/winchallenge/store";
-import { checkSubs, saveSubChannel } from "@/lib/winchallenge/subcheck";
+import { checkSubs, rememberOldGifts, saveSubChannel } from "@/lib/winchallenge/subcheck";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,13 +56,14 @@ async function connectSubChannel(requestUrl: string, code: string, state: Twitch
 	const { identity, token } = await exchangeTwitchCodeWithToken({ code, redirectUri: getTwitchLinkRedirectUri(requestUrl) });
 	const link = await getTwitchLink(state.discordId);
 	if (!link || link.twitchUserId !== identity.twitchUserId) {
-		return NextResponse.redirect(getTwitchLinkReturnUrl(requestUrl, "subs-mismatch", "winchallenge-einsatz"));
+		return NextResponse.redirect(getTwitchLinkReturnUrl(requestUrl, "subs-mismatch", state.returnSource));
 	}
 	if (!token.refreshToken) throw new Error("Twitch hat kein Refresh-Token geliefert.");
 	await saveSubChannel({ twitchUserId: identity.twitchUserId, login: identity.login, discordId: state.discordId, ...token });
 	const challenge = await getVisibleChallenge().catch(() => null);
-	if (challenge && challenge.status !== "open") {
+	if (challenge?.status === "open") await rememberOldGifts(challenge, [identity.login]);
+	else if (challenge) {
 		await checkSubs(challenge, { channels: [identity.login], force: true }).catch((error) => console.error("[winchallenge] sub check after connect failed:", error));
 	}
-	return NextResponse.redirect(getTwitchLinkReturnUrl(requestUrl, "subs-connected", "winchallenge-einsatz"));
+	return NextResponse.redirect(getTwitchLinkReturnUrl(requestUrl, "subs-connected", state.returnSource));
 }

@@ -1163,6 +1163,12 @@
 		padding-block: 16px;
 		border-top: 1px solid var(--line);
 	}
+	@media (max-width: 639px) {
+		.wc-tasks li > a.button {
+			grid-column: 2;
+			justify-self: start;
+		}
+	}
 	.wc-task-mark {
 		display: grid;
 		width: 32px;

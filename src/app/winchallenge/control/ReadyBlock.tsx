@@ -35,6 +35,11 @@ export function ReadyBlock({ checks }: { checks: ReadyCheck[] }) {
 								Kanal ändern
 							</a>
 						) : null}
+						{!check.ok && check.id === "tracking" ? (
+							<a href="/api/twitch/connect?purpose=subs&from=winchallenge-control" className="button small ghost">
+								Sub-Erkennung einschalten
+							</a>
+						) : null}
 						{!check.ok && check.id === "twitch" ? (
 							<a href="/api/twitch/connect?from=winchallenge" className="button small ghost">
 								Verknüpfen

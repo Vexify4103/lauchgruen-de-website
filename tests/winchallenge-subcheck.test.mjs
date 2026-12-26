@@ -65,3 +65,11 @@ test("resolvePayoutChannel moves non-affiliate channels to the fallback", () => 
 test("resolvePayoutChannel keeps the choice without Twitch data", () => {
 	assert.deepEqual(resolvePayoutChannel("none", null, "lauchgruen"), { channel: "none" });
 });
+
+test("matchGifts ignores gifts from before the end, but counts a new one", () => {
+	const old = new Map([["winner", new Set(["viewer1:tw1"])]]);
+	const subs = new Map([["winner", [gift("tw1", "viewer1")]]]);
+	assert.deepEqual(matchGifts([payout("a", "p1", "Winner")], ids, subs, old), []);
+	subs.get("winner").push(gift("tw1", "viewer2"));
+	assert.deepEqual(matchGifts([payout("a", "p1", "Winner")], ids, subs, old), ["a"]);
+});

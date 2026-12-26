@@ -4,7 +4,13 @@ const TWITCH_AUTHORIZE_URL = "https://id.twitch.tv/oauth2/authorize";
 const TWITCH_TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const TWITCH_USERS_URL = "https://api.twitch.tv/helix/users";
 
-export type TwitchReturnSource = "main" | "overlay" | "tournament" | "winchallenge" | "winchallenge-einsatz";
+export type TwitchReturnSource = "main" | "overlay" | "tournament" | "winchallenge" | "winchallenge-einsatz" | "winchallenge-control";
+
+const WIN_CHALLENGE_PAGES: Partial<Record<TwitchReturnSource, string>> = {
+	winchallenge: "/winchallenge/mitmachen",
+	"winchallenge-einsatz": "/winchallenge/einsatz",
+	"winchallenge-control": "/winchallenge/control",
+};
 
 export type LinkedTwitchIdentity = {
 	twitchUserId: string;
@@ -129,7 +135,7 @@ export function getTwitchLinkReturnUrl(requestUrl: string, status: string, retur
 	const configuredAuthUrl = (process.env.AUTH_URL ?? process.env.NEXTAUTH_URL)?.trim();
 	const configuredRedirectUri = process.env.TWITCH_LINK_REDIRECT_URI?.trim();
 	const publicOrigin = configuredAuthUrl ? new URL(configuredAuthUrl).origin : configuredRedirectUri ? new URL(configuredRedirectUri).origin : new URL(requestUrl).origin;
-	const path = returnSource === "winchallenge" ? "/winchallenge/mitmachen" : returnSource === "winchallenge-einsatz" ? "/winchallenge/einsatz" : "/me";
+	const path = (returnSource && WIN_CHALLENGE_PAGES[returnSource]) || "/me";
 	const url = new URL(path, getSiteUrls(new URL(publicOrigin).host).apex);
 	url.searchParams.set("twitch", status);
 	if (returnSource) url.searchParams.set("from", returnSource);
